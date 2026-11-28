@@ -15,95 +15,50 @@ export default function Outdoor(){
   const [videos, setVideos] = useState([])
   const [index, setIndex] = useState(0)
   const videoRef = useRef(null)
-
   const carregar = async () => {
     const { data } = await supabase.from('videos').select('*').eq('ativo', true).order('ordem', {ascending:true})
-    if(data && data.length) setVideos(data)
+    if(!data) return
+    setVideos(prev => JSON.stringify(prev) !== JSON.stringify(data) ? data : prev)
+    if(data.length > 0) setIndex(i => i >= data.length ? 0 : i)
+    if(data.length === 0) setVideos([])
   }
-
-  useEffect(()=>{ carregar(); const t=setInterval(carregar,10000); return ()=>clearInterval(t) },[])
-
-  // 60 SEGUNDOS por vídeo
+  useEffect(()=>{ carregar(); const t=setInterval(carregar,7000); return ()=>clearInterval(t) },[])
+  useEffect(()=>{ if(!videos.length) return; const t=setTimeout(()=> setIndex(i => (i+1) % videos.length), 60000); return ()=>clearTimeout(t) },[index, videos.length])
   useEffect(()=>{
-    if(!videos.length) return
-    const t = setTimeout(()=> setIndex(i => (i+1) % videos.length), 60000)
-    return ()=> clearTimeout(t)
-  },[index, videos.length])
-
-  useEffect(()=>{
-    const canal = supabase.channel('outdoor-final').on('postgres_changes',{event:'UPDATE',schema:'public',table:'comando'},(p)=>{
-      if(p.new.acao==='next') setIndex(i => (i+1) % videos.length)
-      if(p.new.acao==='play') videoRef.current?.play()
-      if(p.new.acao==='pause') videoRef.current?.pause()
+    const canal = supabase.channel('outdoor-final-v2').on('postgres_changes',{event:'*',schema:'public',table:'comando'},(p)=>{
+      if(p.new?.acao==='next') setIndex(i => (i+1) % videos.length)
+      if(p.new?.acao==='play') videoRef.current?.play()
+      if(p.new?.acao==='pause') videoRef.current?.pause()
     }).subscribe()
     return ()=> supabase.removeChannel(canal)
   },[videos.length])
+  useEffect(()=>{ const c2 = supabase.channel('videos-mudou').on('postgres_changes',{event:'*',schema:'public',table:'videos'},()=>{ carregar() }).subscribe(); return ()=> supabase.removeChannel(c2) },[])
 
   const css = `
-    *{margin:0;padding:0;box-sizing:border-box}
-    html,body{background:#000;overflow:hidden}
+    *{margin:0;padding:0;box-sizing:border-box} html,body{background:#000;overflow:hidden}
     .tv{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;background:#000;overflow:hidden;font-family:Inter,system-ui,sans-serif}
-    .bg{position:absolute;inset:0;background:#000}
-    .bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-    .yt{position:absolute;inset:0;overflow:hidden;background:#000}
-    .yt iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:177.78vh;height:100vh;min-width:100vw;min-height:56.25vw;border:0}
+    .bg{position:absolute;inset:0;background:#000} .bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .yt{position:absolute;inset:0;overflow:hidden;background:#000} .yt iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:177.78vh;height:100vh;min-width:100vw;min-height:56.25vw;border:0}
     .sombra{position:absolute;inset:0;background:linear-gradient(to bottom, rgba(0,0,0,.6) 0%, transparent 30%, transparent 40%, rgba(0,0,0,.95) 100%);pointer-events:none;z-index:2}
-    .topo{position:absolute;top:0;left:0;right:0;background:#FFD700;color:#000;font-weight:900;text-align:center;padding:12px 8px;font-size:22px;z-index:10;white-space:nowrap;overflow:hidden}
+    .topo{position:absolute;top:0;left:0;right:0;background:#FFD700;color:#000;font-weight:900;text-align:center;padding:12px 8px;font-size:22px;z-index:10}
     .whats{position:absolute;top:62px;left:12px;background:#fff;color:#000;border-radius:999px;padding:8px 12px;font-weight:900;z-index:10;font-size:14px}
     .badge{position:absolute;top:62px;right:12px;background:#FF0000;color:#fff;font-weight:900;padding:8px 14px;border-radius:999px;z-index:10}
     .bottom{position:absolute;left:0;right:0;bottom:0;z-index:10;color:#fff;padding:0 20px 14px;display:flex;gap:16px;align-items:flex-end}
-    .left{flex:1;min-width:0}
-    .titulo{font-size:56px;font-weight:900;line-height:.95;text-shadow:0 4px 20px #000;text-transform:uppercase}
-    .precos{display:flex;align-items:center;gap:12px;margin:8px 0;flex-wrap:wrap}
-    .antigo{font-size:26px;color:#ddd;text-decoration:line-through;text-shadow:0 2px 8px #000}
-    .novo{font-size:64px;font-weight:900;color:#FFD700;line-height:1;text-shadow:0 4px 20px #000}
-    .pix{background:#22c55e;color:#fff;font-weight:900;padding:8px 16px;border-radius:999px;font-size:16px}
-    .barra{height:4px;background:rgba(255,255,255,.25);border-radius:99px;overflow:hidden;margin:8px 0}
-    .barra div{height:100%;background:#FFD700;animation:prog 60s linear forwards}
-    @keyframes prog{from{width:0}to{width:100%}}
-    .ticker{background:#000;border-top:3px solid #FFD700;padding:12px 0 10px;white-space:nowrap;overflow:hidden;font-weight:800;font-size:18px;color:#FFD700;margin:0 -20px -14px}
-    .ticker span{display:inline-block;animation:marquee 16s linear infinite;padding-left:100%}
-    @keyframes marquee{to{transform:translateX(-100%)}}
-    .qr{background:#fff;border-radius:16px;padding:10px 10px 8px;text-align:center;flex-shrink:0}
-    .qr img{width:140px;height:140px;display:block}
-    .qr b{color:#000;font-size:14px;line-height:1.2;display:block;margin-top:6px}
-    .qr span{color:#22c55e;font-size:12px;font-weight:800}
-    @media (max-width:700px){
-      .topo{font-size:16px;padding:10px 6px}
-      .titulo{font-size:34px} .novo{font-size:42px} .antigo{font-size:18px}
-      .qr img{width:90px;height:90px} .qr b{font-size:11px}
-      .ticker{font-size:14px}
-    }
+    .left{flex:1;min-width:0} .titulo{font-size:56px;font-weight:900;line-height:.95;text-shadow:0 4px 20px #000;text-transform:uppercase}
+    .precos{display:flex;align-items:center;gap:12px;margin:8px 0;flex-wrap:wrap} .antigo{font-size:26px;color:#ddd;text-decoration:line-through;text-shadow:0 2px 8px #000} .novo{font-size:64px;font-weight:900;color:#FFD700;line-height:1;text-shadow:0 4px 20px #000} .pix{background:#22c55e;color:#fff;font-weight:900;padding:8px 16px;border-radius:999px;font-size:16px}
+    .barra{height:4px;background:rgba(255,255,255,.25);border-radius:99px;overflow:hidden;margin:8px 0} .barra div{height:100%;background:#FFD700;animation:prog 60s linear forwards} @keyframes prog{from{width:0}to{width:100%}}
+    .ticker{background:#000;border-top:3px solid #FFD700;padding:12px 0 10px;white-space:nowrap;overflow:hidden;font-weight:800;font-size:18px;color:#FFD700;margin:0 -20px -14px} .ticker span{display:inline-block;animation:marquee 16s linear infinite;padding-left:100%} @keyframes marquee{to{transform:translateX(-100%)}}
+    .qr{background:#fff;border-radius:16px;padding:10px 10px 8px;text-align:center;flex-shrink:0} .qr img{width:140px;height:140px;display:block} .qr b{color:#000;font-size:14px;line-height:1.2;display:block;margin-top:6px} .qr span{color:#22c55e;font-size:12px;font-weight:800}
+    @media (max-width:700px){ .topo{font-size:16px;padding:10px 6px} .titulo{font-size:34px} .novo{font-size:42px} .antigo{font-size:18px} .qr img{width:90px;height:90px} .qr b{font-size:11px} .ticker{font-size:14px} }
   `
-
   if(!videos.length) return (<><style>{css}</style><div style={{width:'100vw',height:'100vh',background:'#000',color:'#FFD700',display:'flex',alignItems:'center',justifyContent:'center',fontSize:24,fontWeight:900,textAlign:'center'}}>NEGRET'S CELULARES<br/>AGUARDANDO VÍDEO...</div></>)
-
   const v = videos[index % videos.length]
   const emb = toEmbed(v.video_url)
   const qr = v.qr_link ? `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=5&data=${encodeURIComponent(v.qr_link)}` : null
-
-  return (<><style>{css}</style>
-    <div className="tv">
-      <div className="bg">
-        {emb.type==='yt'
-          ? <div className="yt"><iframe key={v.id+'-'+index} src={emb.src} allow="autoplay; encrypted-media" allowFullScreen /></div>
-          : <video ref={videoRef} key={v.id+'-'+index} src={emb.src} autoPlay muted loop playsInline />
-        }
-      </div>
-      <div className="sombra" />
-      <div className="topo">NEGRET'S CELULARES - BLACK FRIDAY</div>
-      <div className="whats">WhatsApp (31) 98251-7147</div>
-      <div className="badge">OFERTA</div>
-      <div className="bottom">
-        <div className="left">
-          <div className="titulo">{v.titulo}</div>
-          <div className="precos">{v.preco_antigo && <span className="antigo">{v.preco_antigo}</span>}{v.preco_novo && <span className="novo">{v.preco_novo}</span>}<span className="pix">PAGUE NO PIX</span></div>
-          <div style={{fontSize:13,opacity:.9}}>{index+1} / {videos.length}{v.loja ? ` - ${v.loja}` : ''}</div>
-          <div className="barra"><div key={index} /></div>
-          <div className="ticker"><span>BLACK FRIDAY - {v.titulo} por {v.preco_novo} - TROCA DE TELA R$ 99 - PAGUE NO PIX - Apple - Samsung - Motorola -&nbsp;</span></div>
-        </div>
-        {qr && <div className="qr"><img src={qr} alt="QR" /><b>ESCANEIE<br/>E CHAME</b><span>WHATSAPP</span></div>}
-      </div>
-    </div>
-  </>)
+  return (<><style>{css}</style><div className="tv">
+    <div className="bg">{emb.type==='yt' ? <div className="yt"><iframe key={v.id+'-'+index} src={emb.src} allow="autoplay; encrypted-media" allowFullScreen /></div> : <video ref={videoRef} key={v.id+'-'+index} src={emb.src} autoPlay muted loop playsInline />}</div>
+    <div className="sombra" /><div className="topo">NEGRET'S CELULARES - BLACK FRIDAY</div><div className="whats">WhatsApp (31) 98251-7147</div><div className="badge">OFERTA</div>
+    <div className="bottom"><div className="left"><div className="titulo">{v.titulo}</div><div className="precos">{v.preco_antigo && <span className="antigo">{v.preco_antigo}</span>}{v.preco_novo && <span className="novo">{v.preco_novo}</span>}<span className="pix">PAGUE NO PIX</span></div><div style={{fontSize:13,opacity:.9}}>{index+1} / {videos.length}</div><div className="barra"><div key={index} /></div><div className="ticker"><span>BLACK FRIDAY - {v.titulo} por {v.preco_novo} - TROCA DE TELA R$ 99 - PAGUE NO PIX - Apple - Samsung - Motorola -&nbsp;</span></div></div>
+    {qr && <div className="qr"><img src={qr} alt="QR" /><b>ESCANEIE<br/>E CHAME</b><span>WHATSAPP</span></div>}</div>
+  </div></>)
 }
