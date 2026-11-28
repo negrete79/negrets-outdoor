@@ -5,20 +5,31 @@ import { supabase } from '../../lib/supabase'
 export default function Painel(){
   const [logado, setLogado] = useState(false)
   const [senha, setSenha] = useState('')
+  const [mostrar, setMostrar] = useState(false)
   const [videos, setVideos] = useState([])
   const [form, setForm] = useState({ titulo:'', preco_antigo:'', preco_novo:'', video_url:'', loja:'Todas as Lojas' })
   const [msg, setMsg] = useState('')
+  const [deferred, setDeferred] = useState(null)
+
+  useEffect(()=>{
+    const h = (e)=>{ e.preventDefault(); setDeferred(e) }
+    window.addEventListener('beforeinstallprompt', h)
+    return ()=> window.removeEventListener('beforeinstallprompt', h)
+  },[])
+
+  const instalar = async ()=>{
+    if(!deferred) return alert('No Chrome, clica nos 3 pontinhos > Instalar app / Adicionar à tela inicial')
+    deferred.prompt(); await deferred.userChoice; setDeferred(null)
+  }
 
   const carregar = async () => {
-    const { data } = await supabase.from('videos').select('*').order('ordem', { ascending: true })
+    const { data, error } = await supabase.from('videos').select('*').order('ordem', { ascending: true })
     if(data) setVideos(data)
+    if(error) setMsg('Erro: '+error.message)
   }
   useEffect(()=>{ if(logado) carregar() },[logado])
 
-  const login = () => {
-    if(senha === 'negrets123'){ setLogado(true) } else { alert('Senha errada!') }
-  }
-
+  const login = () => { if(senha === 'negrets123'){ setLogado(true) } else { alert('Senha errada!') } }
   const adicionar = async () => {
     if(!form.video_url || !form.titulo) return alert('Preencha título e link do vídeo')
     const { error } = await supabase.from('videos').insert([{ ...form, ordem: videos.length+1, ativo: true }])
@@ -35,8 +46,7 @@ export default function Painel(){
     .wrap{min-height:100vh;background:#0f0f12;font-family:Inter,system-ui,sans-serif;padding:16px;color:#fff}
     .container{max-width:720px;margin:0 auto}
     .top{display:flex;justify-content:space-between;align-items:center}
-    .logo{font-size:26px;font-weight:900;letter-spacing:-1px}
-    .logo span{color:#FFD700}
+    .logo{font-size:26px;font-weight:900;letter-spacing:-1px} .logo span{color:#FFD700}
     .btn-tv{background:#fff;color:#000;padding:10px 16px;border-radius:999px;font-weight:800;font-size:13px;text-decoration:none}
     .card{background:#1c1c22;border:1px solid #2a2a33;border-radius:20px;padding:18px;margin-top:16px}
     .card h2{margin:0 0 12px;font-size:17px}
@@ -48,19 +58,32 @@ export default function Painel(){
     .video-card{background:#1c1c22;border:1px solid #2a2a33;border-radius:18px;padding:12px;margin-top:12px;display:flex;gap:12px;align-items:center}
     .thumb{width:90px;height:64px;object-fit:cover;border-radius:10px;background:#000;flex-shrink:0}
     .mini{padding:6px 10px;border-radius:999px;border:0;font-size:12px;font-weight:700;cursor:pointer}
-    .login-box{max-width:380px;margin:60px auto;background:#fff;color:#000;border-radius:24px;padding:28px;text-align:center}
-    .login-box input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;margin-top:16px}
-    .login-box button{width:100%;background:#FFD700;border:0;padding:14px;border-radius:12px;font-weight:900;margin-top:12px}
+    .login-box{max-width:380px;margin:40px auto;background:#fff;color:#000;border-radius:24px;padding:28px;text-align:center}
+    .login-box input{width:100%;padding:14px 48px 14px 14px;border-radius:12px;border:1px solid #ddd;margin-top:16px;font-size:16px;outline:none}
+    .login-box button{width:100%;background:#FFD700;border:0;padding:14px;border-radius:12px;font-weight:900;margin-top:12px;cursor:pointer}
     .msg{background:#123322;color:#7CFFB2;padding:12px;border-radius:12px;margin-top:12px;font-size:14px}
     .hint{font-size:12px;color:#999;margin-top:8px}
+    .eye{position:absolute;right:12px;top:50%;transform:translateY(-22%);background:none!important;border:0!important;width:auto!important;padding:0!important;margin:0!important;font-size:20px;cursor:pointer}
+    .install{width:100%;background:#000;color:#FFD700;border:1px solid #333;padding:12px;border-radius:12px;font-weight:800;margin-top:12px;cursor:pointer}
   `
 
   if(!logado){
-    return (<><style>{css}</style><div className="wrap"><div className="login-box"><div style={{fontSize:32}}>📱</div><h1 style={{margin:'8px 0 0',fontSize:26}}>NEGRET'S <span style={{color:'#EAB308'}}>PAINEL</span></h1><p style={{color:'#777',fontSize:13,margin:4}}>Usuário: admin</p><input type="password" placeholder="Senha" value={senha} onChange={e=>setSenha(e.target.value)} onKeyDown={e=>e.key==='Enter' && login()} /><button onClick={login}>ENTRAR</button></div></div></>)
+    return (<><style>{css}</style><div className="wrap"><div className="login-box">
+      <div style={{fontSize:32}}>📱</div>
+      <h1 style={{margin:'8px 0 0',fontSize:26}}>NEGRET'S <span style={{color:'#EAB308'}}>PAINEL</span></h1>
+      <p style={{color:'#777',fontSize:13,margin:4}}>Usuário: admin</p>
+      <div style={{position:'relative'}}>
+        <input type={mostrar ? 'text' : 'password'} placeholder="Senha" value={senha} onChange={e=>setSenha(e.target.value)} onKeyDown={e=>e.key==='Enter' && login()} />
+        <button className="eye" onClick={()=>setMostrar(!mostrar)}>{mostrar ? '🙈' : '👁️'}</button>
+      </div>
+      <button onClick={login}>ENTRAR</button>
+      <button className="install" onClick={instalar}>⬇️ Instalar App no Celular</button>
+    </div></div></>)
   }
 
   return (<><style>{css}</style><div className="wrap"><div className="container">
     <div className="top"><div className="logo">NEGRET'S <span>PAINEL</span></div><a href="/outdoor" target="_blank" className="btn-tv">👁️ Ver na TV</a></div>
+    <button className="install" onClick={instalar}>⬇️ Instalar App no Celular</button>
     {msg && <div className="msg">{msg}</div>}
     <div className="card"><h2>🎮 Controle Remoto da TV</h2><div className="row"><button className="btn-ctrl" style={{background:'#22c55e',color:'#fff'}} onClick={()=>enviarComando('play')}>▶ PLAY</button><button className="btn-ctrl" style={{background:'#ef4444',color:'#fff'}} onClick={()=>enviarComando('pause')}>⏸ PAUSAR</button><button className="btn-ctrl" style={{background:'#fff',color:'#000'}} onClick={()=>enviarComando('next')}>⏭ PRÓXIMO</button></div></div>
     <div className="card"><h2>+ Adicionar Vídeo de Propaganda</h2>
