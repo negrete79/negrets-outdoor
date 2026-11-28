@@ -31,17 +31,13 @@ export default function Painel(){
       setLogado(true)
     } else alert('Senha incorreta!')
   }
-  const sair = () => {
-    localStorage.removeItem('negrets_logado')
-    setLogado(false)
-    setSenha('')
-  }
+  const sair = () => { localStorage.removeItem('negrets_logado'); setLogado(false); setSenha('') }
   const adicionar = async () => {
     if(!form.titulo || !form.video_url) return alert('Preencha título e link do vídeo')
     const { error } = await supabase.from('videos').insert([{...form, ordem: videos.length+1, ativo:true}])
     if(error) return alert(error.message)
     setForm({titulo:'', preco_antigo:'', preco_novo:'', video_url:'', loja:'', qr_link:'https://wa.me/5531982517147'})
-    setMsg('Publicado! A TV atualiza em 10 segundos.')
+    setMsg('Publicado! A TV atualiza em 7 segundos.')
     carregar()
   }
   const toggle = async (v) => { await supabase.from('videos').update({ativo:!v.ativo}).eq('id',v.id); carregar() }
@@ -70,7 +66,6 @@ export default function Painel(){
   `
 
   if(carregando) return <div className="wrap" style={{display:'flex',alignItems:'center',justifyContent:'center',color:'#FFD700',fontWeight:900}}>Carregando...</div>
-
   if(!logado) return (<><style>{css}</style><div className="wrap"><div className="login">
     <div style={{width:64,height:64,background:'#FFD700',borderRadius:16,display:'flex',alignItems:'center',justifyContent:'center',margin:'0 auto',fontSize:28,fontWeight:900}}>N</div>
     <h1 style={{margin:'14px 0 0'}}>NEGRET'S <span style={{color:'#EAB308'}}>PAINEL</span></h1>
@@ -85,9 +80,7 @@ export default function Painel(){
   return (<><style>{css}</style><div className="wrap"><div className="box">
     <div className="top"><div className="logo">NEGRET'S <span>PAINEL</span></div><div style={{display:'flex',gap:8}}><a href="/outdoor" target="_blank" className="btn" style={{background:'#fff',color:'#000'}}>Ver na TV</a><button className="btn" style={{background:'transparent',color:'#aaa',border:'1px solid #333'}} onClick={sair}>Sair</button></div></div>
     {msg && <div className="msg">{msg}</div>}
-
     <div className="card"><h2 style={{margin:0}}>Controle da TV</h2><div className="row" style={{marginTop:12}}><button className="btn" style={{flex:1,background:'#22c55e',color:'#fff',padding:14}} onClick={()=>comando('play')}>▶ Play</button><button className="btn" style={{flex:1,background:'#ef4444',color:'#fff',padding:14}} onClick={()=>comando('pause')}>⏸ Pausar</button><button className="btn" style={{flex:1,background:'#fff',color:'#000',padding:14}} onClick={()=>comando('next')}>⏭ Próximo</button></div></div>
-
     <div className="card"><h2 style={{margin:0}}>Adicionar Vídeo</h2>
       <input className="input" placeholder="Título: iPhone 15 Pro" value={form.titulo} onChange={e=>setForm({...form,titulo:e.target.value})} />
       <div className="row"><input className="input" placeholder="Preço antigo: R$ 4.999" value={form.preco_antigo} onChange={e=>setForm({...form,preco_antigo:e.target.value})} /><input className="input" placeholder="Preço novo: R$ 1.849" value={form.preco_novo} onChange={e=>setForm({...form,preco_novo:e.target.value})} /></div>
@@ -98,18 +91,16 @@ export default function Painel(){
       <span className="label">Loja:</span>
       <select className="select" value={form.loja} onChange={e=>setForm({...form,loja:e.target.value})}>
         <option value="">— Sem loja / Não mostrar —</option>
-        <option value="Todas as Lojas">Todas as Lojas</option>
         <option value="Loja 1">Loja 1</option>
         <option value="Loja 2">Loja 2</option>
       </select>
       <button className="btn-main" onClick={adicionar}>PUBLICAR NA TV</button>
     </div>
-
     <h2>Vídeos na TV ({videos.length})</h2>
     {videos.map(v=>(
       <div key={v.id} className="video">
         <video src={v.video_url} className="thumb" muted />
-        <div style={{flex:1,minWidth:0}}><b>{v.titulo}</b><div style={{fontSize:13,color:'#aaa',marginTop:4}}><s>{v.preco_antigo}</s> <b style={{color:'#fff'}}>{v.preco_novo}</b> • {v.ativo?'Ativo':'Pausado'} {v.qr_link?'• QR ✅':'• Sem QR'} {v.loja?`• ${v.loja}`:'• Sem loja'}</div></div>
+        <div style={{flex:1,minWidth:0}}><b>{v.titulo}</b><div style={{fontSize:13,color:'#aaa',marginTop:4}}><s>{v.preco_antigo}</s> <b style={{color:'#fff'}}>{v.preco_novo}</b> • {v.ativo?'Ativo':'Pausado'} {v.qr_link?'• QR ✅':'• Sem QR'} {v.loja && v.loja!=='Todas as Lojas' ? `• ${v.loja}` : '• Sem loja'}</div></div>
         <div style={{display:'flex',flexDirection:'column',gap:6}}><button className="mini" style={{background:v.ativo?'#3f1d1d':'#123322',color:v.ativo?'#ff8a8a':'#7CFFB2'}} onClick={()=>toggle(v)}>{v.ativo?'Pausar':'Ativar'}</button><button className="mini" style={{background:'#ef4444',color:'#fff'}} onClick={()=>excluir(v.id)}>Excluir</button></div>
       </div>
     ))}
