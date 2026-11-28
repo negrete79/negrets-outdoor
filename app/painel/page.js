@@ -59,10 +59,12 @@ export default function Painel(){
     .thumb{width:90px;height:64px;object-fit:cover;border-radius:10px;background:#000}
     .mini{padding:7px 10px;border-radius:999px;border:0;font-size:12px;font-weight:700;cursor:pointer}
     .login{max-width:380px;margin:50px auto;background:#fff;color:#000;border-radius:24px;padding:28px;text-align:center}
-    .login input{width:100%;padding:14px;border-radius:12px;border:1px solid #ddd;margin-top:16px;font-size:16px}
-    .login button{width:100%;background:#FFD700;border:0;padding:14px;border-radius:12px;font-weight:900;margin-top:12px;cursor:pointer;font-size:16px}
+    .login-input{width:100%;padding:14px 70px 14px 14px;border-radius:12px;border:1px solid #ddd;margin-top:16px;font-size:16px;outline:none}
+    .login button.entrar{width:100%;background:#FFD700;border:0;padding:14px;border-radius:12px;font-weight:900;margin-top:12px;cursor:pointer;font-size:16px}
     .msg{background:#123322;color:#7CFFB2;padding:12px;border-radius:12px;margin-top:12px;font-size:14px}
     .label{font-size:12px;color:#aaa;display:block;margin-top:12px}
+    .senha-wrap{position:relative;width:100%}
+    .btn-ver{position:absolute;right:8px;top:50%;transform:translateY(-8%);background:#eee;border:0;border-radius:8px;padding:8px 12px;font-size:12px;font-weight:800;cursor:pointer;color:#333}
   `
 
   if(carregando) return <div className="wrap" style={{display:'flex',alignItems:'center',justifyContent:'center',color:'#FFD700',fontWeight:900}}>Carregando...</div>
@@ -70,11 +72,11 @@ export default function Painel(){
     <div style={{width:64,height:64,background:'#FFD700',borderRadius:16,display:'flex',alignItems:'center',justifyContent:'center',margin:'0 auto',fontSize:28,fontWeight:900}}>N</div>
     <h1 style={{margin:'14px 0 0'}}>NEGRET'S <span style={{color:'#EAB308'}}>PAINEL</span></h1>
     <p style={{color:'#777',fontSize:13}}>Usuário: admin</p>
-    <div style={{position:'relative'}}>
-      <input type={mostrar?'text':'password'} placeholder="Senha" value={senha} onChange={e=>setSenha(e.target.value)} onKeyDown={e=>e.key==='Enter' && login()} />
-      <button onClick={()=>setMostrar(!mostrar)} style={{position:'absolute',right:10,top:22,background:'none',border:0,cursor:'pointer',fontSize:18}}>{mostrar?'🙈':'👁️'}</button>
+    <div className="senha-wrap">
+      <input className="login-input" type={mostrar?'text':'password'} placeholder="Senha" value={senha} onChange={e=>setSenha(e.target.value)} onKeyDown={e=>e.key==='Enter' && login()} />
+      <button className="btn-ver" onClick={()=>setMostrar(!mostrar)}>{mostrar?'OCULTAR':'VER'}</button>
     </div>
-    <button onClick={login}>ENTRAR</button>
+    <button className="entrar" onClick={login}>ENTRAR</button>
   </div></div></>)
 
   return (<><style>{css}</style><div className="wrap"><div className="box">
