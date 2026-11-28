@@ -10,6 +10,11 @@ function toEmbed(url){
   if(url.includes('drive.google.com') && d) return {type:'mp4', src:`https://drive.google.com/uc?export=download&id=${d[1]}`}
   return {type:'mp4', src:url}
 }
+function formataWhats(s){
+  const n = (s||'').replace(/\D/g,'')
+  if(n.length===11) return `(${n.slice(0,2)}) ${n.slice(2,7)}-${n.slice(7)}`
+  return s||''
+}
 
 export default function Outdoor(){
   const [videos, setVideos] = useState([])
@@ -48,16 +53,19 @@ export default function Outdoor(){
     .precos{display:flex;align-items:center;gap:12px;margin:8px 0;flex-wrap:wrap} .antigo{font-size:26px;color:#ddd;text-decoration:line-through;text-shadow:0 2px 8px #000} .novo{font-size:64px;font-weight:900;color:#FFD700;line-height:1;text-shadow:0 4px 20px #000} .pix{background:#22c55e;color:#fff;font-weight:900;padding:8px 16px;border-radius:999px;font-size:16px}
     .barra{height:4px;background:rgba(255,255,255,.25);border-radius:99px;overflow:hidden;margin:8px 0} .barra div{height:100%;background:#FFD700;animation:prog 60s linear forwards} @keyframes prog{from{width:0}to{width:100%}}
     .ticker{background:#000;border-top:3px solid #FFD700;padding:12px 0 10px;white-space:nowrap;overflow:hidden;font-weight:800;font-size:18px;color:#FFD700;margin:0 -20px -14px} .ticker span{display:inline-block;animation:marquee 16s linear infinite;padding-left:100%} @keyframes marquee{to{transform:translateX(-100%)}}
-    .qr{background:#fff;border-radius:16px;padding:10px 10px 8px;text-align:center;flex-shrink:0} .qr img{width:140px;height:140px;display:block} .qr b{color:#000;font-size:14px;line-height:1.2;display:block;margin-top:6px} .qr span{color:#22c55e;font-size:12px;font-weight:800}
-    @media (max-width:700px){ .topo{font-size:16px;padding:10px 6px} .titulo{font-size:34px} .novo{font-size:42px} .antigo{font-size:18px} .qr img{width:90px;height:90px} .qr b{font-size:11px} .ticker{font-size:14px} }
+    .qr{background:#fff;border-radius:12px;padding:6px 6px 4px;text-align:center;flex-shrink:0;box-shadow:0 4px 15px rgba(0,0,0,.5)} .qr img{width:85px;height:85px;display:block} .qr b{color:#000;font-size:10px;line-height:1.2;display:block;margin-top:3px} .qr span{color:#22c55e;font-size:9px;font-weight:800}
+    @media (max-width:700px){ .topo{font-size:16px;padding:10px 6px} .titulo{font-size:34px} .novo{font-size:42px} .antigo{font-size:18px} .qr img{width:70px;height:70px} .qr b{font-size:9px} .ticker{font-size:14px} }
   `
   if(!videos.length) return (<><style>{css}</style><div style={{width:'100vw',height:'100vh',background:'#000',color:'#FFD700',display:'flex',alignItems:'center',justifyContent:'center',fontSize:24,fontWeight:900,textAlign:'center'}}>NEGRET'S CELULARES<br/>AGUARDANDO VÍDEO...</div></>)
   const v = videos[index % videos.length]
   const emb = toEmbed(v.video_url)
-  const qr = v.qr_link ? `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=5&data=${encodeURIComponent(v.qr_link)}` : null
+  const qr = v.qr_link ? `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=2&data=${encodeURIComponent(v.qr_link)}` : null
+  const whats = v.whatsapp ? formataWhats(v.whatsapp) : ''
   return (<><style>{css}</style><div className="tv">
     <div className="bg">{emb.type==='yt' ? <div className="yt"><iframe key={v.id+'-'+index} src={emb.src} allow="autoplay; encrypted-media" allowFullScreen /></div> : <video ref={videoRef} key={v.id+'-'+index} src={emb.src} autoPlay muted loop playsInline />}</div>
-    <div className="sombra" /><div className="topo">NEGRET'S CELULARES - BLACK FRIDAY</div><div className="whats">WhatsApp (31) 98251-7147</div><div className="badge">OFERTA</div>
+    <div className="sombra" /><div className="topo">NEGRET'S CELULARES - BLACK FRIDAY</div>
+    {whats && <div className="whats">WhatsApp {whats}</div>}
+    <div className="badge">OFERTA</div>
     <div className="bottom"><div className="left"><div className="titulo">{v.titulo}</div><div className="precos">{v.preco_antigo && <span className="antigo">{v.preco_antigo}</span>}{v.preco_novo && <span className="novo">{v.preco_novo}</span>}<span className="pix">PAGUE NO PIX</span></div><div style={{fontSize:13,opacity:.9}}>{index+1} / {videos.length}</div><div className="barra"><div key={index} /></div><div className="ticker"><span>BLACK FRIDAY - {v.titulo} por {v.preco_novo} - TROCA DE TELA R$ 99 - PAGUE NO PIX - Apple - Samsung - Motorola -&nbsp;</span></div></div>
     {qr && <div className="qr"><img src={qr} alt="QR" /><b>ESCANEIE<br/>E CHAME</b><span>WHATSAPP</span></div>}</div>
   </div></>)
