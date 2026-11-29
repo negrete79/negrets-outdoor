@@ -219,18 +219,18 @@ export default function Outdoor(){
     .antigo{font-size:1.5vw;text-decoration:line-through}
     .preco{font-weight:900;line-height:.9}
     .pagamento{font-size:1.15vw;font-weight:800;margin-top:.5vw;background:rgba(255,255,255,.14);display:inline-block;padding:.35vw .8vw;border-radius:999px}
-    /* QR 60px - NA QUINA, POR CIMA DA FAIXA PESSEGO */
-    .qr-area{position:absolute;left:12px;bottom:12px;z-index:30;display:flex;flex-direction:row;align-items:center;gap:6px;background:transparent}
-    .qr-box{background:#fff;padding:4px;border-radius:5px;flex-shrink:0;line-height:0;box-shadow:0 4px 24px rgba(0,0,0,.6)}
-    .qr-box img{width:60px !important;height:60px !important;max-width:60px;max-height:60px;display:block}
-    .icones{display:flex;flex-direction:row;gap:5px;align-items:center}
-    .icone{width:24px;height:24px;border-radius:6px;overflow:hidden;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+    /* QR 100px - NA QUINA, POR CIMA DA FAIXA PESSEGO */
+    .qr-area{position:absolute;left:14px;bottom:14px;z-index:30;display:flex;flex-direction:row;align-items:center;gap:8px;background:transparent}
+    .qr-box{background:#fff;padding:5px;border-radius:6px;flex-shrink:0;line-height:0;box-shadow:0 4px 24px rgba(0,0,0,.6)}
+    .qr-box img{width:100px !important;height:100px !important;max-width:100px;max-height:100px;display:block}
+    .icones{display:flex;flex-direction:row;gap:6px;align-items:center}
+    .icone{width:30px;height:30px;border-radius:7px;overflow:hidden;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.5)}
     .selos{position:absolute;top:80px;right:14px;z-index:15;display:flex;gap:6px}
     .selo{background:#FF0000;color:#fff;font-weight:900;font-size:11px;padding:5px 10px;border-radius:999px}
-    .faixa{position:absolute;left:0;right:0;bottom:38px;z-index:11;height:54px;display:flex;align-items:center;overflow:hidden;white-space:nowrap;padding:0 0 0 135px}
+    .faixa{position:absolute;left:0;right:0;bottom:38px;z-index:11;height:54px;display:flex;align-items:center;overflow:hidden;white-space:nowrap;padding:0 0 0 190px}
     .faixa-track{display:flex;white-space:nowrap;will-change:transform}
     .faixa-track span{font-weight:900;white-space:nowrap;padding-right:20px}
-    .rodape{position:absolute;left:0;right:0;bottom:0;z-index:11;height:38px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1vw;padding:0 16px 0 135px;text-align:center}
+    .rodape{position:absolute;left:0;right:0;bottom:0;z-index:11;height:38px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1vw;padding:0 16px 0 190px;text-align:center}
     .progress{position:absolute;left:0;right:0;bottom:92px;z-index:12;height:4px;background:rgba(255,255,255,.25)}
     .progress i{display:block;height:100%;transition:width .1s linear}
     .play-btn{position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;border:0;width:100%;color:#fff}
@@ -265,7 +265,7 @@ export default function Outdoor(){
       </div>
     </div>
 
-    {/* QR 60px - NA QUINA, POR CIMA DA FAIXA */}
+    {/* QR 100px - NA QUINA, POR CIMA DA FAIXA */}
     <div className="qr-area">
       <div className="qr-box"><img src={qrUrl(linkQR)} alt="QR" /></div>
       <div className="icones">
