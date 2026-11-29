@@ -127,7 +127,6 @@ export default function Outdoor(){
   const linkQR = linkDoQR(cfg, videoAtual)
   const isInsta = cfg.qr_tipo==='instagram'
   const textoLetreiro = usarPropaganda ? cfg.propaganda_letreiro || cfg.ticker_texto : cfg.ticker_texto
-  const whatsExibicao = formataWhats(cfg.whatsapp_loja)
 
   const css = `
     @import url('https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;700;800;900&display=swap');
@@ -137,7 +136,6 @@ export default function Outdoor(){
     @keyframes pulseDot{0%,100%{opacity:1}50%{opacity:.3}}
     .tv{width:100vw;height:100vh;height:100dvh;background:#000;color:#fff;display:flex;flex-direction:column;overflow:hidden;cursor:none;position:relative}
     .topo{height:52px;flex-shrink:0;display:flex;align-items:center;justify-content:center;gap:16px;font-weight:900;font-size:1.45vw;letter-spacing:1px;z-index:100}
-    .topo .pill{background:#000;color:#FFD700;padding:4px 12px;border-radius:999px;font-size:0.95vw}
     .meio{flex:1;position:relative;overflow:hidden;background:#000}
     .video-wrap{position:absolute;inset:0;z-index:1;background:#000}
     .video-wrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -173,7 +171,7 @@ export default function Outdoor(){
   return (<><style>{css}</style>
   <div className="tv" onClick={destravar}>
     <div className="topo" style={{ background: cfg.cor_barra || '#FFD700', color: cfg.cor_letras_barra || '#000', fontFamily: fonteTexto }}>
-      <span>{cfg.topo_texto}</span><span className="pill">📱 {whatsExibicao}</span>
+      <span>{cfg.topo_texto}</span>
     </div>
     <div className="meio">
       <div className="video-wrap">
