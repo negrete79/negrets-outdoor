@@ -28,13 +28,33 @@ function linkDoQR(cfg, videoAtual){
   const whats = (videoAtual?.whatsapp) || (cfg.usar_propaganda ? cfg.propaganda_whatsapp : '') || cfg.whatsapp_loja
   return normalizaWhats(whats, cfg.whatsapp_mensagem)
 }
+// CORREÇÃO VÍDEO - descobre se é YouTube, Drive ou MP4
+function tipoVideo(url){
+  const u = (url||'')
+  const yt = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/)
+  if(yt) return { tipo:'youtube', id: yt[1], embed:`https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=1&loop=1&playlist=${yt[1]}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1` }
+  const drive = u.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/)
+  if(drive) return { tipo:'mp4', src:`https://drive.google.com/uc?export=download&id=${drive[1]}` }
+  if(u.includes('drive.google.com') && u.includes('id=')){
+    const id = new URLSearchParams(u.split('?')[1]).get('id')
+    if(id) return { tipo:'mp4', src:`https://drive.google.com/uc?export=download&id=${id}` }
+  }
+  if(u.match(/\.(mp4|webm|mov)(\?|$)/i)) return { tipo:'mp4', src:u }
+  if(u.startsWith('http')) return { tipo:'mp4', src:u }
+  return { tipo:'nenhum' }
+}
+function thumb(url){
+  const m = (url||'').match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/)
+  if(m) return `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`
+  return url || ''
+}
 
 export default function Outdoor(){
   const [videos, setVideos] = useState([])
   const [cfg, setCfg] = useState({ topo_texto:"NEGRET'S ASSISTÊNCIA CELL - OFERTAS", cor_topo:'#FFD700', cor_texto_topo:'#000000', cor_preco:'#FFD700', cor_progresso:'#FFD700', cor_rodape_inicio:'#FFD700', cor_rodape_fim:'#FF0000', qr_tipo:'whatsapp', ticker_texto:'TROCA DE TELA R$ 99', mostrar_qr:true, mostrar_selo:true, mostrar_ticker:true, mostrar_titulo:true, whatsapp_loja:'31982517147', whatsapp_mensagem:'Olá! Vim pela TV', instagram_url:'https://instagram.com/negrets.celulares', instagram_nome:'@negrets.celulares', mostrar_instagram:true, fonte_titulo:"'Anton', sans-serif", fonte_texto:"'Inter', sans-serif", fonte_global:"'Anton', sans-serif", aplicar_fonte_tudo:true, cor_barra:'#FFD700', cor_letras_barra:'#000000', propaganda_titulo:'GRANDES OFERTAS', propaganda_subtitulo:"Só hoje na Negret's", propaganda_cor_fundo:'#111111', usar_propaganda:false, propaganda_imagem_url:'', propaganda_letreiro:'PROMOÇÃO IMPERDÍVEL - SÓ HOJE', propaganda_whatsapp:'31982517147', propaganda_qr_tamanho:70, fume_cima:true, fume_baixo:true, fume_lados:false, fume_intensidade:70, qr_tamanho:70, slider_imagens:[], slider_intervalo:4, mostrar_slider_quando_sem_video:true })
   const [indice, setIndice] = useState(0)
   const [idxSlider, setIdxSlider] = useState(0)
-  const [semVideo, setSemVideo] = useState(false)
+  const [falhou, setFalhou] = useState(false)
   const videoRef = useRef(null)
 
   const carregar = async () => {
@@ -45,13 +65,20 @@ export default function Outdoor(){
   }
   useEffect(()=>{ carregar(); const t=setInterval(carregar, 7000); return ()=>clearInterval(t) },[])
 
-  // B.O.3 - SE NÃO TEM VÍDEO ATIVO, ENTRA PROPAGANDA / SLIDER
   const videosAtivos = videos.filter(v=>v.ativo)
   const temVideo = videosAtivos.length > 0
   const usarPropaganda = cfg.usar_propaganda || !temVideo
   const videoAtual = (!usarPropaganda && temVideo) ? videosAtivos[indice % videosAtivos.length] : null
 
-  // B.O.5 - SLIDER ANIMADO
+  // Se vídeo falhar, pula em 3 segundos, não fica preto
+  useEffect(()=>{ setFalhou(false) },[videoAtual?.id, indice])
+  useEffect(()=>{
+    if(falhou){
+      const t=setTimeout(()=>{ setIndice(i=>i+1); setFalhou(false) }, 3000)
+      return ()=>clearTimeout(t)
+    }
+  },[falhou])
+
   useEffect(()=>{
     if(!videoAtual && cfg.mostrar_slider_quando_sem_video && cfg.slider_imagens?.length){
       const t = setInterval(()=> setIdxSlider(s=>(s+1)%cfg.slider_imagens.length), (cfg.slider_intervalo||4)*1000)
@@ -59,14 +86,12 @@ export default function Outdoor(){
     }
   },[videoAtual, cfg.slider_imagens, cfg.slider_intervalo, cfg.mostrar_slider_quando_sem_video])
 
-  // Troca vídeo sozinho
   useEffect(()=>{
     if(!videoAtual) return
-    const t = setTimeout(()=>{ setIndice(i=>i+1); setSemVideo(false) }, (videoAtual.duracao||60)*1000)
+    const t = setTimeout(()=>{ setIndice(i=>i+1) }, (videoAtual.duracao||60)*1000)
     return ()=>clearTimeout(t)
   },[videoAtual, indice])
 
-  // Comandos do painel
   useEffect(()=>{
     const checar = async () => {
       const { data } = await supabase.from('comando').select('*').eq('id',1).single()
@@ -94,6 +119,7 @@ export default function Outdoor(){
   const linkQR = linkDoQR(cfg, videoAtual)
   const qrTam = videoAtual ? (videoAtual.qr_tamanho_video || cfg.qr_tamanho || 70) : (cfg.usar_propaganda ? (cfg.propaganda_qr_tamanho || 70) : (cfg.qr_tamanho || 70))
   const qrPos = videoAtual ? (videoAtual.qr_posicao || 'esquerda') : 'esquerda'
+  const vInfo = videoAtual ? tipoVideo(videoAtual.video_url) : { tipo:'nenhum' }
 
   const css = `
     @import url('https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter:wght@400;700;800;900&family=Montserrat:wght@700;800;900&family=Oswald:wght@500;600;700&family=Poppins:wght@700;800;900&display=swap');
@@ -101,7 +127,7 @@ export default function Outdoor(){
     .tv{width:100vw;height:100vh;height:100dvh;background:#000;color:#fff;display:flex;flex-direction:column;position:relative;overflow:hidden}
     .topo{padding:1.2vh;text-align:center;font-weight:900;font-size:2.2vw;z-index:10;position:relative}
     .meio{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
-    .meio video,.meio .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .meio video,.meio .bgimg,.meio iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0}
     .fume{position:absolute;inset:0;pointer-events:none;z-index:2}
     .conteudo{position:relative;z-index:5;padding:3vw 3vw 6vw;display:flex;justify-content:space-between;align-items:flex-end;gap:2vw}
     .esq{flex:1}
@@ -121,18 +147,24 @@ export default function Outdoor(){
     @keyframes marq{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
     .slider-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:zoom 4s ease-out}
     @keyframes zoom{from{transform:scale(1.15)}to{transform:scale(1)}}
-    .progresso{position:absolute;bottom:0;left:0;height:6px;z-index:11}
   `
 
   return (<><style>{css}</style>
   <div className="tv" onClick={()=>document.documentElement.requestFullscreen?.()}>
     <div className="topo" style={{background:cfg.cor_barra, color:cfg.cor_letras_barra, fontFamily:fonteTexto}}>{cfg.topo_texto}</div>
     <div className="meio" style={{background: usarPropaganda ? cfg.propaganda_cor_fundo : '#000'}}>
-      {videoAtual ? (
-        <video ref={videoRef} key={videoAtual.id} className="bgimg" src={videoAtual.video_url} autoPlay muted playsInline onEnded={()=>{ setIndice(i=>i+1); if(cfg.mostrar_slider_quando_sem_video) setSemVideo(true) }} />
-      ) : cfg.slider_imagens?.length && cfg.mostrar_slider_quando_sem_video ? (
+      {videoAtual && !falhou && vInfo.tipo==='youtube' && (
+        <iframe key={videoAtual.id+'-'+indice} src={vInfo.embed} allow="autoplay; encrypted-media" allowFullScreen title="video" />
+      )}
+      {videoAtual && !falhou && vInfo.tipo==='mp4' && (
+        <video ref={videoRef} key={videoAtual.id+'-'+indice} className="bgimg" src={vInfo.src} autoPlay muted playsInline loop={false} onEnded={()=>setIndice(i=>i+1)} onError={()=>setFalhou(true)} />
+      )}
+      {videoAtual && falhou && (
+        <img className="bgimg" src={thumb(videoAtual.video_url)} alt="" />
+      )}
+      {!videoAtual && cfg.slider_imagens?.length && cfg.mostrar_slider_quando_sem_video ? (
         <img key={idxSlider} className="slider-img" src={cfg.slider_imagens[idxSlider]} alt="" />
-      ) : usarPropaganda && cfg.propaganda_imagem_url ? (
+      ) : !videoAtual && usarPropaganda && cfg.propaganda_imagem_url ? (
         <img className="bgimg" src={cfg.propaganda_imagem_url} alt="" />
       ) : null}
       <div className="fume" style={{background:fumeCSS()}} />
@@ -157,7 +189,7 @@ export default function Outdoor(){
             <>
               <div className="preco-row">
                 {videoAtual.preco_antigo && <span className="antigo" style={{fontFamily:fonteTexto}}>{videoAtual.preco_antigo}</span>}
-                <span className="preco" style={{color:cfg.cor_preco, fontFamily:fonteTudo}}>{videoAtual.preco_novo}</span>
+                {videoAtual.preco_novo && <span className="preco" style={{color:cfg.cor_preco, fontFamily:fonteTudo}}>{videoAtual.preco_novo}</span>}
               </div>
               {videoAtual.pagamento && <div className="pagamento" style={{fontFamily:fonteTexto}}>{videoAtual.pagamento}</div>}
             </>
@@ -167,6 +199,5 @@ export default function Outdoor(){
       </div>
     </div>
     {cfg.mostrar_ticker && <div className="ticker" style={{background:`linear-gradient(90deg, ${cfg.cor_rodape_inicio}, ${cfg.cor_rodape_fim})`, fontFamily:fonteTexto}}><span>{usarPropaganda && cfg.propaganda_letreiro ? cfg.propaganda_letreiro+' - ' : ''}{cfg.ticker_texto}</span></div>}
-    <div className="progresso" style={{background:cfg.cor_progresso, width: videoAtual ? `${((indice % 1)*100)}%` : '0%'}} />
   </div></>)
 }
