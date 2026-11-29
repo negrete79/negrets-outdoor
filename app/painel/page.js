@@ -1,14 +1,15 @@
 'use client'
-import { useEffect, useState, useRef, useCallback, useMemo } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 
 function soNumero(s){ return (s||'').replace(/\D/g,'') }
 function normalizaWhats(s, mensagem){
   let n = soNumero(s)
   if(n.startsWith('55') && n.length===13) n = n.slice(2)
-  if(!n) n = '31982517147'
+  if(!n) return ''
   const numero = (n.length===13 ? n : `55${n}`)
-  return mensagem ? `https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}` : `https://wa.me/${numero}`
+  const msg = (mensagem||'').trim()
+  return msg ? `https://wa.me/${numero}?text=${encodeURIComponent(msg)}` : `https://wa.me/${numero}`
 }
 function formataWhats(s){
   let n = soNumero(s)
@@ -22,187 +23,381 @@ function normalizaInsta(s){
   if(!u.startsWith('http')) u = 'https://' + u.replace(/^\/+/, '')
   return u
 }
-function qrUrl(link){
-  if(!link) return ''
-  return `https://api.qrserver.com/v1/create-qr-code/?size=800x800&margin=1&ecc=M&data=${encodeURIComponent(link)}`
-}
-function linkDoQR(cfg, videoAtual){
-  if(cfg.qr_tipo==='instagram' && cfg.instagram_url) return normalizaInsta(cfg.instagram_url)
-  const whats = videoAtual?.whatsapp || cfg.whatsapp_loja || '31982517147'
-  return normalizaWhats(whats, cfg.whatsapp_mensagem)
-}
-function tipoVideo(url){
-  const u = (url||'')
-  const yt = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/)
-  if(yt) return { tipo:'youtube', id: yt[1], embed:`https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=1&loop=1&playlist=${yt[1]}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&fs=0` }
-  const drive = u.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/)
-  if(drive) return { tipo:'mp4', src:`https://drive.google.com/uc?export=download&id=${drive[1]}` }
-  if(u.includes('drive.google.com') && u.includes('id=')){
-    try{ const id = new URLSearchParams(u.split('?')[1]).get('id'); if(id) return { tipo:'mp4', src:`https://drive.google.com/uc?export=download&id=${id}` } }catch(e){}
-  }
-  if(u.match(/\.(mp4|webm|mov)(\?|$)/i)) return { tipo:'mp4', src:u }
-  if(u.startsWith('http')) return { tipo:'mp4', src:u }
-  return { tipo:'nenhum' }
-}
 function thumb(url){
-  const m = (url||'').match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/)
+  const m = (url||'').match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/)
   if(m) return `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`
   return url || ''
 }
-function IconeWhatsApp(){
-  return (<svg viewBox="0 0 48 48" width="100%" height="100%"><rect width="48" height="48" rx="10" fill="#25D366" /><path fill="#FFF" d="M24 9.5c-8 0-14.5 6.4-14.5 14.3 0 2.5.7 5 1.9 7.2L9.3 38.5l7.8-2c2.1 1.1 4.5 1.7 6.9 1.7 8 0 14.5-6.4 14.5-14.3S32 9.5 24 9.5zm8.4 20.2c-.4 1-2.1 1.9-2.9 2-.8.1-1.7.2-2.8-.2-.7-.2-1.5-.5-2.6-1-4.5-1.9-7.4-6.5-7.6-6.8-.2-.3-1.8-2.4-1.8-4.6s1.1-3.2 1.5-3.7c.4-.4.9-.5 1.2-.5h.9c.3 0 .7-.1 1 .8.4.9 1.3 3.2 1.4 3.4.1.2.2.5 0 .8-.1.3-.2.5-.4.7-.2.2-.4.5-.6.7-.2.2-.4.4-.2.8.2.4 1 1.7 2.2 2.7 1.5 1.3 2.8 1.7 3.2 1.9.4.2.6.2.9-.1.2-.3 1-1.2 1.3-1.6.3-.4.5-.3.9-.2.4.1 2.4 1.1 2.8 1.3.4.2.7.3.8.5.1.2.1 1.1-.3 2.1z" /></svg>)
+function qrUrl(link){
+  if(!link) return ''
+  return `https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=2&ecc=L&data=${encodeURIComponent(link)}`
 }
-function IconeInstagram(){
-  return (<svg viewBox="0 0 48 48" width="100%" height="100%"><defs><radialGradient id="igGrad" cx="30%" cy="107%" r="150%"><stop offset="0%" stopColor="#fdf497" /><stop offset="5%" stopColor="#fdf497" /><stop offset="45%" stopColor="#fd5949" /><stop offset="60%" stopColor="#d6249f" /><stop offset="90%" stopColor="#285AEB" /></radialGradient></defs><rect width="48" height="48" rx="10" fill="url(#igGrad)" /><rect x="11" y="11" width="26" height="26" rx="7" fill="none" stroke="#FFF" strokeWidth="2.8" /><circle cx="24" cy="24" r="6.2" fill="none" stroke="#FFF" strokeWidth="2.8" /><circle cx="32.2" cy="15.8" r="1.7" fill="#FFF" /></svg>)
+function linkDoQR(cfg, videoAtual){
+  if(cfg.qr_tipo==='instagram') return normalizaInsta(cfg.instagram_url)
+  const whats = (videoAtual?.whatsapp) || (cfg.usar_propaganda ? cfg.propaganda_whatsapp : '') || cfg.whatsapp_loja
+  return normalizaWhats(whats, cfg.whatsapp_mensagem)
 }
+const WhatsIcon = ({size=16}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="#25D366"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.6-6.1c-.3-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1-.2.3-.7.8-.9 1-.2.2-.3.2-.6.1a6.7 6.7 0 0 1-3.4-3c-.3-.4 0-.5.1-.7l.4-.5c.1-.2.1-.3 0-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1.1 2.7c.1.2 1.9 2.9 4.6 4 .6.3 1.1.4 1.5.6.6.2 1.2.2 1.6.1.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2-.1-.2-.2-.2-.5-.3z"/></svg>
+)
+const InstaIcon = ({size=16}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24"><defs><linearGradient id="ig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#feda75"/><stop offset=".5" stopColor="#d62976"/><stop offset="1" stopColor="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5" fill="url(#ig)"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="#fff" strokeWidth="2"/><circle cx="17.4" cy="6.6" r="1.3" fill="#fff"/></svg>
+)
+function Card({ico, cor, titulo, desc, valor, onClick}){
+  return (
+    <div className="card" onClick={onClick}>
+      <div className="ico" style={{background:cor}}>{ico}</div>
+      <h3>{titulo}</h3><p>{desc}</p>
+      {valor && <span className="valor">{valor}</span>}
+    </div>
+  )
+}
+function ModalShell({titulo, subtitulo, children, onSalvar, textoSalvar='💾 Salvar', onFechar}){
+  return (
+    <div className="overlay" onMouseDown={(e)=>{ if(e.target===e.currentTarget) onFechar() }}>
+      <div className="modal" onMouseDown={(e)=>e.stopPropagation()}>
+        <div className="modal-head"><div><h2>{titulo}</h2><p>{subtitulo}</p></div><button type="button" className="fechar" onClick={onFechar}>✕</button></div>
+        {children}
+        <div className="modal-foot"><button type="button" className="btn btn-dark" onClick={onFechar}>Cancelar</button><button type="button" className="btn btn-gold" onClick={onSalvar}>{textoSalvar}</button></div>
+      </div>
+    </div>
+  )
+}
+const FONTES = [
+  { nome:'Anton - Grossa, Outdoor', valor:"'Anton', sans-serif", demo:'GRANDES OFERTAS' },
+  { nome:'Bebas Neue - Alta e fina', valor:"'Bebas Neue', sans-serif", demo:'GRANDES OFERTAS' },
+  { nome:'Oswald - Forte', valor:"'Oswald', sans-serif", demo:'GRANDES OFERTAS' },
+  { nome:'Poppins Black', valor:"'Poppins', sans-serif", demo:'Grandes Ofertas', peso:900 },
+  { nome:'Montserrat Extra Bold', valor:"'Montserrat', sans-serif", demo:'Grandes Ofertas', peso:800 },
+  { nome:'Inter - Moderna', valor:"'Inter', sans-serif", demo:'Grandes Ofertas', peso:800 },
+]
+const PRESETS = [
+  { nome:'Clássico', topo:'#FFD700', textoTopo:'#000000', preco:'#FFD700' },
+  { nome:'Vibrante', topo:'#FF0000', textoTopo:'#FFFFFF', preco:'#FFD700' },
+  { nome:'Elegante', topo:'#111111', textoTopo:'#FFD700', preco:'#FFFFFF' },
+  { nome:'Pastel', topo:'#FFD6A5', textoTopo:'#333333', preco:'#FF6B6B' },
+  { nome:'Verde', topo:'#22C55E', textoTopo:'#FFFFFF', preco:'#FFD700' },
+  { nome:'Azul', topo:'#2563EB', textoTopo:'#FFFFFF', preco:'#FFD700' },
+]
+const SELOS_OPCOES = ['OFERTA','PROMOÇÃO','SÓ HOJE','IMPERDÍVEL','NOVIDADE','LIQUIDAÇÃO','BLACK','TOP VENDAS','-50%','2ª UNIDADE GRÁTIS']
+const MENSAGENS_PRONTAS = ['Olá! Vim pela TV','Olá! Quero saber o preço','Olá! Ainda disponível?','Olá! Quero fazer um pedido','Olá! Vocês fazem entrega?']
 
-export default function Outdoor(){
+export default function Painel(){
+  const [logado, setLogado] = useState(false)
+  const [carregando, setCarregando] = useState(true)
+  const [senha, setSenha] = useState('')
+  const [mostrar, setMostrar] = useState(false)
+  const [modal, setModal] = useState(null)
   const [videos, setVideos] = useState([])
+  const [msg, setMsg] = useState('')
+  const [editId, setEditId] = useState(null)
+  const [form, setForm] = useState({ titulo:'', preco_antigo:'', preco_novo:'', video_url:'', whatsapp:'31982517147', selo:'', selos:[], selo_personalizado:'', pagamento:'', duracao:60 })
+  // CORREÇÃO: cfg só com campos que o OUTDOOR realmente lê. Nada de campo fantasma.
   const [cfg, setCfg] = useState({ topo_texto:"NEGRET'S ASSISTÊNCIA CELL", cor_preco:'#FFD700', qr_tipo:'whatsapp', ticker_texto:'TROCA DE TELA R$ 99 • APPLE • SAMSUNG • MOTOROLA', mostrar_titulo:true, whatsapp_loja:'31982517147', whatsapp_mensagem:'Olá! Vim pela TV', instagram_url:'https://instagram.com/negrets.celulares', instagram_nome:'@negrets.celulares', fonte_titulo:"'Anton', sans-serif", fonte_texto:"'Inter', sans-serif", fonte_global:"'Anton', sans-serif", aplicar_fonte_tudo:true, cor_barra:'#FFD700', cor_letras_barra:'#000', propaganda_titulo:'GRANDES OFERTAS', propaganda_subtitulo:"Só hoje na Negret's", usar_propaganda:false, propaganda_imagem_url:'', propaganda_letreiro:'PROMOÇÃO IMPERDÍVEL', propaganda_whatsapp:'31982517147', slider_imagens:[], slider_intervalo:4 })
-  const [indice, setIndice] = useState(0)
-  const [idxSlider, setIdxSlider] = useState(0)
-  const [falhou, setFalhou] = useState(false)
-  const [mostraPlay, setMostraPlay] = useState(false)
-  const [progresso, setProgresso] = useState(0)
-  const videoRef = useRef(null)
+  const [velocidade, setVelocidade] = useState(16)
+  const [direcao, setDirecao] = useState('esq')
+  const [instalavel, setInstalavel] = useState(null)
 
-  const carregar = useCallback(async () => {
-    try{
-      const [{ data: v }, { data: c }] = await Promise.all([
-        supabase.from('videos').select('*').order('ordem',{ascending:true}),
-        supabase.from('config').select('*').eq('id',1).single(),
-      ])
-      if(v) setVideos(v)
-      if(c) setCfg(prev=>({...prev, ...c}))
-    }catch(err){ console.error(err) }
-  },[])
-  useEffect(()=>{ carregar(); const t=setInterval(carregar, 7000); return ()=>clearInterval(t) },[carregar])
-
-  const videosAtivos = useMemo(()=> videos.filter(v=>v.ativo), [videos])
-  const videoAtual = videosAtivos.length ? videosAtivos[indice % videosAtivos.length] : null
-  const usarPropaganda = cfg.usar_propaganda || !videoAtual
-  const vInfo = useMemo(()=> (videoAtual ? tipoVideo(videoAtual.video_url) : { tipo:'nenhum' }), [videoAtual])
-  const imagensSlider = useMemo(()=>{
-    const lista = Array.isArray(cfg.slider_imagens) ? cfg.slider_imagens.filter(Boolean) : []
-    if(lista.length>0) return lista
-    if(cfg.propaganda_imagem_url) return [cfg.propaganda_imagem_url]
-    return []
-  },[cfg.slider_imagens, cfg.propaganda_imagem_url])
-
-  useEffect(()=>{
-    if(!usarPropaganda || imagensSlider.length<=1) return
-    const intervalo = Math.max(2, Number(cfg.slider_intervalo)||4)*1000
-    const t = setInterval(()=> setIdxSlider(prev=>(prev+1)%imagensSlider.length), intervalo)
-    return ()=>clearInterval(t)
-  },[usarPropaganda, imagensSlider.length, cfg.slider_intervalo])
-  useEffect(()=>{ setFalhou(false); setMostraPlay(false); setProgresso(0) },[videoAtual?.id, indice])
-  useEffect(()=>{
-    if(vInfo.tipo!=='mp4' || usarPropaganda) return
-    const v = videoRef.current
-    if(!v) return
-    v.muted = true; v.setAttribute('muted','')
-    const p = v.play()
-    if(p) p.then(()=>setMostraPlay(false)).catch(()=>setMostraPlay(true))
-  },[videoAtual?.id, indice, vInfo.tipo, usarPropaganda])
-  useEffect(()=>{ if(!falhou) return; const t=setTimeout(()=>{ setIndice(i=>i+1); setFalhou(false) },2500); return ()=>clearTimeout(t) },[falhou])
-  useEffect(()=>{
-    if(!videoAtual || usarPropaganda) return
-    const dur = (Number(videoAtual.duracao)||30)*1000
-    const inicio = Date.now()
-    const t = setInterval(()=> setProgresso(Math.min(100, ((Date.now()-inicio)/dur)*100)), 80)
-    const fim = setTimeout(()=> setIndice(i=>i+1), dur)
-    return ()=>{ clearInterval(t); clearTimeout(fim) }
-  },[videoAtual?.id, indice, usarPropaganda])
-
-  const destravar = () => {
-    setMostraPlay(false)
-    const v = videoRef.current
-    if(v){ v.muted=true; v.play().catch(()=>{}) }
-    if(!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(()=>{})
+  useEffect(()=>{ if(localStorage.getItem('negrets_logado')==='true') setLogado(true); setCarregando(false) },[])
+  useEffect(()=>{ const h=(e)=>{ e.preventDefault(); setInstalavel(e) }; window.addEventListener('beforeinstallprompt', h); return ()=>window.removeEventListener('beforeinstallprompt', h) },[])
+  const carregar = async () => { const { data } = await supabase.from('videos').select('*').order('ordem',{ascending:true}); if(data) setVideos(data) }
+  const carregarCfg = async () => { const { data } = await supabase.from('config').select('*').eq('id',1).single(); if(data) setCfg(prev=>({...prev, ...data})) }
+  useEffect(()=>{ if(logado){ carregar(); carregarCfg() } },[logado])
+  useEffect(()=>{ document.body.style.overflow = modal ? 'hidden' : ''; return ()=>{ document.body.style.overflow = '' } },[modal])
+  const login = () => { if(senha==='negrets123'){ localStorage.setItem('negrets_logado','true'); setLogado(true) } else alert('Senha incorreta!') }
+  const sair = () => { localStorage.removeItem('negrets_logado'); setLogado(false); setSenha('') }
+  const limparForm = () => { setEditId(null); setForm({titulo:'', preco_antigo:'', preco_novo:'', video_url:'', whatsapp:'31982517147', selo:'', selos:[], selo_personalizado:'', pagamento:'', duracao:60}) }
+  const editar = (v) => { const lista = (v.selo||'').split(',').map(s=>s.trim()).filter(Boolean); setEditId(v.id); setForm({ titulo:v.titulo ?? '', preco_antigo:v.preco_antigo ?? '', preco_novo:v.preco_novo ?? '', video_url:v.video_url ?? '', whatsapp:v.whatsapp ?? '', selo:v.selo ?? '', selos:lista, selo_personalizado:'', pagamento:v.pagamento ?? '', duracao:v.duracao ?? 60 }); setModal('videos'); setMsg('Editando: '+v.titulo) }
+  const salvarVideo = async () => {
+    if(!form.titulo || !form.video_url) return alert('Preencha título e link do vídeo')
+    // CORREÇÃO: outdoor lê video.whatsapp, não qr_link. Mantém whatsapp limpo.
+    const dados = { titulo:form.titulo, preco_antigo:form.preco_antigo, preco_novo:form.preco_novo, video_url:form.video_url, whatsapp:soNumero(form.whatsapp), selo:form.selos.join(', '), pagamento:(form.pagamento||'').trim(), duracao: parseInt(form.duracao)||60 }
+    if(editId){ const { error } = await supabase.from('videos').update(dados).eq('id',editId); if(error) return alert(error.message); setMsg('Vídeo alterado!') }
+    else { const { error } = await supabase.from('videos').insert([{...dados, ordem:videos.length+1, ativo:true}]); if(error) return alert(error.message); setMsg('Publicado!') }
+    limparForm(); carregar(); setModal(null)
   }
-
+  const salvarCfg = async () => {
+    // CORREÇÃO PRINCIPAL: só salva o que o outdoor lê. Antes salvava 20 campos que a TV ignorava.
+    const payload = { topo_texto:cfg.topo_texto, cor_preco:cfg.cor_preco, qr_tipo:cfg.qr_tipo, ticker_texto:cfg.ticker_texto, mostrar_titulo:cfg.mostrar_titulo, whatsapp_loja:soNumero(cfg.whatsapp_loja), whatsapp_mensagem:(cfg.whatsapp_mensagem||'').trim(), instagram_url:normalizaInsta(cfg.instagram_url), instagram_nome:(cfg.instagram_nome||'').trim(), fonte_titulo:cfg.fonte_titulo, fonte_texto:cfg.fonte_texto, fonte_global:cfg.fonte_global, aplicar_fonte_tudo:cfg.aplicar_fonte_tudo, cor_barra:cfg.cor_barra, cor_letras_barra:cfg.cor_letras_barra, propaganda_titulo:cfg.propaganda_titulo, propaganda_subtitulo:cfg.propaganda_subtitulo, usar_propaganda:cfg.usar_propaganda, propaganda_imagem_url:cfg.propaganda_imagem_url, propaganda_letreiro:cfg.propaganda_letreiro, propaganda_whatsapp:soNumero(cfg.propaganda_whatsapp), slider_imagens:cfg.slider_imagens, slider_intervalo:cfg.slider_intervalo }
+    const { error } = await supabase.from('config').update(payload).eq('id',1)
+    if(error) return alert(error.message)
+    setMsg('Salvo! A TV atualiza em 7 segundos.')
+    setModal(null)
+  }
+  const toggle = async (v) => { await supabase.from('videos').update({ativo:!v.ativo}).eq('id',v.id); carregar() }
+  const excluir = async (id) => { if(!confirm('Excluir?')) return; await supabase.from('videos').delete().eq('id',id); carregar() }
+  // CORREÇÃO: outdoor NÃO lê tabela comando. Botão falso removido. Próximo vídeo = pausar o atual, a TV pula sozinha.
+  const proximoVideo = async () => {
+    const atual = videos.find(v=>v.ativo)
+    if(!atual) return alert('Nenhum vídeo ativo')
+    await supabase.from('videos').update({ativo:false}).eq('id',atual.id); carregar(); setMsg('Vídeo atual pausado, TV vai pro próximo!')
+  }
+  const instalar = async () => { if(!instalavel) return alert('No iPhone: Compartilhar > Adicionar à Tela de Início. No Android: menu ⋮ > Instalar app'); instalavel.prompt(); await instalavel.userChoice; setInstalavel(null) }
   const fonteTudo = cfg.aplicar_fonte_tudo ? cfg.fonte_global : cfg.fonte_titulo
   const fonteTexto = cfg.aplicar_fonte_tudo ? cfg.fonte_global : cfg.fonte_texto
-  const selosAtual = videoAtual ? (videoAtual.selo||'').split(',').map(s=>s.trim()).filter(Boolean) : []
-  const linkQR = linkDoQR(cfg, videoAtual)
-  const isInsta = cfg.qr_tipo==='instagram'
-  const textoLetreiro = usarPropaganda ? cfg.propaganda_letreiro || cfg.ticker_texto : cfg.ticker_texto
-  const corBarras = cfg.cor_barra || '#FFD700'
 
   const css = `
-    @import url('https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;700;800;900&display=swap');
-    *{box-sizing:border-box;user-select:none} body{margin:0;background:#000;overflow:hidden}
-    @keyframes fadeSlideUp{0%{opacity:0;transform:translateY(22px)}100%{opacity:1;transform:translateY(0)}}
-    @keyframes marq{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
-    @keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.75)}}
-    .tv{width:100vw;height:100vh;height:100dvh;background:#000;color:#fff;display:flex;flex-direction:column;overflow:hidden;cursor:none;position:relative}
-    .topo{height:52px;flex-shrink:0;display:flex;align-items:center;justify-content:center;gap:16px;font-weight:900;font-size:1.45vw;letter-spacing:1px;z-index:100}
-    .meio{flex:1;position:relative;overflow:hidden;background:#000}
-    .video-wrap{position:absolute;inset:0;z-index:1;background:#000}
-    .video-wrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-    .video-wrap iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:177.78vh;height:100vh;min-width:100vw;min-height:56.25vw;border:0;pointer-events:none}
-    .video-wrap .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-    .fume{position:absolute;inset:0;z-index:5;pointer-events:none;background:linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.3) 32%, transparent 55%, rgba(0,0,0,0.2) 100%)}
-    .info{position:absolute;left:0;right:0;bottom:0;z-index:60;padding:1.8vw 2.2vw 1.4vw;pointer-events:none;padding-right:170px}
-    .marca{font-size:1.1vw;font-weight:800;letter-spacing:2px;color:#FFD700;text-transform:uppercase}
-    .titulo{font-size:4.2vw;font-weight:900;line-height:.92;text-transform:uppercase;text-shadow:0 4px 24px rgba(0,0,0,.7);margin-top:.3vw}
-    .preco-row{display:flex;gap:1.2vw;align-items:baseline;margin-top:.6vw}
-    .antigo{font-size:1.7vw;text-decoration:line-through;color:#e5e5e5}
-    .preco{font-size:5.2vw;font-weight:900;line-height:.9;text-shadow:0 4px 24px rgba(0,0,0,.7)}
-    .pagamento{font-size:1.4vw;font-weight:800;margin-top:.3vw;background:rgba(0,0,0,.45);display:inline-block;padding:.3vw .8vw;border-radius:999px}
-    .selos{position:absolute;top:1.2vw;right:1.5vw;z-index:60;display:flex;gap:.5vw}
-    .selo{background:#FF0000;color:#fff;font-weight:900;font-size:1.1vw;padding:.45vw 1vw;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
-    .qr-card{position:absolute;z-index:150;right:14px;bottom:10px;width:132px;background:#fff;border-radius:14px;padding:10px 10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 6px 20px rgba(0,0,0,.35);transform:none;rotate:0deg}
-    .qr-wrap{position:relative;width:88px;height:88px;transform:none}
-    .qr-wrap img{width:88px;height:88px;display:block;border-radius:6px}
-    .qr-logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:8px;overflow:hidden;background:#fff;padding:2px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
-    .qr-card .cta{font-weight:900;font-size:.75vw;padding:5px 10px;border-radius:999px;white-space:nowrap;color:#fff;display:flex;align-items:center;gap:6px}
-    .rodape{position:relative;z-index:100;flex-shrink:0;background:#000}
-    .progress{height:5px;background:#222;margin-right:160px;overflow:hidden}
-    .progress i{display:block;height:100%;transition:width .1s linear}
-    .barra-amarela-fixa{height:8px;margin-right:160px}
-    .ticker-row{height:42px;display:flex;align-items:center;gap:10px;padding:0 16px;padding-right:162px}
-    .live{background:transparent;color:#9CA3AF;font-weight:400;font-size:.75vw;padding:0;flex-shrink:0;display:flex;align-items:center;gap:6px;letter-spacing:.5px;text-transform:lowercase}
-    .live i{width:8px;height:8px;background:#22C55E;border-radius:50%;display:inline-block;animation:pulseDot 1.4s infinite;box-shadow:0 0 8px rgba(34,197,94,.8)}
-    .ticker{flex:1;overflow:hidden;white-space:nowrap}
-    .ticker span{display:inline-block;animation:marq 18s linear infinite;font-size:1.15vw;font-weight:800}
-    .play-btn{position:absolute;inset:0;z-index:200;background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;border:0;width:100%;color:#fff}
-    .play-btn b{font-size:4vw;background:#FFD700;color:#000;padding:1.2vw 2.5vw;border-radius:999px}
-    .slider-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    @import url('https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter:wght@400;700;800;900&family=Montserrat:wght@700;800;900&family=Oswald:wght@500;600;700&family=Poppins:wght@700;800;900&display=swap');
+    *{box-sizing:border-box} body{margin:0}
+    .layout{min-height:100vh;min-height:100dvh;background:#f3f4f6;color:#111;font-family:'Inter',sans-serif;display:flex}
+    .side{width:220px;background:#111;color:#fff;padding:18px 12px;display:flex;flex-direction:column;flex-shrink:0}
+    .brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:17px;margin-bottom:22px} .brand i{width:28px;height:28px;background:#FFD700;color:#000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:18px}
+    .side button{display:flex;align-items:center;gap:10px;width:100%;background:transparent;border:0;color:#aaa;padding:11px 10px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:600;text-align:left;margin-bottom:2px} .side button.on{background:#FFD700;color:#000;font-weight:800}
+    .side .sep{flex:1}
+    .main{flex:1;padding:20px;min-width:0;display:flex;gap:16px;align-items:flex-start}
+    .col-left{flex:1;min-width:0}
+    .topo-main h1{margin:0;font-size:22px} .topo-main p{margin:4px 0 14px;color:#666;font-size:13px}
+    .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    .card{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:14px;cursor:pointer} .card:hover{transform:translateY(-2px);box-shadow:0 10px 25px rgba(0,0,0,.08);border-color:#FFD700}
+    .card .ico{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:8px}
+    .card h3{margin:0;font-size:14px} .card p{margin:4px 0 0;color:#666;font-size:12px;line-height:1.4} .card .valor{margin-top:8px;font-size:11px;background:#f3f4f6;border-radius:999px;padding:5px 8px;display:inline-block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+    .preview-card{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:14px;width:380px;flex-shrink:0;position:sticky;top:20px} .preview-card h3{margin:0 0 10px;font-size:14px}
+    .tv-mock{border-radius:10px;overflow:hidden;border:6px solid #000;background:#000;position:relative;aspect-ratio:16/10;display:flex;flex-direction:column}
+    .tv-topo{padding:8px;text-align:center;font-weight:900;font-size:12px;position:relative;z-index:3}
+    .tv-meio{flex:1;position:relative;background-size:cover;background-position:center;display:flex;flex-direction:column;justify-content:flex-end;padding:12px 12px 30px;color:#fff;overflow:hidden}
+    .tv-conteudo{position:relative;z-index:2}
+    .tv-titulo{font-size:24px;font-weight:900;line-height:.95;text-transform:uppercase;text-shadow:0 2px 10px #000}
+    .tv-preco{font-size:26px;font-weight:900;text-shadow:0 2px 10px #000}
+    .tv-ticker{position:absolute;left:0;right:0;bottom:0;padding:6px 10px;font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;color:#fff;z-index:3;background:#000}
+    .tv-ticker span{display:inline-block;animation:marq ${velocidade}s linear infinite} @keyframes marq{from{transform:translateX(${direcao==='esq'?'100%':'-100%'})}to{transform:translateX(${direcao==='esq' ? '-100%' : '100%'})}}
+    .tv-qr{position:absolute;top:8px;left:8px;background:#fff;padding:3px;border-radius:6px;z-index:4} .tv-qr img{width:40px;height:40px;display:block}
+    .tv-selo{position:absolute;top:8px;right:8px;z-index:4;display:flex;flex-direction:column;gap:4px;align-items:flex-end} .tv-selo span{background:#FF0000;color:#fff;font-weight:900;font-size:9px;padding:4px 8px;border-radius:999px}
+    .input{width:100%;background:#fff;border:1px solid #ddd;color:#111;border-radius:10px;padding:11px 12px;font-size:13px;outline:none;margin-top:6px}
+    .label{font-size:11px;color:#666;margin-top:12px;display:block;font-weight:700}
+    .row2{display:flex;gap:8px} .row2>*{flex:1;min-width:0}
+    .btn{border:0;border-radius:10px;padding:11px 14px;font-weight:800;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+    .btn-blue{background:#111;color:#FFD700} .btn-dark{background:#eee;color:#111} .btn-green{background:#22c55e;color:#fff} .btn-gold{background:#FFD700;color:#000}
+    .msg{position:fixed;top:12px;left:12px;right:12px;margin:auto;max-width:420px;background:#123322;color:#7CFFB2;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:700;z-index:300;text-align:center}
+    .range{width:100%;margin-top:8px}
+    .presets{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px} .preset{border:1px solid #ddd;border-radius:10px;overflow:hidden;cursor:pointer;background:#fff;padding:4px} .preset .faixa{height:22px;border-radius:6px} .preset small{display:block;text-align:center;font-size:10px;color:#666;padding:4px 0 2px} .preset.on{border-color:#111;outline:2px solid #111}
+    .sw{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f9fafb;border:1px solid #eee;border-radius:10px;padding:10px;margin-top:8px} .sw b{font-size:12px} .sw small{display:block;color:#666;font-size:10px} .sw button{border:0;border-radius:999px;padding:6px 10px;font-size:11px;font-weight:800;cursor:pointer;min-width:62px}
+    .video-row{display:flex;gap:10px;align-items:center;background:#f9fafb;border:1px solid #eee;border-radius:10px;padding:8px;margin-top:8px} .video-row img{width:72px;height:44px;object-fit:cover;border-radius:8px;background:#000;flex-shrink:0} .video-row b{font-size:13px;display:block} .video-row small{color:#888;font-size:11px}
+    .icon-btn{background:transparent;border:0;color:#2563eb;cursor:pointer;font-size:12px;font-weight:700} .icon-del{background:transparent;border:0;color:#ef4444;cursor:pointer;font-size:14px}
+    .chip{border:1px solid #ddd;background:#fff;color:#333;border-radius:999px;padding:6px 10px;font-size:11px;cursor:pointer;margin:4px 4px 0 0} .chip.on{border-color:#111;background:#111;color:#FFD700}
+    .qr-teste{display:flex;gap:10px;align-items:center;background:#f9fafb;border:1px solid #eee;border-radius:10px;padding:10px;margin-top:10px} .qr-teste img{width:72px;height:72px;background:#fff;border-radius:8px;padding:4px;flex-shrink:0}
+    .fonte-opt{border:1px solid #ddd;border-radius:10px;padding:10px;margin-top:8px;cursor:pointer;background:#fff} .fonte-opt.on{border-color:#111;outline:2px solid #111}
+    .abas{display:flex;gap:6px;margin-top:10px;background:#f3f4f6;padding:4px;border-radius:999px} .abas button{flex:1;border:0;border-radius:999px;padding:9px;font-size:12px;font-weight:800;cursor:pointer;background:transparent} .abas button.on{background:#111;color:#FFD700}
+    .cor-box{display:flex;gap:8px;align-items:center;margin-top:8px} .cor-box input[type=color]{width:52px;height:44px;border:1px solid #ddd;border-radius:10px;padding:2px;background:#fff;flex-shrink:0;cursor:pointer} .cor-box input[type=text]{flex:1}
+    .preview-cor{height:36px;border-radius:10px;margin-top:10px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;color:#fff;text-shadow:0 1px 4px #000;overflow:hidden;background:#000}
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:100;display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+    .modal{background:#fff;color:#111;border-radius:20px;width:100%;max-width:620px;padding:20px;position:relative}
+    .modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px;position:sticky;top:-20px;background:#fff;padding:10px 0;z-index:2} .modal-head h2{margin:0;font-size:18px} .modal-head p{margin:4px 0 0;color:#666;font-size:12px}
+    .fechar{border:0;background:#f3f4f6;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:16px;flex-shrink:0}
+    .modal-foot{display:flex;gap:8px;margin-top:16px;position:sticky;bottom:-20px;background:#fff;padding:12px 0 4px} .modal-foot>*{flex:1}
+    .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1a1a1a;padding:20px} .login{width:100%;max-width:400px;background:#fff;color:#000;border-radius:28px;padding:32px 28px;text-align:center} .login-logo{width:72px;height:72px;background:#FFD700;border-radius:20px;display:flex;align-items:center;justify-content:center;margin:0 auto;font-size:32px;font-weight:900}
+    .login-input{width:100%;padding:15px;border-radius:14px;border:1.5px solid #e5e5e5;margin-top:20px;font-size:16px;outline:none}
+    @media(max-width:900px){
+      .side{display:none}
+      .main{flex-direction:column;padding:12px;gap:12px}
+      .preview-card{width:100%;position:static;order:2}
+      .col-left{width:100%;order:1}
+      .cards{grid-template-columns:1fr}
+      .topo-main h1{font-size:19px}
+      .overlay{padding:0;align-items:flex-end}
+      .modal{max-width:100%;border-radius:20px 20px 0 0;max-height:92dvh;overflow-y:auto;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+      .modal-head{top:-16px}
+      .modal-foot{bottom:-16px;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+      .presets{grid-template-columns:1fr 1fr}
+      .row2{flex-direction:column}
+      .qr-teste{flex-direction:column;align-items:flex-start}
+      .video-row{flex-wrap:wrap}
+    }
   `
+  if(carregando) return <div className="login-wrap" style={{color:'#FFD700',fontWeight:900}}>Carregando...</div>
+  if(!logado) return (<><style>{css}</style><div className="login-wrap"><div className="login"><div className="login-logo">N</div><h1 style={{margin:'16px 0 0',fontSize:26}}>NEGRET'S <span style={{color:'#EAB308'}}>PAINEL</span></h1><p style={{color:'#888',fontSize:13}}>Controle da TV da loja</p><div style={{position:'relative'}}><input className="login-input" type={mostrar?'text':'password'} placeholder="Senha" value={senha} onChange={e=>setSenha(e.target.value)} onKeyDown={e=>e.key==='Enter' && login()} /><button type="button" onClick={()=>setMostrar(!mostrar)} style={{position:'absolute',right:8,top:28,background:'#f0f0f0',border:0,borderRadius:10,padding:'8px 10px',fontSize:11,fontWeight:800,cursor:'pointer'}}>{mostrar?'OCULTAR':'VER'}</button></div><button onClick={login} style={{width:'100%',background:'#111',border:0,padding:15,borderRadius:14,fontWeight:900,marginTop:14,cursor:'pointer',fontSize:16,color:'#FFD700'}}>ENTRAR NO PAINEL →</button><button type="button" onClick={instalar} style={{width:'100%',background:'#FFD700',border:0,padding:12,borderRadius:14,fontWeight:900,marginTop:10,cursor:'pointer',fontSize:13}}>📲 Instalar como App</button></div></div></>)
 
-  return (<><style>{css}</style>
-  <div className="tv" onClick={destravar}>
-    <div className="topo" style={{ background: cfg.cor_barra || '#FFD700', color: cfg.cor_letras_barra || '#000', fontFamily: fonteTexto }}>
-      <span>{cfg.topo_texto}</span>
+  const vPreview = videos.find(v=>v.id===editId) || videos[0]
+  const videoAtualPreview = cfg.usar_propaganda ? null : vPreview
+  const previewTitulo = cfg.usar_propaganda ? cfg.propaganda_titulo : (form.titulo || vPreview?.titulo || 'GRANDES OFERTAS')
+  const previewPreco = form.preco_novo || vPreview?.preco_novo || 'R$ 1.849'
+  const previewAntigo = form.preco_antigo || vPreview?.preco_antigo || ''
+  const previewSelos = form.selos.length ? form.selos : (vPreview?.selo||'').split(',').map(s=>s.trim()).filter(Boolean)
+  const previewImg = cfg.usar_propaganda ? (cfg.propaganda_imagem_url || '') : thumb(form.video_url || vPreview?.video_url || '')
+  const linkQRAtual = linkDoQR(cfg, videoAtualPreview)
+  const qrPreview = qrUrl(linkQRAtual)
+  const qrDeQuem = cfg.qr_tipo==='instagram' ? 'Instagram da loja' : (cfg.usar_propaganda ? `Propaganda: ${formataWhats(cfg.propaganda_whatsapp)}` : videoAtualPreview?.whatsapp ? `Vídeo atual: ${formataWhats(videoAtualPreview.whatsapp)}` : `Loja: ${formataWhats(cfg.whatsapp_loja)}`)
+  const fecharModal = () => setModal(null)
+
+  return (<><style>{css}</style>{msg && <div className="msg">{msg}</div>}
+  <div className="layout">
+    <div className="side">
+      <div className="brand"><i>N</i> NEGRET'S</div>
+      <button className="on" onClick={()=>setModal(null)}><span>⊞</span>Visão Geral</button>
+      <button onClick={()=>setModal('videos')}><span>🎬</span>Vídeos</button>
+      <button onClick={()=>setModal('cores')}><span>🎨</span>Cores do Painel</button>
+      <button onClick={()=>setModal('fontes')}><span>🔤</span>Fontes</button>
+      <button onClick={()=>setModal('redes')}><span>📱</span>Redes Sociais</button>
+      <button onClick={()=>setModal('propaganda')}><span>📢</span>Propaganda / Slider</button>
+      <button onClick={()=>setModal('textos')}><span>✏️</span>Textos</button>
+      <button onClick={()=>setModal('ticker')}><span>📣</span>Letreiro</button>
+      <div className="sep" />
+      <button onClick={instalar}><span>📲</span>Instalar App</button>
+      <button onClick={proximoVideo}><span>⏭</span>Próximo vídeo</button>
+      <button onClick={sair}><span>↩</span>Sair</button>
     </div>
-    <div className="meio">
-      <div className="video-wrap">
-        {videoAtual && !falhou && vInfo.tipo==='youtube' && (<iframe key={videoAtual.id+'-'+indice} src={vInfo.embed} allow="autoplay; encrypted-media" title="video" />)}
-        {videoAtual && !falhou && vInfo.tipo==='mp4' && (<video ref={videoRef} key={videoAtual.id+'-'+indice} src={vInfo.src} autoPlay muted playsInline preload="auto" onEnded={()=>setIndice(i=>i+1)} onError={()=>setFalhou(true)} />)}
-        {videoAtual && falhou && (<img className="bgimg" src={thumb(videoAtual.video_url)} alt="" />)}
-        {!videoAtual && imagensSlider.length>0 && (<img key={idxSlider} className="slider-img" src={imagensSlider[idxSlider]} alt="" />)}
+    <div className="main">
+      <div className="col-left">
+        <div className="topo-main"><h1>Personalização e Conteúdo de Tela</h1><p>Só aparece aqui o que a TV realmente obedece. Cada coisa no seu modal.</p></div>
+        <div className="cards">
+          <Card ico="🎬" cor="#FEF3C7" titulo="Vídeos" desc="Subir, editar, pausar - cada vídeo com seu QR e seus selos" valor={`${videos.length} vídeos • ${videos.filter(v=>v.ativo).length} ativos`} onClick={()=>setModal('videos')} />
+          <Card ico="🎨" cor="#DBEAFE" titulo="Cores do Painel" desc="Cor da barra, letras da barra e preço - o que a TV usa" valor={`Barra: ${cfg.cor_barra}`} onClick={()=>setModal('cores')} />
+          <Card ico="🔤" cor="#E9D5FF" titulo="Fontes - TUDO" desc="Muda a fonte de tudo, incluindo o topo NEGRET'S" valor={FONTES.find(f=>f.valor===cfg.fonte_global)?.nome || 'Personalizada'} onClick={()=>setModal('fontes')} />
+          <Card ico="📱" cor="#DCFCE7" titulo="Redes Sociais" desc="WhatsApp, Instagram e mensagem do QR" valor={qrDeQuem} onClick={()=>setModal('redes')} />
+          <Card ico="📢" cor="#FCE7F3" titulo="Propaganda / Slider" desc="Propaganda com imagem + slider animado quando vídeo parar" valor={cfg.usar_propaganda ? 'LIGADO: '+cfg.propaganda_titulo : 'Desligado - usando vídeos'} onClick={()=>setModal('propaganda')} />
+          <Card ico="✏️" cor="#FFEDD5" titulo="Textos" desc="Edita todos os textos da TV de uma vez" valor={cfg.topo_texto} onClick={()=>setModal('textos')} />
+          <Card ico="📣" cor="#FEF9C3" titulo="Letreiro" desc="Texto que passa embaixo, velocidade e direção" valor={cfg.ticker_texto} onClick={()=>setModal('ticker')} />
+        </div>
       </div>
-      <div className="fume" />
-      {selosAtual.length>0 && !usarPropaganda && (<div className="selos">{selosAtual.map((s,i)=><div key={i} className="selo" style={{fontFamily:fonteTudo}}>{s}</div>)}</div>)}
-      <div className="info">
-        <div className="marca" style={{fontFamily:fonteTexto}}>NEGRET'S • {cfg.instagram_nome}</div>
-        {cfg.mostrar_titulo && <div className="titulo" style={{fontFamily:fonteTudo}}>{usarPropaganda ? cfg.propaganda_titulo : videoAtual?.titulo}</div>}
-        {usarPropaganda ? (<div style={{fontFamily:fonteTexto, fontSize:'1.8vw', marginTop:'.5vw'}}>{cfg.propaganda_subtitulo}</div>) : videoAtual ? (<><div className="preco-row">{videoAtual.preco_antigo && <span className="antigo" style={{fontFamily:fonteTexto}}>{videoAtual.preco_antigo}</span>}{videoAtual.preco_novo && <span className="preco" style={{color:cfg.cor_preco, fontFamily:fonteTudo}}>{videoAtual.preco_novo}</span>}</div>{videoAtual.pagamento && <div className="pagamento" style={{fontFamily:fonteTexto}}>{videoAtual.pagamento}</div>}</>) : null}
+
+      <div className="preview-card">
+        <h3>Pré-visualização em tempo real</h3>
+        <div className="tv-mock">
+          <div className="tv-topo" style={{background:cfg.cor_barra, color:cfg.cor_letras_barra, fontFamily:fonteTexto}}>{cfg.topo_texto}</div>
+          <div className="tv-meio" style={{backgroundImage: cfg.usar_propaganda ? (cfg.propaganda_imagem_url ? `url(${cfg.propaganda_imagem_url})` : `linear-gradient(135deg, #111, #000)`) : `url(${previewImg})`, backgroundColor: cfg.usar_propaganda ? '#111' : '#222'}}>
+            <div className="tv-conteudo">
+              {cfg.mostrar_titulo && <div className="tv-titulo" style={{fontFamily:fonteTudo}}>{previewTitulo}</div>}
+              {cfg.usar_propaganda ? <div style={{fontFamily:fonteTexto, fontSize:13, marginTop:6}}>{cfg.propaganda_subtitulo}</div> : <div style={{display:'flex',gap:8,alignItems:'center',marginTop:6}}>{previewAntigo && <span style={{textDecoration:'line-through',color:'#ddd',fontSize:13}}>{previewAntigo}</span>}<span className="tv-preco" style={{color:cfg.cor_preco, fontFamily:fonteTudo}}>{previewPreco}</span></div>}
+              {cfg.instagram_nome && <div style={{fontSize:11,marginTop:6,display:'flex',gap:6,alignItems:'center', fontFamily:fonteTexto}}><InstaIcon size={14} /> {cfg.instagram_nome} {cfg.whatsapp_loja ? (<><WhatsIcon size={14} /> {formataWhats(cfg.whatsapp_loja)}</>) : ''}</div>}
+            </div>
+            {qrPreview && <div className="tv-qr"><img src={qrPreview} alt="QR" /></div>}
+            {previewSelos.length>0 && !cfg.usar_propaganda && <div className="tv-selo">{previewSelos.map((s,i)=><span key={i}>{s}</span>)}</div>}
+          </div>
+          <div className="tv-ticker"><span>{cfg.usar_propaganda && cfg.propaganda_letreiro ? cfg.propaganda_letreiro+' - ' : ''}{cfg.ticker_texto}</span></div>
+        </div>
+        <div style={{fontSize:11,color:'#666',marginTop:8}}>QR atual: <b style={{color:'#111'}}>{qrDeQuem}</b></div>
+        <div style={{display:'flex',gap:8,marginTop:8}}><a href="/outdoor" target="_blank" className="btn btn-blue" style={{flex:1,textAlign:'center',textDecoration:'none'}}>Ver na TV ↗</a><button type="button" className="btn btn-dark" onClick={()=>setMsg('Na TV, toca 1x na tela e aperta F11. A TV atualiza sozinha em 7s.')}>⛶ Tela Cheia na TV</button></div>
+        <button type="button" className="btn btn-gold" style={{width:'100%',marginTop:8}} onClick={instalar}>📲 Instalar Painel como App</button>
       </div>
-      {mostraPlay && videoAtual && (<button type="button" className="play-btn" onClick={destravar}><b>▶ CLIQUE PARA DAR PLAY</b><small>Só 1 vez</small></button>)}
     </div>
-    <div className="rodape" style={{fontFamily:fonteTexto}}>
-      <div className="progress"><i style={{width:`${progresso}%`, background: corBarras}} /></div>
-      <div className="barra-amarela-fixa" style={{ background: corBarras }} />
-      <div className="ticker-row"><span className="live"><i /> online</span><div className="ticker"><span>{textoLetreiro}</span></div></div>
-    </div>
-    <div className="qr-card">
-      <div className="qr-wrap">
-        <img src={qrUrl(linkQR)} alt="QR" />
-        <div className="qr-logo">{isInsta ? <IconeInstagram /> : <IconeWhatsApp />}</div>
+  </div>
+
+  {modal==='videos' && (
+    <ModalShell titulo="🎬 Vídeos" subtitulo="Cada vídeo tem seus selos e seu QR" onSalvar={salvarVideo} textoSalvar={editId ? 'Salvar alteração ✅' : 'Publicar na TV 🚀'} onFechar={fecharModal}>
+      <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button type="button" className="btn btn-dark" onClick={()=>{limparForm()}}>+ Novo vídeo</button><button type="button" className="btn btn-dark" onClick={proximoVideo}>⏭ Próximo vídeo (pausa o atual)</button></div>
+      {editId && <div style={{background:'#FFFBEB',border:'1px solid #FFD700',padding:'8px 10px',borderRadius:10,fontSize:12,marginTop:10,display:'flex',justifyContent:'space-between'}}>✏️ Editando: {form.titulo} <button type="button" onClick={limparForm} style={{background:'#FFD700',border:0,borderRadius:999,padding:'4px 8px',fontWeight:800,fontSize:11,cursor:'pointer'}}>Cancelar</button></div>}
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginTop:10}}>
+        <input className="input" placeholder="Título - Ex: Galaxy E16 5G" value={form.titulo} onChange={e=>setForm({...form,titulo:e.target.value})} />
+        <input className="input" placeholder="Link do vídeo - MP4 / YouTube / Drive" value={form.video_url} onChange={e=>setForm({...form,video_url:e.target.value})} />
+        <input className="input" placeholder="De: R$ 4.999" value={form.preco_antigo} onChange={e=>setForm({...form,preco_antigo:e.target.value})} />
+        <input className="input" placeholder="Por: R$ 1.849" value={form.preco_novo} onChange={e=>setForm({...form,preco_novo:e.target.value})} />
+        <input className="input" placeholder="Pagamento - Ex: PAGUE NO PIX" value={form.pagamento} onChange={e=>setForm({...form,pagamento:e.target.value})} />
+        <input className="input" type="number" placeholder="Tempo (s)" value={form.duracao} onChange={e=>setForm({...form,duracao:e.target.value})} />
       </div>
-      <span className="cta" style={{ background: isInsta ? '#E1306C' : '#25D366' }}>{isInsta ? 'SIGA NO INSTAGRAM' : 'CHAMA NO WHATSAPP'}</span>
-    </div>
-  </div></>)
+      <span className="label">🏷️ SELOS - pode marcar vários por promoção</span>
+      <div style={{display:'flex',flexWrap:'wrap',gap:6,marginTop:6}}>
+        {SELOS_OPCOES.map(s=>{
+          const tem = form.selos.includes(s)
+          return <button key={s} type="button" onClick={()=>{ const novo = tem ? form.selos.filter(x=>x!==s) : [...form.selos, s]; setForm({...form, selos:novo, selo:novo.join(', ')}) }} style={{border: tem?'2px solid #111':'1px solid #ddd', background: tem?'#FFD700':'#fff', borderRadius:999, padding:'7px 10px', fontSize:11, fontWeight:800, cursor:'pointer'}}>{tem?'✅ ':''}{s}</button>
+        })}
+      </div>
+      <div style={{display:'flex',gap:6,marginTop:8}}><input className="input" style={{marginTop:0}} placeholder="Selo personalizado - Ex: SÓ NA NEGRET'S" value={form.selo_personalizado} onChange={e=>setForm({...form, selo_personalizado:e.target.value})} /><button type="button" className="btn btn-dark" onClick={()=>{ if(!form.selo_personalizado.trim()) return; const novo=[...form.selos, form.selo_personalizado.trim()]; setForm({...form, selos:novo, selo:novo.join(', '), selo_personalizado:''}) }}>+</button></div>
+      {form.selos.length>0 && <div style={{fontSize:11,marginTop:6}}>Selos desse vídeo: <b>{form.selos.join(' • ')}</b> <button type="button" onClick={()=>setForm({...form, selos:[], selo:''})} style={{background:'none',border:0,color:'#ef4444',fontWeight:800,cursor:'pointer'}}>Limpar</button></div>}
+      <span className="label">📱 QR DESSE VÍDEO - WhatsApp que abre quando escanear ESSE vídeo</span>
+      <input className="input" placeholder="WhatsApp desse vídeo - Ex: 31982517147" value={form.whatsapp} onChange={e=>setForm({...form,whatsapp:e.target.value})} inputMode="numeric" />
+      {form.whatsapp && <div style={{display:'flex',gap:8,alignItems:'center',marginTop:8,background:'#f0fdf4',border:'1px solid #22c55e',borderRadius:10,padding:8}}><img src={qrUrl(normalizaWhats(form.whatsapp, cfg.whatsapp_mensagem))} style={{width:56,height:56,background:'#fff',borderRadius:6,padding:4}} alt="QR desse vídeo" /><div style={{fontSize:11}}><b>QR desse vídeo:</b><br />{formataWhats(form.whatsapp)}</div></div>}
+      {videos.map(v=>(
+        <div key={v.id} className="video-row">
+          <img src={thumb(v.video_url)} alt="" onError={e=>e.target.style.display='none'} />
+          <div style={{flex:1,minWidth:0}}><b>{v.titulo}</b><small>{v.preco_novo} • {v.duracao||60}s • {v.ativo?'● Ativo':'○ Pausado'} • QR: {formataWhats(v.whatsapp || cfg.whatsapp_loja)} • Selos: {v.selo||'nenhum'}</small></div>
+          <button type="button" className="icon-btn" onClick={()=>editar(v)}>✎ Editar</button>
+          <button type="button" className="icon-btn" style={{color:v.ativo?'#ef4444':'#22c55e'}} onClick={()=>toggle(v)}>{v.ativo?'Pausar':'Ativar'}</button>
+          <button type="button" className="icon-del" onClick={()=>excluir(v.id)}>🗑</button>
+        </div>
+      ))}
+    </ModalShell>
+  )}
+
+  {modal==='cores' && (
+    <ModalShell titulo="🎨 Cores do Painel" subtitulo="Só o que a TV usa: barra, letras e preço" onSalvar={()=>salvarCfg()} onFechar={fecharModal}>
+      <div className="presets">{PRESETS.map(p=>(
+        <div key={p.nome} className={`preset ${cfg.cor_barra===p.topo?'on':''}`} onClick={()=>setCfg({...cfg, cor_barra:p.topo, cor_letras_barra:p.textoTopo, cor_preco:p.preco})}><div className="faixa" style={{background:p.topo}} /><small>{p.nome}</small></div>
+      ))}</div>
+      <span className="label">Cor da barra (topo da TV)</span>
+      <div className="cor-box"><input type="color" value={cfg.cor_barra} onChange={e=>setCfg({...cfg, cor_barra:e.target.value})} /><input type="text" className="input" style={{marginTop:0}} value={cfg.cor_barra} onChange={e=>setCfg({...cfg, cor_barra:e.target.value})} /></div>
+      <span className="label">Cor das letras da barra</span>
+      <div className="cor-box"><input type="color" value={cfg.cor_letras_barra} onChange={e=>setCfg({...cfg, cor_letras_barra:e.target.value})} /><input type="text" className="input" style={{marginTop:0}} value={cfg.cor_letras_barra} onChange={e=>setCfg({...cfg, cor_letras_barra:e.target.value})} /></div>
+      <span className="label">Cor do preço</span>
+      <div className="cor-box"><input type="color" value={cfg.cor_preco} onChange={e=>setCfg({...cfg, cor_preco:e.target.value})} /><input type="text" className="input" style={{marginTop:0}} value={cfg.cor_preco} onChange={e=>setCfg({...cfg, cor_preco:e.target.value})} /></div>
+      <div style={{height:36,borderRadius:10,marginTop:12,background:cfg.cor_barra,display:'flex',alignItems:'center',justifyContent:'center',fontWeight:900,color:cfg.cor_letras_barra,fontFamily:fonteTexto}}>Prévia da barra</div>
+      <div style={{fontSize:26,fontWeight:900,marginTop:8,color:cfg.cor_preco,fontFamily:fonteTudo}}>R$ 1.849</div>
+    </ModalShell>
+  )}
+
+  {modal==='fontes' && (
+    <ModalShell titulo="🔤 Fontes - Muda TUDO" subtitulo="Incluindo o topo NEGRET'S ASSISTÊNCIA CELL" onSalvar={()=>salvarCfg()} onFechar={fecharModal}>
+      <div className="sw"><div><b>Fonte igual pra TUDO?</b><small>Topo, título, preço, selo, letreiro - tudo na mesma fonte</small></div><button type="button" style={{background:cfg.aplicar_fonte_tudo?'#22c55e':'#ddd',color:'#fff'}} onClick={()=>setCfg({...cfg, aplicar_fonte_tudo:!cfg.aplicar_fonte_tudo})}>{cfg.aplicar_fonte_tudo?'LIGADO':'DESLIGADO'}</button></div>
+      <span className="label">Fonte GLOBAL - essa vai valer pra tudo quando ligado</span>
+      {FONTES.map(f=>(
+        <div key={'g-'+f.valor} className={`fonte-opt ${cfg.fonte_global===f.valor?'on':''}`} onClick={()=>setCfg({...cfg, fonte_global:f.valor, fonte_titulo:f.valor, fonte_texto:f.valor})}><div style={{fontFamily:f.valor,fontSize:22,fontWeight:f.peso||400,lineHeight:1}}>NEGRET'S ASSISTÊNCIA CELL - R$ 1.849</div><small style={{color:'#666'}}>{f.nome} {cfg.fonte_global===f.valor ? '✅ Selecionada' : ''}</small></div>
+      ))}
+    </ModalShell>
+  )}
+
+  {modal==='redes' && (
+    <ModalShell titulo="📱 Redes Sociais" subtitulo="WhatsApp, Instagram e mensagem do QR" onSalvar={()=>salvarCfg()} onFechar={fecharModal}>
+      <span className="label">O QR vai abrir o quê?</span>
+      <div style={{display:'flex',gap:8,marginTop:8}}><button type="button" className="btn" style={{flex:1,background:cfg.qr_tipo==='whatsapp'?'#dcfce7':'#eee',color:'#111'}} onClick={()=>setCfg({...cfg, qr_tipo:'whatsapp'})}><WhatsIcon size={18} /> WhatsApp</button><button type="button" className="btn" style={{flex:1,background:cfg.qr_tipo==='instagram'?'#fce7f3':'#eee',color:'#111'}} onClick={()=>setCfg({...cfg, qr_tipo:'instagram'})}><InstaIcon size={18} /> Instagram</button></div>
+      <span className="label">WhatsApp da loja (geral)</span>
+      <input className="input" placeholder="31982517147" value={cfg.whatsapp_loja} onChange={e=>setCfg({...cfg, whatsapp_loja:e.target.value})} inputMode="numeric" />
+      {cfg.whatsapp_loja && <div style={{fontSize:12,color:'#16a34a',marginTop:6}}>Vai aparecer: {formataWhats(cfg.whatsapp_loja)}</div>}
+      <span className="label">💬 Mensagem pronta</span>
+      <input className="input" maxLength={30} value={cfg.whatsapp_mensagem} onChange={e=>setCfg({...cfg, whatsapp_mensagem:e.target.value})} />
+      <div style={{marginTop:6}}>{MENSAGENS_PRONTAS.map(m=>(<button type="button" key={m} className={`chip ${cfg.whatsapp_mensagem===m?'on':''}`} onClick={()=>setCfg({...cfg, whatsapp_mensagem:m})}>{m}</button>))}</div>
+      <span className="label">Instagram - link completo</span>
+      <input className="input" placeholder="https://instagram.com/negrets.celulares" value={cfg.instagram_url} onChange={e=>setCfg({...cfg, instagram_url:e.target.value})} />
+      <span className="label">Nome que aparece na TV</span>
+      <input className="input" placeholder="@negrets.celulares" value={cfg.instagram_nome} onChange={e=>setCfg({...cfg, instagram_nome:e.target.value})} />
+      {linkQRAtual && <div className="qr-teste"><img src={qrPreview} style={{width:70, height:70}} alt="QR" /><div><b style={{fontSize:12}}>QR atual: {qrDeQuem}</b><div style={{fontSize:11,color:'#16a34a',wordBreak:'break-all'}}>{linkQRAtual}</div><button type="button" className="btn btn-blue" style={{marginTop:6}} onClick={()=>window.open(linkQRAtual,'_blank')}>🔗 Testar link</button></div></div>}
+    </ModalShell>
+  )}
+
+  {modal==='propaganda' && (
+    <ModalShell titulo="📢 Propaganda / Slider" subtitulo="Propaganda entra sozinha quando não tem vídeo ativo" onSalvar={()=>salvarCfg()} onFechar={fecharModal}>
+      <div className="sw"><div><b>Usar propaganda no lugar do vídeo?</b><small>Ligado = TV mostra propaganda. Desligado + sem vídeo ativo = propaganda / slider entra sozinho também</small></div><button type="button" style={{background:cfg.usar_propaganda?'#22c55e':'#ddd',color:'#fff'}} onClick={()=>setCfg({...cfg, usar_propaganda:!cfg.usar_propaganda})}>{cfg.usar_propaganda?'LIGADO':'DESLIGADO'}</button></div>
+      <span className="label">🖼️ Imagem da propaganda</span>
+      <input className="input" placeholder="https://.../imagem.jpg" value={cfg.propaganda_imagem_url} onChange={e=>setCfg({...cfg, propaganda_imagem_url:e.target.value})} />
+      {cfg.propaganda_imagem_url && <img src={cfg.propaganda_imagem_url} style={{width:'100%',height:140,objectFit:'cover',borderRadius:10,marginTop:8}} alt="Propaganda" onError={e=>e.target.style.display='none'} />}
+      <span className="label">Título da propaganda</span>
+      <input className="input" value={cfg.propaganda_titulo} onChange={e=>setCfg({...cfg, propaganda_titulo:e.target.value})} />
+      <span className="label">Subtítulo</span>
+      <input className="input" value={cfg.propaganda_subtitulo} onChange={e=>setCfg({...cfg, propaganda_subtitulo:e.target.value})} />
+      <span className="label">📣 Letreiro da propaganda</span>
+      <input className="input" value={cfg.propaganda_letreiro} onChange={e=>setCfg({...cfg, propaganda_letreiro:e.target.value})} />
+      <span className="label">📱 QR DESSA PROPAGANDA - só dessa propaganda</span>
+      <input className="input" placeholder="31982517147" value={cfg.propaganda_whatsapp} onChange={e=>setCfg({...cfg, propaganda_whatsapp:e.target.value})} inputMode="numeric" />
+      {cfg.propaganda_whatsapp && <div style={{display:'flex',gap:8,alignItems:'center',marginTop:8,background:'#f0fdf4',border:'1px solid #22c55e',borderRadius:10,padding:8}}><img src={qrUrl(normalizaWhats(cfg.propaganda_whatsapp, cfg.whatsapp_mensagem))} style={{width:56,height:56,background:'#fff',borderRadius:6,padding:4}} alt="QR propaganda" /><div style={{fontSize:11}}><b>QR da propaganda:</b><br />{formataWhats(cfg.propaganda_whatsapp)}</div></div>}
+      <span className="label">🖼️ SLIDER ANIMADO - quando o vídeo parar / acabar, mostra essas imagens</span>
+      <div style={{display:'flex',gap:6,marginTop:8}}><input className="input" style={{marginTop:0}} placeholder="Cola link da imagem" value={cfg.nova_imagem_slider} onChange={e=>setCfg({...cfg, nova_imagem_slider:e.target.value})} /><button type="button" className="btn btn-dark" onClick={()=>{ if(!cfg.nova_imagem_slider.trim()) return; setCfg({...cfg, slider_imagens:[...(cfg.slider_imagens||[]), cfg.nova_imagem_slider.trim()], nova_imagem_slider:''}) }}>+</button></div>
+      {(cfg.slider_imagens||[]).map((img,i)=>(
+        <div key={i} style={{display:'flex',gap:8,alignItems:'center',marginTop:6}}><img src={img} style={{width:60,height:40,objectFit:'cover',borderRadius:6}} alt="" /><span style={{flex:1,fontSize:11,overflow:'hidden'}}>{img}</span><button type="button" onClick={()=>setCfg({...cfg, slider_imagens: cfg.slider_imagens.filter((_,j)=>j!==i)})}>🗑</button></div>
+      ))}
+      <span className="label">Tempo de cada imagem: {cfg.slider_intervalo}s</span>
+      <input className="range" type="range" min="2" max="10" value={cfg.slider_intervalo} onChange={e=>setCfg({...cfg, slider_intervalo:parseInt(e.target.value)})} />
+    </ModalShell>
+  )}
+
+  {modal==='textos' && (
+    <ModalShell titulo="✏️ Todos os Textos" subtitulo="Edita tudo que aparece escrito na TV" onSalvar={()=>salvarCfg()} onFechar={fecharModal}>
+      <span className="label">Texto do cabeçalho (barra de cima) - ex: NEGRET'S ASSISTÊNCIA CELL</span>
+      <input className="input" value={cfg.topo_texto} onChange={e=>setCfg({...cfg, topo_texto:e.target.value})} />
+      <span className="label">Texto da propaganda</span>
+      <input className="input" value={cfg.propaganda_titulo} onChange={e=>setCfg({...cfg, propaganda_titulo:e.target.value})} />
+      <input className="input" value={cfg.propaganda_subtitulo} onChange={e=>setCfg({...cfg, propaganda_subtitulo:e.target.value})} />
+      <span className="label">Mensagem do WhatsApp</span>
+      <input className="input" value={cfg.whatsapp_mensagem} onChange={e=>setCfg({...cfg, whatsapp_mensagem:e.target.value})} />
+      <div className="sw"><div><b>Mostrar título</b></div><button type="button" style={{background:cfg.mostrar_titulo?'#22c55e':'#ddd',color:'#fff'}} onClick={()=>setCfg({...cfg, mostrar_titulo:!cfg.mostrar_titulo})}>{cfg.mostrar_titulo?'SIM':'NÃO'}</button></div>
+    </ModalShell>
+  )}
+
+  {modal==='ticker' && (
+    <ModalShell titulo="📣 Letreiro" subtitulo="Texto que passa embaixo na TV" onSalvar={()=>salvarCfg()} onFechar={fecharModal}>
+      <span className="label">Texto do letreiro geral</span>
+      <input className="input" value={cfg.ticker_texto} onChange={e=>setCfg({...cfg, ticker_texto:e.target.value})} />
+      <span className="label">Letreiro da propaganda</span>
+      <input className="input" value={cfg.propaganda_letreiro} onChange={e=>setCfg({...cfg, propaganda_letreiro:e.target.value})} />
+      <div className="row2"><div><span className="label">Velocidade (só prévia do painel)</span><input className="range" type="range" min="6" max="30" value={velocidade} onChange={e=>setVelocidade(e.target.value)} /></div><div><span className="label">Direção (só prévia)</span><div style={{display:'flex',gap:6,marginTop:6}}><button type="button" className="btn" style={{background:direcao==='esq'?'#111':'#eee',color:direcao==='esq'?'#FFD700':'#111',flex:1}} onClick={()=>setDirecao('esq')}>← Direita</button><button type="button" className="btn" style={{background:direcao==='dir'?'#111':'#eee',color:direcao==='dir'?'#FFD700':'#111',flex:1}} onClick={()=>setDirecao('dir')}>Esquerda →</button></div></div></div>
+      <div className="preview-cor">{cfg.ticker_texto}</div>
+    </ModalShell>
+  )}
+  </>)
 }
