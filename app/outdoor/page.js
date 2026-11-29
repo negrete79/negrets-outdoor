@@ -53,12 +53,13 @@ export default function Outdoor(){
     qr_tipo: 'whatsapp',
     fonte_topo: 'Anton', fonte_titulo: 'Anton', fonte_letreiro: 'Inter', fonte_preco: 'Anton',
     tamanho_topo: 28, tamanho_titulo: 68, tamanho_letreiro: 20, tamanho_preco: 84,
-    cor_topo_fundo: '#FFC98A', cor_topo_texto: '#0A1E3C', cor_titulo: '#FFFFFF', cor_preco: '#FFC98A', cor_preco_antigo: '#FFFFFF',
+    cor_topo_fundo: '#FFC98A', cor_topo_texto: '#0A1E3C', cor_titulo: '#FFC98A', cor_preco: '#FFC98A', cor_preco_antigo: '#FFFFFF',
     cor_letreiro_fundo: '#000000', cor_letreiro_texto: '#FFFFFF', cor_barra_progresso: '#FFC98A',
     velocidade_letreiro: 18,
     usar_propaganda: false, propaganda_imagem_url: '', propaganda_letreiro: 'OFERTA IMPERDIVEL: ATE 50% DE DESCONTO EM TODA A LOJA',
     slider_imagens: [], slider_intervalo: 4,
     mostrar_titulo: true,
+    cor_painel_esquerdo: '#0A1E3C',
     cor_faixa_oferta_fundo: '#FFC98A',
     cor_faixa_oferta_texto: '#0A1E3C',
     cor_rodape_fundo: '#0A1E3C',
@@ -194,6 +195,7 @@ export default function Outdoor(){
   const linkQR = cfg.qr_tipo==='instagram' && cfg.instagram_url ? cfg.instagram_url : whatsLink
   const tituloExibir = usarPropaganda ? cfg.propaganda_titulo : videoAtual?.titulo
   const textoLetreiro = usarPropaganda ? (cfg.propaganda_letreiro || cfg.ticker_texto) : cfg.ticker_texto
+  const corPainel = cfg.cor_painel_esquerdo || '#0A1E3C'
   const corFaixaFundo = cfg.cor_faixa_oferta_fundo || '#FFC98A'
   const corFaixaTexto = cfg.cor_faixa_oferta_texto || '#0A1E3C'
   const corRodapeFundo = cfg.cor_rodape_fundo || '#0A1E3C'
@@ -211,27 +213,27 @@ export default function Outdoor(){
     .video-bg .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     .slider-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     .topo{position:absolute;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px 16px;text-align:center;line-height:1;font-weight:900}
-    .conteudo{position:absolute;left:0;top:0;bottom:0;z-index:10;width:42%;display:flex;flex-direction:column;justify-content:flex-start;padding:95px 2vw 0 2vw;background:transparent;pointer-events:none}
-    .titulo{font-weight:900;line-height:.95;text-transform:uppercase;word-break:break-word;text-shadow:0 4px 20px rgba(0,0,0,.8), 0 2px 6px rgba(0,0,0,.8)}
+    .painel{position:absolute;left:0;top:0;bottom:0;z-index:10;width:36%;display:flex;flex-direction:column;justify-content:flex-start;padding:95px 2vw 0 2vw}
+    .titulo{font-weight:900;line-height:.95;text-transform:uppercase;word-break:break-word}
     .preco-row{display:flex;gap:.8vw;align-items:baseline;margin-top:.9vw;flex-wrap:wrap}
-    .antigo{font-size:1.5vw;text-decoration:line-through;text-shadow:0 2px 8px rgba(0,0,0,.8)}
-    .preco{font-weight:900;line-height:.9;text-shadow:0 4px 20px rgba(0,0,0,.8)}
-    .pagamento{font-size:1.15vw;font-weight:800;margin-top:.5vw;background:rgba(0,0,0,.45);display:inline-block;padding:.35vw .8vw;border-radius:999px}
-    /* QR - AGORA FIXO EMBAIXO NA ESQUERDA, GRANDE, IGUAL AO PRINT */
-    .qr-area{position:absolute;left:2vw;bottom:118px;z-index:20;display:flex;flex-direction:row;align-items:center;gap:12px;background:transparent}
+    .antigo{font-size:1.5vw;text-decoration:line-through}
+    .preco{font-weight:900;line-height:.9}
+    .pagamento{font-size:1.15vw;font-weight:800;margin-top:.5vw;background:rgba(255,255,255,.14);display:inline-block;padding:.35vw .8vw;border-radius:999px}
+    /* QR - NA QUINA, POR CIMA DA FAIXA PESSEGO, IGUAL AO PRINT */
+    .qr-area{position:absolute;left:18px;bottom:18px;z-index:30;display:flex;flex-direction:row;align-items:center;gap:10px;background:transparent}
     .qr-box{background:#fff;padding:8px;border-radius:8px;flex-shrink:0;line-height:0;box-shadow:0 4px 24px rgba(0,0,0,.6)}
-    .qr-box img{width:178px;height:178px;display:block}
+    .qr-box img{width:185px;height:185px;display:block}
     .icones{display:flex;flex-direction:row;gap:8px;align-items:center}
-    .icone{width:36px;height:36px;border-radius:8px;overflow:hidden;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+    .icone{width:34px;height:34px;border-radius:8px;overflow:hidden;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.5)}
     .selos{position:absolute;top:80px;right:14px;z-index:15;display:flex;gap:6px}
     .selo{background:#FF0000;color:#fff;font-weight:900;font-size:11px;padding:5px 10px;border-radius:999px}
-    .faixa{position:absolute;left:0;right:0;bottom:38px;z-index:11;height:54px;display:flex;align-items:center;overflow:hidden;white-space:nowrap;padding:0}
+    .faixa{position:absolute;left:0;right:0;bottom:38px;z-index:11;height:54px;display:flex;align-items:center;overflow:hidden;white-space:nowrap;padding:0 0 0 220px}
     .faixa-track{display:flex;white-space:nowrap;will-change:transform}
     .faixa-track span{font-weight:900;white-space:nowrap;padding-right:20px}
-    .rodape{position:absolute;left:0;right:0;bottom:0;z-index:11;height:38px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1vw;padding:0 16px;text-align:center}
+    .rodape{position:absolute;left:0;right:0;bottom:0;z-index:11;height:38px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1vw;padding:0 16px 0 220px;text-align:center}
     .progress{position:absolute;left:0;right:0;bottom:92px;z-index:12;height:4px;background:rgba(255,255,255,.25)}
     .progress i{display:block;height:100%;transition:width .1s linear}
-    .play-btn{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;border:0;width:100%;color:#fff}
+    .play-btn{position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;border:0;width:100%;color:#fff}
     .play-btn b{font-size:3vw;background:#FFC98A;color:#000;padding:1vw 2vw;border-radius:999px}
   `
 
@@ -248,11 +250,11 @@ export default function Outdoor(){
       <span>{cfg.topo_texto}</span>
     </div>
 
-    <div className="conteudo">
+    <div className="painel" style={{ background: corPainel }}>
       <div>
-        {cfg.mostrar_titulo && <div className="titulo" style={{ fontFamily: fonteTitulo, fontSize: tamTitulo, color: cfg.cor_titulo || '#FFFFFF' }}>{tituloExibir}</div>}
+        {cfg.mostrar_titulo && <div className="titulo" style={{ fontFamily: fonteTitulo, fontSize: tamTitulo, color: cfg.cor_titulo || '#FFC98A' }}>{tituloExibir}</div>}
         {usarPropaganda ? (
-          <div style={{ fontFamily: fonteLetreiro, fontSize: '1.4vw', marginTop: '0.7vw', lineHeight: 1.3, textShadow:'0 2px 8px rgba(0,0,0,.8)' }}>{cfg.propaganda_subtitulo}</div>
+          <div style={{ fontFamily: fonteLetreiro, fontSize: '1.4vw', marginTop: '0.7vw', lineHeight: 1.3 }}>{cfg.propaganda_subtitulo}</div>
         ) : videoAtual ? (<>
           <div className="preco-row">
             {videoAtual.preco_antigo && <span className="antigo" style={{ fontFamily: fonteLetreiro, color: cfg.cor_preco_antigo || '#FFFFFF' }}>{videoAtual.preco_antigo}</span>}
@@ -263,7 +265,7 @@ export default function Outdoor(){
       </div>
     </div>
 
-    {/* QR FIXO EMBAIXO - GRANDE */}
+    {/* QR NA QUINA, POR CIMA DA FAIXA - IGUAL AO PRINT */}
     <div className="qr-area">
       <div className="qr-box"><img src={qrUrl(linkQR)} alt="QR" /></div>
       <div className="icones">
