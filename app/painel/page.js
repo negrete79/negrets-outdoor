@@ -14,7 +14,7 @@ export default function Painel() {
     cor_barra: '#FFD700',
     cor_preco: '#FFD700',
   })
-  const [form, setForm] = useState({ titulo: '', video_url: '', preco_antigo: '', preco_novo: '', whatsapp: '31982517147' })
+  const [form, setForm] = useState({ titulo: '', video_url: '', preco_antigo: '', preco_novo: '', whatsapp: '31982517147', duracao_segundos: 30 })
   const [editId, setEditId] = useState(null)
   const [msg, setMsg] = useState('')
   const [carregando, setCarregando] = useState(true)
@@ -50,6 +50,7 @@ export default function Painel() {
       preco_antigo: form.preco_antigo,
       preco_novo: form.preco_novo,
       whatsapp: form.whatsapp.replace(/\D/g, ''),
+      duracao_segundos: parseInt(form.duracao_segundos) || 30,
       ativo: true,
     }
     let error
@@ -62,7 +63,7 @@ export default function Painel() {
     }
     if (error) return alert('ERRO SUPABASE: ' + error.message)
     setMsg('✅ Salvo! TV atualiza em 7s')
-    setForm({ titulo: '', video_url: '', preco_antigo: '', preco_novo: '', whatsapp: '31982517147' })
+    setForm({ titulo: '', video_url: '', preco_antigo: '', preco_novo: '', whatsapp: '31982517147', duracao_segundos: 30 })
     setEditId(null)
     carregarVideos()
     setTimeout(() => setMsg(''), 3000)
@@ -95,8 +96,16 @@ export default function Painel() {
 
   function editar(v) {
     setEditId(v.id)
-    setForm({ titulo: v.titulo || '', video_url: v.video_url || '', preco_antigo: v.preco_antigo || '', preco_novo: v.preco_novo || '', whatsapp: v.whatsapp || '31982517147' })
+    setForm({ titulo: v.titulo || '', video_url: v.video_url || '', preco_antigo: v.preco_antigo || '', preco_novo: v.preco_novo || '', whatsapp: v.whatsapp || '31982517147', duracao_segundos: v.duracao_segundos || 30 })
     window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function formatarTempo(seg) {
+    const s = parseInt(seg) || 0
+    if (s < 60) return s + 's'
+    const m = Math.floor(s / 60)
+    const resto = s % 60
+    return resto === 0 ? m + ' min' : m + 'min ' + resto + 's'
   }
 
   const css = `
@@ -113,6 +122,8 @@ export default function Painel() {
     .vrow{background:#f9fafb;border:1px solid #eee;border-radius:12px;padding:10px;margin-top:8px}
     .vrow b{font-size:14px} .vrow small{color:#888}
     .login{max-width:380px;margin:60px auto;background:#fff;border-radius:24px;padding:28px;text-align:center}
+    .tempo-box{background:#fefce8;border:1px solid #fde68a;border-radius:12px;padding:12px;margin-top:10px}
+    .tempo-badge{background:#111;color:#FFD700;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:900}
   `
 
   if (carregando) return <div style={{ padding: 40, textAlign: 'center' }}>Carregando...</div>
@@ -129,6 +140,9 @@ export default function Painel() {
     </div>
   </>)
 
+  const isMp4 = form.video_url?.toLowerCase().includes('.mp4')
+  const isYoutube = form.video_url?.includes('youtube.com') || form.video_url?.includes('youtu.be')
+
   return (<><style>{css}</style>
     <div className="wrap">
       {msg && <div className="msg">{msg}</div>}
@@ -142,13 +156,47 @@ export default function Painel() {
         <h2>🎬 {editId ? 'Editando vídeo' : 'Novo Vídeo'}</h2>
         <input className="input" placeholder="Título - Ex: Galaxy E16 5G" value={form.titulo} onChange={e => setForm({ ...form, titulo: e.target.value })} />
         <input className="input" placeholder="Link do vídeo - YouTube / MP4 / Drive" value={form.video_url} onChange={e => setForm({ ...form, video_url: e.target.value })} />
+
+        <div className="tempo-box">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <b style={{ fontSize: 14 }}>⏱️ Tempo na TV</b>
+            <span className="tempo-badge">{formatarTempo(form.duracao_segundos)}</span>
+          </div>
+          <p style={{ fontSize: 12, color: '#666', margin: '6px 0 0' }}>
+            {isMp4
+              ? 'MP4: detecta sozinho o tamanho do vídeo. Você não precisa digitar.'
+              : isYoutube
+                ? 'YouTube: o YouTube não deixa descobrir sozinho. Digita aqui quantos segundos o vídeo tem.'
+                : 'Cole o link do vídeo acima. Se for MP4, o tempo calcula sozinho.'}
+          </p>
+          <div className="row" style={{ marginTop: 8 }}>
+            <input className="input" style={{ marginTop: 0 }} type="number" min="5" max="600" placeholder="Ex: 30" value={form.duracao_segundos} onChange={e => setForm({ ...form, duracao_segundos: parseInt(e.target.value) || 30 })} />
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button type="button" className="btn btn-small" style={{ background: '#111', color: '#FFD700', flex: 1 }} onClick={() => setForm({ ...form, duracao_segundos: 15 })}>15s</button>
+              <button type="button" className="btn btn-small" style={{ background: '#111', color: '#FFD700', flex: 1 }} onClick={() => setForm({ ...form, duracao_segundos: 30 })}>30s</button>
+              <button type="button" className="btn btn-small" style={{ background: '#111', color: '#FFD700', flex: 1 }} onClick={() => setForm({ ...form, duracao_segundos: 60 })}>1min</button>
+            </div>
+          </div>
+          {isMp4 && (
+            <video
+              src={form.video_url}
+              preload="metadata"
+              style={{ display: 'none' }}
+              onLoadedMetadata={e => {
+                const seg = Math.round(e.target.duration)
+                if (seg > 0 && seg !== form.duracao_segundos) setForm(f => ({ ...f, duracao_segundos: seg }))
+              }}
+            />
+          )}
+        </div>
+
         <div className="row">
           <input className="input" placeholder="De: R$ 4.999" value={form.preco_antigo} onChange={e => setForm({ ...form, preco_antigo: e.target.value })} />
           <input className="input" placeholder="Por: R$ 1.849" value={form.preco_novo} onChange={e => setForm({ ...form, preco_novo: e.target.value })} />
         </div>
         <input className="input" placeholder="WhatsApp desse vídeo - 31982517147" value={form.whatsapp} onChange={e => setForm({ ...form, whatsapp: e.target.value })} inputMode="numeric" />
         <button className="btn btn-gold" onClick={salvarVideo}>{editId ? '✅ Salvar Alteração' : '🚀 Publicar na TV'}</button>
-        {editId && <button className="btn" style={{ background: '#eee' }} onClick={() => { setEditId(null); setForm({ titulo: '', video_url: '', preco_antigo: '', preco_novo: '', whatsapp: '31982517147' }) }}>Cancelar edição</button>}
+        {editId && <button className="btn" style={{ background: '#eee' }} onClick={() => { setEditId(null); setForm({ titulo: '', video_url: '', preco_antigo: '', preco_novo: '', whatsapp: '31982517147', duracao_segundos: 30 }) }}>Cancelar edição</button>}
       </div>
 
       <div className="card">
@@ -173,7 +221,7 @@ export default function Painel() {
         {videos.length === 0 && <p style={{ color: '#888' }}>Nenhum vídeo. Adiciona um acima.</p>}
         {videos.map(v => (
           <div key={v.id} className="vrow">
-            <b>{v.titulo}</b><br /><small>{v.preco_novo} • {v.ativo ? '● Ativo' : '○ Pausado'} • {v.whatsapp}</small>
+            <b>{v.titulo}</b><br /><small>{v.preco_novo} • {v.ativo ? '● Ativo' : '○ Pausado'} • {v.whatsapp} • ⏱️ {formatarTempo(v.duracao_segundos || 30)}</small>
             <div>
               <button className="btn btn-small btn-black" onClick={() => editar(v)}>✎ Editar</button>
               <button className="btn btn-small" style={{ background: v.ativo ? '#fee2e2' : '#dcfce7' }} onClick={() => toggle(v)}>{v.ativo ? 'Pausar' : 'Ativar'}</button>
