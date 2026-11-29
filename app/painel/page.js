@@ -81,12 +81,27 @@ const PRESETS = [
 ]
 const TEMAS = [
   { id:'nenhum', nome:'Nenhum / Normal', desc:'Volta pro visual normal', cor:'#FFD700', emoji:'✨' },
-  { id:'quadrilha', nome:'Quadrilha / Festa Junina', desc:'Laranja + amarelo, clima de festa junina', cor:'#FF6B00', emoji:'🎉' },
-  { id:'final_ano', nome:'Final de Ano / Natal', desc:'Vermelho + verde, clima de Natal', cor:'#C8102E', emoji:'🎄' },
-  { id:'black_friday', nome:'Black Friday', desc:'Preto + amarelo, clima de oferta forte', cor:'#000000', emoji:'🖤' },
-  { id:'halloween', nome:'Halloween', desc:'Laranja + roxo, clima de Halloween', cor:'#FF6B00', emoji:'🎃' },
+  { id:'quadrilha', nome:'Quadrilha / Festa Junina', desc:'Laranja + amarelo', cor:'#FF6B00', emoji:'🎉' },
+  { id:'final_ano', nome:'Final de Ano / Natal', desc:'Vermelho + verde', cor:'#C8102E', emoji:'🎄' },
+  { id:'black_friday', nome:'Black Friday', desc:'Preto + amarelo', cor:'#000000', emoji:'🖤' },
+  { id:'halloween', nome:'Halloween', desc:'Laranja + roxo', cor:'#FF6B00', emoji:'🎃' },
   { id:'dia_trabalhador', nome:'Dia do Trabalhador', desc:'Azul + amarelo', cor:'#0057B8', emoji:'👷' },
 ]
+const TEMAS_CORES = {
+  nenhum: {},
+  quadrilha: { cor_barra:'#FF6B00', cor_letras_barra:'#FFFFFF', cor_barra_inferior:'#FFD700', cor_preco:'#FFD700' },
+  final_ano: { cor_barra:'#C8102E', cor_letras_barra:'#FFFFFF', cor_barra_inferior:'#2E9E5B', cor_preco:'#FFD700' },
+  black_friday: { cor_barra:'#000000', cor_letras_barra:'#FFD700', cor_barra_inferior:'#FFD700', cor_preco:'#FFD700' },
+  halloween: { cor_barra:'#FF6B00', cor_letras_barra:'#000000', cor_barra_inferior:'#7B2CBF', cor_preco:'#FF6B00' },
+  dia_trabalhador: { cor_barra:'#0057B8', cor_letras_barra:'#FFFFFF', cor_barra_inferior:'#FFD700', cor_preco:'#FFD700' },
+}
+const LETRAS_CONFIG = {
+  titulo: { label:'Título Grande', campoCor:'cor_titulo', campoTamanho:'tamanho_titulo', padraoCor:'#FFFFFF', padraoTamanho:'4.2vw', exemplo:'GRANDES OFERTAS' },
+  preco: { label:'Preço', campoCor:'cor_preco', campoTamanho:'tamanho_preco', padraoCor:'#FFD700', padraoTamanho:'5.2vw', exemplo:'R$ 1.849' },
+  topo: { label:'Barra de cima (Topo)', campoCor:'cor_topo', campoTamanho:'tamanho_topo', padraoCor:'#000000', padraoTamanho:'1.45vw', exemplo:"NEGRET'S ASSISTÊNCIA CELL" },
+  marca: { label:'Marca / Instagram', campoCor:'cor_marca', campoTamanho:'', padraoCor:'#FFD700', padraoTamanho:'', exemplo:"NEGRET'S • @negrets.celulares" },
+  ticker: { label:'Letreiro de baixo', campoCor:'cor_ticker', campoTamanho:'tamanho_ticker', padraoCor:'#FFFFFF', padraoTamanho:'1.15vw', exemplo:'TROCA DE TELA R$ 99 • APPLE • SAMSUNG' },
+}
 const SELOS_OPCOES = ['OFERTA','PROMOÇÃO','SÓ HOJE','IMPERDÍVEL','NOVIDADE','LIQUIDAÇÃO','BLACK','TOP VENDAS','-50%','2ª UNIDADE GRÁTIS']
 const MENSAGENS_PRONTAS = ['Olá! Vim pela TV','Olá! Quero saber o preço','Olá! Ainda disponível?','Olá! Quero fazer um pedido','Olá! Vocês fazem entrega?']
 const POSICOES_SELO = [
@@ -109,8 +124,7 @@ export default function Painel(){
   const [msg, setMsg] = useState('')
   const [editId, setEditId] = useState(null)
   const [form, setForm] = useState({ titulo:'', preco_antigo:'', preco_novo:'', video_url:'', whatsapp:'31982517147', selo:'', selos:[], selo_personalizado:'', pagamento:'', duracao:60 })
-  const [cfg, setCfg] = useState({ topo_texto:"NEGRET'S ASSISTÊNCIA CELL", cor_preco:'#FFD700', qr_tipo:'whatsapp', ticker_texto:'TROCA DE TELA R$ 99 • APPLE • SAMSUNG • MOTOROLA', mostrar_titulo:true, whatsapp_loja:'31982517147', whatsapp_mensagem:'Olá! Vim pela TV', instagram_url:'https://instagram.com/negrets.celulares', instagram_nome:'@negrets.celulares', fonte_titulo:"'Anton', sans-serif", fonte_texto:"'Inter', sans-serif", fonte_global:"'Anton', sans-serif", aplicar_fonte_tudo:true, cor_barra:'#FFD700', cor_letras_barra:'#000', cor_barra_inferior:'#FFD700', propaganda_titulo:'GRANDES OFERTAS', propaganda_subtitulo:"Só hoje na Negret's", usar_propaganda:false, propaganda_imagem_url:'', propaganda_letreiro:'PROMOÇÃO IMPERDÍVEL', propaganda_whatsapp:'31982517147', slider_imagens:[], slider_intervalo:4,
-  tema:'nenhum', cor_titulo:'', cor_marca:'', cor_topo:'', cor_ticker:'', tamanho_titulo:'', tamanho_preco:'', tamanho_topo:'', tamanho_ticker:'', propaganda_modo:'video', selos_png:[], nova_imagem_slider:'', novo_selo_url:'', novo_selo_posicao:'cima', novo_selo_largura:'9vw' })
+  const [cfg, setCfg] = useState({ topo_texto:"NEGRET'S ASSISTÊNCIA CELL", cor_preco:'#FFD700', qr_tipo:'whatsapp', ticker_texto:'TROCA DE TELA R$ 99 • APPLE • SAMSUNG • MOTOROLA', mostrar_titulo:true, whatsapp_loja:'31982517147', whatsapp_mensagem:'Olá! Vim pela TV', instagram_url:'https://instagram.com/negrets.celulares', instagram_nome:'@negrets.celulares', fonte_titulo:"'Anton', sans-serif", fonte_texto:"'Inter', sans-serif", fonte_global:"'Anton', sans-serif", aplicar_fonte_tudo:true, cor_barra:'#FFD700', cor_letras_barra:'#000', cor_barra_inferior:'#FFD700', propaganda_titulo:'GRANDES OFERTAS', propaganda_subtitulo:"Só hoje na Negret's", usar_propaganda:false, propaganda_imagem_url:'', propaganda_letreiro:'PROMOÇÃO IMPERDÍVEL', propaganda_whatsapp:'31982517147', slider_imagens:[], slider_intervalo:4, tema:'nenhum', cor_titulo:'', cor_marca:'', cor_topo:'', cor_ticker:'', tamanho_titulo:'', tamanho_preco:'', tamanho_topo:'', tamanho_ticker:'', propaganda_modo:'video', selos_png:[], nova_imagem_slider:'', novo_selo_url:'', novo_selo_posicao:'cima', novo_selo_largura:'9vw' })
   const [velocidade, setVelocidade] = useState(16)
   const [direcao, setDirecao] = useState('esq')
   const [instalavel, setInstalavel] = useState(null)
@@ -133,17 +147,11 @@ export default function Painel(){
     else { const { error } = await supabase.from('videos').insert([{...dados, ordem:videos.length+1, ativo:true}]); if(error) return alert(error.message); setMsg('Publicado!') }
     limparForm(); carregar(); setModal(null)
   }
-  // CORRIGIDO - não trava se faltar coluna no Supabase
   const salvarCfg = async () => {
-    const payload = { topo_texto:cfg.topo_texto, cor_preco:cfg.cor_preco, qr_tipo:cfg.qr_tipo, ticker_texto:cfg.ticker_texto, mostrar_titulo:cfg.mostrar_titulo, whatsapp_loja:soNumero(cfg.whatsapp_loja), whatsapp_mensagem:(cfg.whatsapp_mensagem||'').trim(), instagram_url:normalizaInsta(cfg.instagram_url), instagram_nome:(cfg.instagram_nome||'').trim(), fonte_titulo:cfg.fonte_titulo, fonte_texto:cfg.fonte_texto, fonte_global:cfg.fonte_global, aplicar_fonte_tudo:cfg.aplicar_fonte_tudo, cor_barra:cfg.cor_barra, cor_letras_barra:cfg.cor_letras_barra, cor_barra_inferior:cfg.cor_barra_inferior, propaganda_titulo:cfg.propaganda_titulo, propaganda_subtitulo:cfg.propaganda_subtitulo, usar_propaganda:cfg.usar_propaganda, propaganda_imagem_url:cfg.propaganda_imagem_url, propaganda_letreiro:cfg.propaganda_letreiro, propaganda_whatsapp:soNumero(cfg.propaganda_whatsapp), slider_imagens:cfg.slider_imagens, slider_intervalo:cfg.slider_intervalo,
-    tema:cfg.tema||'nenhum', cor_titulo:cfg.cor_titulo||'', cor_marca:cfg.cor_marca||'', cor_topo:cfg.cor_topo||'', cor_ticker:cfg.cor_ticker||'', tamanho_titulo:cfg.tamanho_titulo||'', tamanho_preco:cfg.tamanho_preco||'', tamanho_topo:cfg.tamanho_topo||'', tamanho_ticker:cfg.tamanho_ticker||'', propaganda_modo:cfg.propaganda_modo||'video', selos_png:cfg.selos_png||[] }
-    let { error } = await supabase.from('config').update(payload).eq('id',1)
-    if(!error){ setMsg('Salvo! A TV atualiza em 7 segundos.'); setModal(null); return }
-    const payloadSimples = { ...payload }
-    delete payloadSimples.tema; delete payloadSimples.cor_titulo; delete payloadSimples.cor_marca; delete payloadSimples.cor_topo; delete payloadSimples.cor_ticker; delete payloadSimples.tamanho_titulo; delete payloadSimples.tamanho_preco; delete payloadSimples.tamanho_topo; delete payloadSimples.tamanho_ticker; delete payloadSimples.propaganda_modo; delete payloadSimples.selos_png; delete payloadSimples.cor_barra_inferior
-    const { error: error2 } = await supabase.from('config').update(payloadSimples).eq('id',1)
-    if(error2) return alert('ERRO: '+error2.message)
-    setMsg('Salvo! Mas falta criar as colunas novas no Supabase - roda o SQL que te mandei.')
+    const payload = { topo_texto:cfg.topo_texto, cor_preco:cfg.cor_preco, qr_tipo:cfg.qr_tipo, ticker_texto:cfg.ticker_texto, mostrar_titulo:cfg.mostrar_titulo, whatsapp_loja:soNumero(cfg.whatsapp_loja), whatsapp_mensagem:(cfg.whatsapp_mensagem||'').trim(), instagram_url:normalizaInsta(cfg.instagram_url), instagram_nome:(cfg.instagram_nome||'').trim(), fonte_titulo:cfg.fonte_titulo, fonte_texto:cfg.fonte_texto, fonte_global:cfg.fonte_global, aplicar_fonte_tudo:cfg.aplicar_fonte_tudo, cor_barra:cfg.cor_barra, cor_letras_barra:cfg.cor_letras_barra, cor_barra_inferior:cfg.cor_barra_inferior, propaganda_titulo:cfg.propaganda_titulo, propaganda_subtitulo:cfg.propaganda_subtitulo, usar_propaganda:cfg.usar_propaganda, propaganda_imagem_url:cfg.propaganda_imagem_url, propaganda_letreiro:cfg.propaganda_letreiro, propaganda_whatsapp:soNumero(cfg.propaganda_whatsapp), slider_imagens:cfg.slider_imagens, slider_intervalo:cfg.slider_intervalo, tema:cfg.tema||'nenhum', cor_titulo:cfg.cor_titulo||'', cor_marca:cfg.cor_marca||'', cor_topo:cfg.cor_topo||'', cor_ticker:cfg.cor_ticker||'', tamanho_titulo:cfg.tamanho_titulo||'', tamanho_preco:cfg.tamanho_preco||'', tamanho_topo:cfg.tamanho_topo||'', tamanho_ticker:cfg.tamanho_ticker||'', propaganda_modo:cfg.propaganda_modo||'video', selos_png:cfg.selos_png||[] }
+    const { error } = await supabase.from('config').update(payload).eq('id',1)
+    if(error) return alert('ERRO AO SALVAR: '+error.message+' - Roda o SQL das colunas no Supabase!')
+    setMsg('Salvo! A TV atualiza em 7 segundos.')
     setModal(null)
   }
   const toggle = async (v) => { await supabase.from('videos').update({ativo:!v.ativo}).eq('id',v.id); carregar() }
@@ -156,16 +164,15 @@ export default function Painel(){
   const instalar = async () => { if(!instalavel) return alert('No iPhone: Compartilhar > Adicionar à Tela de Início. No Android: menu ⋮ > Instalar app'); instalavel.prompt(); await instalavel.userChoice; setInstalavel(null) }
   const fonteTudo = cfg.aplicar_fonte_tudo ? cfg.fonte_global : cfg.fonte_titulo
   const fonteTexto = cfg.aplicar_fonte_tudo ? cfg.fonte_global : cfg.fonte_texto
-  const LETRAS_CONFIG = {
-    titulo: { label:'Título Grande', campoCor:'cor_titulo', campoTamanho:'tamanho_titulo', padraoCor:'#FFFFFF', padraoTamanho:'4.2vw', exemplo:'GRANDES OFERTAS' },
-    preco: { label:'Preço', campoCor:'cor_preco', campoTamanho:'tamanho_preco', padraoCor:'#FFD700', padraoTamanho:'5.2vw', exemplo:'R$ 1.849' },
-    topo: { label:'Barra de cima (Topo)', campoCor:'cor_topo', campoTamanho:'tamanho_topo', padraoCor:'#000000', padraoTamanho:'1.45vw', exemplo:"NEGRET'S ASSISTÊNCIA CELL" },
-    marca: { label:'Marca / Instagram', campoCor:'cor_marca', campoTamanho:'', padraoCor:'#FFD700', padraoTamanho:'', exemplo:'NEGRET\'S • @negrets.celulares' },
-    ticker: { label:'Letreiro de baixo', campoCor:'cor_ticker', campoTamanho:'tamanho_ticker', padraoCor:'#FFFFFF', padraoTamanho:'1.15vw', exemplo:'TROCA DE TELA R$ 99 • APPLE • SAMSUNG' },
-  }
-  const letraCfg = LETRAS_CONFIG[letraEditando]
-  const corAtualLetra = cfg[letraCfg?.campoCor] || letraCfg?.padraoCor || '#FFFFFF'
-  const tamanhoAtualLetra = cfg[letraCfg?.campoTamanho] || letraCfg?.padraoTamanho || ''
+
+  // PRÉVIA DE VERDADE - usa tema + vídeo ativo, não o form
+  const coresTema = TEMAS_CORES[cfg.tema] || {}
+  const corBarraPreview = coresTema.cor_barra || cfg.cor_barra
+  const corLetrasPreview = coresTema.cor_letras_barra || cfg.cor_letras_barra
+  const corInferiorPreview = coresTema.cor_barra_inferior || cfg.cor_barra_inferior
+  const corPrecoPreview = coresTema.cor_preco || cfg.cor_preco
+  const corTituloPreview = cfg.cor_titulo || '#FFFFFF'
+  const corTickerPreview = cfg.cor_ticker || '#FFFFFF'
 
   const css = `
     @import url('https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter:wght@400;700;800;900&family=Montserrat:wght@700;800;900&family=Oswald:wght@500;600;700&family=Poppins:wght@700;800;900&display=swap');
@@ -237,13 +244,13 @@ export default function Painel(){
   if(carregando) return <div className="login-wrap" style={{color:'#FFD700',fontWeight:900}}>Carregando...</div>
   if(!logado) return (<><style>{css}</style><div className="login-wrap"><div className="login"><div className="login-logo">N</div><h1 style={{margin:'16px 0 0',fontSize:26}}>NEGRET'S <span style={{color:'#EAB308'}}>PAINEL</span></h1><p style={{color:'#888',fontSize:13}}>Controle da TV da loja</p><div style={{position:'relative'}}><input className="login-input" type={mostrar?'text':'password'} placeholder="Senha" value={senha} onChange={e=>setSenha(e.target.value)} onKeyDown={e=>e.key==='Enter' && login()} /><button type="button" onClick={()=>setMostrar(!mostrar)} style={{position:'absolute',right:8,top:28,background:'#f0f0f0',border:0,borderRadius:10,padding:'8px 10px',fontSize:11,fontWeight:800,cursor:'pointer'}}>{mostrar?'OCULTAR':'VER'}</button></div><button onClick={login} style={{width:'100%',background:'#111',border:0,padding:15,borderRadius:14,fontWeight:900,marginTop:14,cursor:'pointer',fontSize:16,color:'#FFD700'}}>ENTRAR NO PAINEL →</button><button type="button" onClick={instalar} style={{width:'100%',background:'#FFD700',border:0,padding:12,borderRadius:14,fontWeight:900,marginTop:10,cursor:'pointer',fontSize:13}}>📲 Instalar como App</button></div></div></>)
 
-  const vPreview = videos.find(v=>v.id===editId) || videos[0]
-  const videoAtualPreview = cfg.usar_propaganda ? null : vPreview
-  const previewTitulo = cfg.usar_propaganda ? cfg.propaganda_titulo : (form.titulo || vPreview?.titulo || 'GRANDES OFERTAS')
-  const previewPreco = form.preco_novo || vPreview?.preco_novo || 'R$ 1.849'
-  const previewAntigo = form.preco_antigo || vPreview?.preco_antigo || ''
-  const previewSelos = form.selos.length ? form.selos : (vPreview?.selo||'').split(',').map(s=>s.trim()).filter(Boolean)
-  const previewImg = cfg.usar_propaganda ? (cfg.propaganda_imagem_url || '') : thumb(form.video_url || vPreview?.video_url || '')
+  const vPreviewReal = videos.find(v=>v.ativo) || videos[0]
+  const videoAtualPreview = cfg.usar_propaganda ? null : vPreviewReal
+  const previewTituloReal = cfg.usar_propaganda ? cfg.propaganda_titulo : (vPreviewReal?.titulo || 'GRANDES OFERTAS')
+  const previewPrecoReal = cfg.usar_propaganda ? '' : (vPreviewReal?.preco_novo || 'R$ 1.849')
+  const previewAntigoReal = cfg.usar_propaganda ? '' : (vPreviewReal?.preco_antigo || '')
+  const previewSelosReal = cfg.usar_propaganda ? [] : (vPreviewReal?.selo||'').split(',').map(s=>s.trim()).filter(Boolean)
+  const previewImgReal = cfg.usar_propaganda ? (cfg.propaganda_imagem_url || '') : thumb(vPreviewReal?.video_url || '')
   const linkQRAtual = linkDoQR(cfg, videoAtualPreview)
   const qrPreview = qrUrl(linkQRAtual)
   const qrDeQuem = cfg.qr_tipo==='instagram' ? 'Instagram da loja' : (cfg.usar_propaganda ? `Propaganda: ${formataWhats(cfg.propaganda_whatsapp)}` : videoAtualPreview?.whatsapp ? `Vídeo atual: ${formataWhats(videoAtualPreview.whatsapp)}` : `Loja: ${formataWhats(cfg.whatsapp_loja)}`)
@@ -276,8 +283,8 @@ export default function Painel(){
           <Card ico="🎬" cor="#FEF3C7" titulo="Vídeos" desc="Subir, editar, pausar - cada vídeo com seu QR e seus selos" valor={`${videos.length} vídeos • ${videos.filter(v=>v.ativo).length} ativos`} onClick={()=>setModal('videos')} />
           <Card ico="🔤" cor="#FEF3C7" titulo="Letras - Editar" desc="Cor, tamanho e modelo de cada letra - modal só pra isso" valor="Título • Preço • Topo • Marca • Letreiro" onClick={()=>setModal('letras')} />
           <Card ico="🎉" cor="#FFEDD5" titulo="Temas / Temporadas" desc="Quadrilha, Final de Ano, Black Friday, Halloween, Dia do Trabalhador" valor={TEMAS.find(t=>t.id===cfg.tema)?.nome || 'Nenhum'} onClick={()=>setModal('temas')} />
-          <Card ico="🏷️" cor="#FCE7F3" titulo="Selos PNG" desc="Criar ou subir selo em PNG e colocar onde quiser - em cima ou em baixo" valor={`${(cfg.selos_png||[]).length} selos na TV`} onClick={()=>setModal('selos_png')} />
-          <Card ico="🎨" cor="#DBEAFE" titulo="Cores do Painel" desc="Barra superior, barra inferior e preço" valor={`Cima: ${cfg.cor_barra} • Baixo: ${cfg.cor_barra_inferior}`} onClick={()=>setModal('cores')} />
+          <Card ico="🏷️" cor="#FCE7F3" titulo="Selos PNG" desc="Criar ou subir selo em PNG e colocar onde quiser" valor={`${(cfg.selos_png||[]).length} selos na TV`} onClick={()=>setModal('selos_png')} />
+          <Card ico="🎨" cor="#DBEAFE" titulo="Cores do Painel" desc="Barra superior, barra inferior e preço" valor={`Cima: ${corBarraPreview} • Baixo: ${corInferiorPreview}`} onClick={()=>setModal('cores')} />
           <Card ico="🔤" cor="#E9D5FF" titulo="Fontes - TUDO" desc="Muda a fonte de tudo, incluindo o topo NEGRET'S" valor={FONTES.find(f=>f.valor===cfg.fonte_global)?.nome || 'Personalizada'} onClick={()=>setModal('fontes')} />
           <Card ico="📱" cor="#DCFCE7" titulo="Redes Sociais" desc="WhatsApp, Instagram e mensagem do QR" valor={qrDeQuem} onClick={()=>setModal('redes')} />
           <Card ico="📢" cor="#FCE7F3" titulo="Propaganda / Slider" desc="Escolha o que vai pro ar: vídeo, slider ou letreiro" valor={cfg.usar_propaganda ? `LIGADO: ${cfg.propaganda_modo==='slider'?'Slider':cfg.propaganda_modo==='letreiro'?'Letreiro':'Vídeo'} - ${cfg.propaganda_titulo}` : 'Desligado - usando vídeos'} onClick={()=>setModal('propaganda')} />
@@ -288,21 +295,20 @@ export default function Painel(){
       <div className="preview-card">
         <h3>Pré-visualização em tempo real</h3>
         <div className="tv-mock">
-          <div className="tv-topo" style={{background:cfg.cor_barra, color:cfg.cor_letras_barra, fontFamily:fonteTexto}}>{cfg.topo_texto}</div>
-          <div className="tv-meio" style={{backgroundImage: cfg.usar_propaganda ? (cfg.propaganda_imagem_url ? `url(${cfg.propaganda_imagem_url})` : `linear-gradient(135deg, #111, #000)`) : `url(${previewImg})`, backgroundColor: cfg.usar_propaganda ? '#111' : '#222'}}>
+          <div className="tv-topo" style={{background:corBarraPreview, color:cfg.cor_topo || corLetrasPreview, fontFamily:fonteTexto}}>{cfg.topo_texto}</div>
+          <div className="tv-meio" style={{backgroundImage: cfg.usar_propaganda ? (cfg.propaganda_imagem_url ? `url(${cfg.propaganda_imagem_url})` : `linear-gradient(135deg, #111, #000)`) : `url(${previewImgReal})`, backgroundColor: cfg.usar_propaganda ? '#111' : '#222'}}>
             <div className="tv-conteudo">
-              {cfg.mostrar_titulo && <div className="tv-titulo" style={{fontFamily:fonteTudo}}>{previewTitulo}</div>}
-              {cfg.usar_propaganda ? <div style={{fontFamily:fonteTexto, fontSize:13, marginTop:6}}>{cfg.propaganda_subtitulo}</div> : <div style={{display:'flex',gap:8,alignItems:'center',marginTop:6}}>{previewAntigo && <span style={{textDecoration:'line-through',color:'#ddd',fontSize:13}}>{previewAntigo}</span>}<span className="tv-preco" style={{color:cfg.cor_preco, fontFamily:fonteTudo}}>{previewPreco}</span></div>}
+              {cfg.mostrar_titulo && <div className="tv-titulo" style={{fontFamily:fonteTudo, color:corTituloPreview}}>{previewTituloReal}</div>}
+              {cfg.usar_propaganda ? <div style={{fontFamily:fonteTexto, fontSize:13, marginTop:6}}>{cfg.propaganda_subtitulo}</div> : <div style={{display:'flex',gap:8,alignItems:'center',marginTop:6}}>{previewAntigoReal && <span style={{textDecoration:'line-through',color:'#ddd',fontSize:13}}>{previewAntigoReal}</span>}<span className="tv-preco" style={{color:corPrecoPreview, fontFamily:fonteTudo}}>{previewPrecoReal}</span></div>}
               {cfg.instagram_nome && <div style={{fontSize:11,marginTop:6,display:'flex',gap:6,alignItems:'center', fontFamily:fonteTexto}}><InstaIcon size={14} /> {cfg.instagram_nome} {cfg.whatsapp_loja ? (<><WhatsIcon size={14} /> {formataWhats(cfg.whatsapp_loja)}</>) : ''}</div>}
             </div>
             {qrPreview && <div className="tv-qr"><img src={qrPreview} alt="QR" /></div>}
-            {previewSelos.length>0 && !cfg.usar_propaganda && <div className="tv-selo">{previewSelos.map((s,i)=><span key={i}>{s}</span>)}</div>}
-            {(cfg.selos_png||[]).map((s,i)=>{ const url = typeof s==='string'?s:s.url; const pos = typeof s==='string'?'cima':(s.posicao||'cima'); const style = pos.includes('baixo') ? {bottom:4, top:'auto', left: pos.includes('esquerda')?8:'auto', right: pos.includes('direita')?8:'auto', transform: pos==='baixo'?'translateX(-50%)':'none'} : {top:8, left: pos.includes('esquerda')?8:'auto', right: pos.includes('direita')?8:'auto', transform: pos==='cima'?'translateX(-50%)':'none'}; if(pos==='cima'||pos==='baixo') style.left='50%'; return <img key={i} src={url} style={{position:'absolute', ...style, width:44, height:'auto', zIndex:5}} alt="" /> })}
+            {previewSelosReal.length>0 && <div className="tv-selo">{previewSelosReal.map((s,i)=><span key={i}>{s}</span>)}</div>}
           </div>
-          <div style={{height:8, background:cfg.cor_barra_inferior}} />
-          <div className="tv-ticker"><span>{cfg.usar_propaganda && cfg.propaganda_letreiro ? cfg.propaganda_letreiro+' - ' : ''}{cfg.ticker_texto}</span></div>
+          <div style={{height:8, background:corInferiorPreview}} />
+          <div className="tv-ticker"><span style={{color:corTickerPreview}}>{cfg.usar_propaganda && cfg.propaganda_letreiro ? cfg.propaganda_letreiro+' - ' : ''}{cfg.ticker_texto}</span></div>
         </div>
-        <div style={{fontSize:11,color:'#666',marginTop:8}}>QR atual: <b style={{color:'#111'}}>{qrDeQuem}</b> • Cima: {cfg.cor_barra} • Baixo: {cfg.cor_barra_inferior}</div>
+        <div style={{fontSize:11,color:'#666',marginTop:8}}>QR atual: <b style={{color:'#111'}}>{qrDeQuem}</b> • Tema: {TEMAS.find(t=>t.id===cfg.tema)?.nome || 'Nenhum'}</div>
         <div style={{display:'flex',gap:8,marginTop:8}}><a href="/outdoor" target="_blank" className="btn btn-blue" style={{flex:1,textAlign:'center',textDecoration:'none'}}>Ver na TV ↗</a><button type="button" className="btn btn-dark" onClick={()=>setMsg('Na TV, toca 1x na tela e aperta F11. A TV atualiza sozinha em 7s.')}>⛶ Tela Cheia na TV</button></div>
         <button type="button" className="btn btn-gold" style={{width:'100%',marginTop:8}} onClick={instalar}>📲 Instalar Painel como App</button>
       </div>
@@ -330,9 +336,8 @@ export default function Painel(){
       </div>
       <div style={{display:'flex',gap:6,marginTop:8}}><input className="input" style={{marginTop:0}} placeholder="Selo personalizado - Ex: SÓ NA NEGRET'S" value={form.selo_personalizado} onChange={e=>setForm({...form, selo_personalizado:e.target.value})} /><button type="button" className="btn btn-dark" onClick={()=>{ if(!form.selo_personalizado.trim()) return; const novo=[...form.selos, form.selo_personalizado.trim()]; setForm({...form, selos:novo, selo:novo.join(', '), selo_personalizado:''}) }}>+</button></div>
       {form.selos.length>0 && <div style={{fontSize:11,marginTop:6}}>Selos desse vídeo: <b>{form.selos.join(' • ')}</b> <button type="button" onClick={()=>setForm({...form, selos:[], selo:''})} style={{background:'none',border:0,color:'#ef4444',fontWeight:800,cursor:'pointer'}}>Limpar</button></div>}
-      <span className="label">📱 QR DESSE VÍDEO - WhatsApp que abre quando escanear ESSE vídeo</span>
+      <span className="label">📱 QR DESSE VÍDEO</span>
       <input className="input" placeholder="WhatsApp desse vídeo - Ex: 31982517147" value={form.whatsapp} onChange={e=>setForm({...form,whatsapp:e.target.value})} inputMode="numeric" />
-      {form.whatsapp && <div style={{display:'flex',gap:8,alignItems:'center',marginTop:8,background:'#f0fdf4',border:'1px solid #22c55e',borderRadius:10,padding:8}}><img src={qrUrl(normalizaWhats(form.whatsapp, cfg.whatsapp_mensagem))} style={{width:56,height:56,background:'#fff',borderRadius:6,padding:4}} alt="QR desse vídeo" /><div style={{fontSize:11}}><b>QR desse vídeo:</b><br />{formataWhats(form.whatsapp)}</div></div>}
       {videos.map(v=>(
         <div key={v.id} className="video-row">
           <img src={thumb(v.video_url)} alt="" onError={e=>e.target.style.display='none'} />
@@ -346,44 +351,45 @@ export default function Painel(){
   )}
 
   {modal==='letras' && (
-    <ModalShell titulo="🔤 Letras - Editar" subtitulo="Modal só pra isso: cor, tamanho e modelo de cada letra" onSalvar={()=>salvarCfg()} onFechar={fecharModal}>
-      <span className="label">Qual letra você quer editar?</span>
+    <ModalShell titulo="🔤 Letras - Editar TUDO" subtitulo="Cor, tamanho e modelo de cada letra. Salva e a TV muda em 7s." onSalvar={()=>salvarCfg()} onFechar={fecharModal}>
+      <span className="label">1. QUAL LETRA VOCÊ QUER EDITAR?</span>
       <div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:6}}>
         {Object.keys(LETRAS_CONFIG).map(k=>(
-          <button key={k} type="button" onClick={()=>setLetraEditando(k)} style={{border: letraEditando===k?'2px solid #111':'1px solid #ddd', background: letraEditando===k?'#FFD700':'#fff', borderRadius:999, padding:'8px 12px', fontSize:12, fontWeight:800, cursor:'pointer'}}>{LETRAS_CONFIG[k].label}</button>
+          <button key={k} type="button" onClick={()=>setLetraEditando(k)} style={{border: letraEditando===k?'2px solid #111':'1px solid #ddd', background: letraEditando===k?'#FFD700':'#fff', borderRadius:999, padding:'10px 14px', fontSize:12, fontWeight:800, cursor:'pointer'}}>{LETRAS_CONFIG[k].label}</button>
         ))}
       </div>
-      <div style={{background:'#111', borderRadius:12, padding:16, marginTop:12, textAlign:'center'}}>
-        <div style={{color:corAtualLetra, fontFamily:fonteTudo, fontSize: letraEditando==='titulo'?28: letraEditando==='preco'?30:16, fontWeight:900, lineHeight:1.1}}>{letraCfg.exemplo}</div>
-        <div style={{color:'#888', fontSize:11, marginTop:6}}>Prévia - {letraCfg.label} • Cor {corAtualLetra} • Tamanho {tamanhoAtualLetra || 'padrão'}</div>
+      <div style={{background:'#111', borderRadius:12, padding:18, marginTop:12, textAlign:'center'}}>
+        <div style={{color: cfg[LETRAS_CONFIG[letraEditando].campoCor] || LETRAS_CONFIG[letraEditando].padraoCor, fontFamily: fonteTudo, fontSize: letraEditando==='titulo'?30: letraEditando==='preco'?32:16, fontWeight:900, lineHeight:1.1}}>{LETRAS_CONFIG[letraEditando].exemplo}</div>
+        <div style={{color:'#888', fontSize:11, marginTop:8}}>Prévia - {LETRAS_CONFIG[letraEditando].label} • Cor: {cfg[LETRAS_CONFIG[letraEditando].campoCor] || LETRAS_CONFIG[letraEditando].padraoCor}</div>
       </div>
-      <span className="label">🎨 Cor - edição personalizada</span>
-      <div className="cor-box"><input type="color" value={corAtualLetra} onChange={e=>setCfg({...cfg, [letraCfg.campoCor]: e.target.value})} /><input type="text" className="input" style={{marginTop:0}} value={corAtualLetra} placeholder="#FFD700" onChange={e=>setCfg({...cfg, [letraCfg.campoCor]: e.target.value})} /></div>
+      <span className="label">2. 🎨 COR DESSA LETRA</span>
+      <div className="cor-box"><input type="color" value={cfg[LETRAS_CONFIG[letraEditando].campoCor] || LETRAS_CONFIG[letraEditando].padraoCor} onChange={e=>setCfg({...cfg, [LETRAS_CONFIG[letraEditando].campoCor]: e.target.value})} /><input type="text" className="input" style={{marginTop:0}} value={cfg[LETRAS_CONFIG[letraEditando].campoCor] || ''} placeholder={LETRAS_CONFIG[letraEditando].padraoCor} onChange={e=>setCfg({...cfg, [LETRAS_CONFIG[letraEditando].campoCor]: e.target.value})} /></div>
       <div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:8}}>
-        {['#FFFFFF','#000000','#FFD700','#FF0000','#22C55E','#2563EB','#FF6B00','#FF69B4'].map(c=>(
-          <button key={c} type="button" onClick={()=>setCfg({...cfg, [letraCfg.campoCor]: c})} style={{width:32,height:32,borderRadius:'50%',background:c,border: corAtualLetra===c?'3px solid #111':'1px solid #ddd',cursor:'pointer'}} />
+        {['#FFFFFF','#000000','#FFD700','#FF0000','#22C55E','#2563EB','#FF6B00','#FF69B4','#7B2CBF'].map(c=>(
+          <button key={c} type="button" onClick={()=>setCfg({...cfg, [LETRAS_CONFIG[letraEditando].campoCor]: c})} style={{width:36,height:36,borderRadius:'50%',background:c,border: (cfg[LETRAS_CONFIG[letraEditando].campoCor]||LETRAS_CONFIG[letraEditando].padraoCor)===c?'3px solid #111':'1px solid #ddd',cursor:'pointer'}} />
         ))}
+        <button type="button" onClick={()=>setCfg({...cfg, [LETRAS_CONFIG[letraEditando].campoCor]: ''})} style={{border:'1px solid #ddd',background:'#fff',borderRadius:999,padding:'8px 12px',fontSize:11,fontWeight:800,cursor:'pointer'}}>↩ Padrão</button>
       </div>
-      {letraCfg.campoTamanho && (<><span className="label">🔠 Tamanho da fonte - {tamanhoAtualLetra || letraCfg.padraoTamanho}</span>
+      {LETRAS_CONFIG[letraEditando].campoTamanho && (<><span className="label">3. 🔠 TAMANHO - Atual: {cfg[LETRAS_CONFIG[letraEditando].campoTamanho] || LETRAS_CONFIG[letraEditando].padraoTamanho}</span>
       <div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:6}}>
-        {['1vw','1.15vw','1.45vw','2vw','3vw','4.2vw','5.2vw','6vw'].map(t=>(
-          <button key={t} type="button" onClick={()=>setCfg({...cfg, [letraCfg.campoTamanho]: t})} style={{border: tamanhoAtualLetra===t?'2px solid #111':'1px solid #ddd', background: tamanhoAtualLetra===t?'#FFD700':'#fff', borderRadius:999, padding:'7px 10px', fontSize:11, fontWeight:800, cursor:'pointer'}}>{t}</button>
+        {['1vw','1.15vw','1.45vw','2vw','3vw','4.2vw','5.2vw','6vw','7vw'].map(t=>(
+          <button key={t} type="button" onClick={()=>setCfg({...cfg, [LETRAS_CONFIG[letraEditando].campoTamanho]: t})} style={{border: (cfg[LETRAS_CONFIG[letraEditando].campoTamanho]||'')===t?'2px solid #111':'1px solid #ddd', background: (cfg[LETRAS_CONFIG[letraEditando].campoTamanho]||'')===t?'#FFD700':'#fff', borderRadius:999, padding:'8px 11px', fontSize:11, fontWeight:800, cursor:'pointer'}}>{t}</button>
         ))}
       </div>
-      <input className="input" placeholder="Ou digita o tamanho - Ex: 4.5vw" value={tamanhoAtualLetra} onChange={e=>setCfg({...cfg, [letraCfg.campoTamanho]: e.target.value})} /></>)}
-      <span className="label">🔤 Modelo da fonte</span>
+      <input className="input" placeholder="Ou digita - Ex: 4.5vw" value={cfg[LETRAS_CONFIG[letraEditando].campoTamanho] || ''} onChange={e=>setCfg({...cfg, [LETRAS_CONFIG[letraEditando].campoTamanho]: e.target.value})} /></>)}
+      <span className="label">4. 🔤 MODELO DA FONTE (vale pra tudo)</span>
       {FONTES.map(f=>(
-        <div key={'letra-'+f.valor} className={`fonte-opt ${cfg.fonte_global===f.valor?'on':''}`} onClick={()=>setCfg({...cfg, fonte_global:f.valor, fonte_titulo:f.valor, fonte_texto:f.valor, aplicar_fonte_tudo:true})}><div style={{fontFamily:f.valor,fontSize:20,fontWeight:f.peso||400}}>{letraCfg.exemplo}</div><small style={{color:'#666'}}>{f.nome}</small></div>
+        <div key={'letra-'+f.valor} className={`fonte-opt ${cfg.fonte_global===f.valor?'on':''}`} onClick={()=>setCfg({...cfg, fonte_global:f.valor, fonte_titulo:f.valor, fonte_texto:f.valor, aplicar_fonte_tudo:true})}><div style={{fontFamily:f.valor,fontSize:22,fontWeight:f.peso||400}}>{LETRAS_CONFIG[letraEditando].exemplo}</div><small style={{color:'#666'}}>{f.nome} {cfg.fonte_global===f.valor ? '✅ Selecionada' : ''}</small></div>
       ))}
-      <div className="sw"><div><b>Fonte igual pra TUDO?</b><small>Topo, título, preço, selo, letreiro - tudo na mesma fonte</small></div><button type="button" style={{background:cfg.aplicar_fonte_tudo?'#22c55e':'#ddd',color:'#fff'}} onClick={()=>setCfg({...cfg, aplicar_fonte_tudo:!cfg.aplicar_fonte_tudo})}>{cfg.aplicar_fonte_tudo?'LIGADO':'DESLIGADO'}</button></div>
+      <div className="sw"><div><b>Zerar tudo?</b><small>Volta todas as letras pro padrão</small></div><button type="button" style={{background:'#ef4444',color:'#fff'}} onClick={()=>setCfg({...cfg, cor_titulo:'', cor_marca:'', cor_topo:'', cor_ticker:'', tamanho_titulo:'', tamanho_preco:'', tamanho_topo:'', tamanho_ticker:''})}>ZERAR</button></div>
     </ModalShell>
   )}
 
   {modal==='temas' && (
-    <ModalShell titulo="🎉 Temas / Temporadas" subtitulo="Clicou, aplicou. Não apaga vídeo nem texto." onSalvar={()=>salvarCfg()} onFechar={fecharModal}>
+    <ModalShell titulo="🎉 Temas / Temporadas" subtitulo="Clicou, aplicou na prévia na hora. Depois clica em Salvar." onSalvar={()=>salvarCfg()} onFechar={fecharModal}>
       <span className="label">Escolha o tema da TV</span>
       {TEMAS.map(t=>(
-        <div key={t.id} onClick={()=>setCfg({...cfg, tema:t.id})} style={{display:'flex',gap:10,alignItems:'center',border: cfg.tema===t.id?'2px solid #111':'1px solid #ddd', borderRadius:12, padding:12, marginTop:8, cursor:'pointer', background: cfg.tema===t.id?'#FFFBEB':'#fff'}}>
+        <div key={t.id} onClick={()=>{ const c = TEMAS_CORES[t.id] || {}; setCfg({...cfg, tema:t.id, ...(t.id!=='nenhum' ? c : {})}) }} style={{display:'flex',gap:10,alignItems:'center',border: cfg.tema===t.id?'2px solid #111':'1px solid #ddd', borderRadius:12, padding:12, marginTop:8, cursor:'pointer', background: cfg.tema===t.id?'#FFFBEB':'#fff'}}>
           <div style={{width:44,height:44,borderRadius:12,background:t.cor,display:'flex',alignItems:'center',justifyContent:'center',fontSize:22,flexShrink:0}}>{t.emoji}</div>
           <div style={{flex:1}}><b style={{fontSize:13}}>{t.nome} {cfg.tema===t.id?'✅':''}</b><div style={{fontSize:11,color:'#666'}}>{t.desc}</div></div>
         </div>
@@ -410,7 +416,7 @@ export default function Painel(){
         ))}
       </div>
       <span className="label">Selos que já estão na TV ({(cfg.selos_png||[]).length})</span>
-      {(cfg.selos_png||[]).length===0 && <div style={{fontSize:12,color:'#666',marginTop:6}}>Nenhum selo PNG ainda. Sobe um acima.</div>}
+      {(cfg.selos_png||[]).length===0 && <div style={{fontSize:12,color:'#666',marginTop:6}}>Nenhum selo PNG ainda.</div>}
       {(cfg.selos_png||[]).map((s,i)=>{ const url=typeof s==='string'?s:s.url; const pos=typeof s==='string'?'cima':(s.posicao||'cima'); return (
         <div key={i} style={{display:'flex',gap:8,alignItems:'center',background:'#f9fafb',border:'1px solid #eee',borderRadius:10,padding:8,marginTop:8}}>
           <img src={url} style={{width:52,height:52,objectFit:'contain',background:'#fff',borderRadius:8}} alt="" />
@@ -425,13 +431,13 @@ export default function Painel(){
   {modal==='cores' && (
     <ModalShell titulo="🎨 Cores do Painel" subtitulo="Barra superior, barra inferior e preço - separadas" onSalvar={()=>salvarCfg()} onFechar={fecharModal}>
       <div className="presets">{PRESETS.map(p=>(
-        <div key={p.nome} className={`preset ${cfg.cor_barra===p.topo?'on':''}`} onClick={()=>setCfg({...cfg, cor_barra:p.topo, cor_letras_barra:p.textoTopo, cor_preco:p.preco, cor_barra_inferior:p.inferior})}><div className="faixa" style={{background:p.topo}} /><small>{p.nome}</small></div>
+        <div key={p.nome} className={`preset ${cfg.cor_barra===p.topo?'on':''}`} onClick={()=>setCfg({...cfg, cor_barra:p.topo, cor_letras_barra:p.textoTopo, cor_preco:p.preco, cor_barra_inferior:p.inferior, tema:'nenhum'})}><div className="faixa" style={{background:p.topo}} /><small>{p.nome}</small></div>
       ))}</div>
-      <span className="label">Cor da barra SUPERIOR (topo da TV)</span>
-      <div className="cor-box"><input type="color" value={cfg.cor_barra} onChange={e=>setCfg({...cfg, cor_barra:e.target.value})} /><input type="text" className="input" style={{marginTop:0}} value={cfg.cor_barra} onChange={e=>setCfg({...cfg, cor_barra:e.target.value})} /></div>
+      <span className="label">Cor da barra SUPERIOR</span>
+      <div className="cor-box"><input type="color" value={cfg.cor_barra} onChange={e=>setCfg({...cfg, cor_barra:e.target.value, tema:'nenhum'})} /><input type="text" className="input" style={{marginTop:0}} value={cfg.cor_barra} onChange={e=>setCfg({...cfg, cor_barra:e.target.value, tema:'nenhum'})} /></div>
       <span className="label">Cor das letras da barra superior</span>
       <div className="cor-box"><input type="color" value={cfg.cor_letras_barra} onChange={e=>setCfg({...cfg, cor_letras_barra:e.target.value})} /><input type="text" className="input" style={{marginTop:0}} value={cfg.cor_letras_barra} onChange={e=>setCfg({...cfg, cor_letras_barra:e.target.value})} /></div>
-      <span className="label">⭐ Cor da barra INFERIOR (barrinha que anda + barra fixa de baixo)</span>
+      <span className="label">⭐ Cor da barra INFERIOR</span>
       <div className="cor-box"><input type="color" value={cfg.cor_barra_inferior} onChange={e=>setCfg({...cfg, cor_barra_inferior:e.target.value})} /><input type="text" className="input" style={{marginTop:0}} value={cfg.cor_barra_inferior} onChange={e=>setCfg({...cfg, cor_barra_inferior:e.target.value})} /></div>
       <span className="label">Cor do preço</span>
       <div className="cor-box"><input type="color" value={cfg.cor_preco} onChange={e=>setCfg({...cfg, cor_preco:e.target.value})} /><input type="text" className="input" style={{marginTop:0}} value={cfg.cor_preco} onChange={e=>setCfg({...cfg, cor_preco:e.target.value})} /></div>
@@ -441,7 +447,7 @@ export default function Painel(){
   {modal==='fontes' && (
     <ModalShell titulo="🔤 Fontes - Muda TUDO" subtitulo="Incluindo o topo NEGRET'S ASSISTÊNCIA CELL" onSalvar={()=>salvarCfg()} onFechar={fecharModal}>
       <div className="sw"><div><b>Fonte igual pra TUDO?</b><small>Topo, título, preço, selo, letreiro - tudo na mesma fonte</small></div><button type="button" style={{background:cfg.aplicar_fonte_tudo?'#22c55e':'#ddd',color:'#fff'}} onClick={()=>setCfg({...cfg, aplicar_fonte_tudo:!cfg.aplicar_fonte_tudo})}>{cfg.aplicar_fonte_tudo?'LIGADO':'DESLIGADO'}</button></div>
-      <span className="label">Fonte GLOBAL - essa vai valer pra tudo quando ligado</span>
+      <span className="label">Fonte GLOBAL</span>
       {FONTES.map(f=>(
         <div key={'g-'+f.valor} className={`fonte-opt ${cfg.fonte_global===f.valor?'on':''}`} onClick={()=>setCfg({...cfg, fonte_global:f.valor, fonte_titulo:f.valor, fonte_texto:f.valor})}><div style={{fontFamily:f.valor,fontSize:22,fontWeight:f.peso||400,lineHeight:1}}>NEGRET'S ASSISTÊNCIA CELL - R$ 1.849</div><small style={{color:'#666'}}>{f.nome} {cfg.fonte_global===f.valor ? '✅ Selecionada' : ''}</small></div>
       ))}
@@ -512,7 +518,8 @@ export default function Painel(){
       <input className="input" value={cfg.ticker_texto} onChange={e=>setCfg({...cfg, ticker_texto:e.target.value})} />
       <span className="label">Letreiro da propaganda</span>
       <input className="input" value={cfg.propaganda_letreiro} onChange={e=>setCfg({...cfg, propaganda_letreiro:e.target.value})} />
-      <div className="preview-cor">{cfg.ticker_texto}</div>
+      <div className="preview-cor" style={{color: cfg.cor_ticker || '#FFFFFF'}}>{cfg.ticker_texto}</div>
+      <button type="button" className="btn btn-dark" style={{width:'100%',marginTop:10}} onClick={()=>setModal('letras')}>🔤 Editar cor e tamanho do letreiro aqui →</button>
     </ModalShell>
   )}
   </>)
