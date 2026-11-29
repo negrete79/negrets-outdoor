@@ -127,6 +127,7 @@ export default function Outdoor(){
   const linkQR = linkDoQR(cfg, videoAtual)
   const isInsta = cfg.qr_tipo==='instagram'
   const textoLetreiro = usarPropaganda ? cfg.propaganda_letreiro || cfg.ticker_texto : cfg.ticker_texto
+  const corBarras = cfg.cor_barra || '#FFD700'
 
   const css = `
     @import url('https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;700;800;900&display=swap');
@@ -158,8 +159,8 @@ export default function Outdoor(){
     .qr-card .cta{font-weight:900;font-size:.75vw;padding:5px 10px;border-radius:999px;white-space:nowrap;color:#fff;display:flex;align-items:center;gap:6px}
     .rodape{position:relative;z-index:100;flex-shrink:0;background:#000}
     .progress{height:5px;background:#222;margin-right:160px;overflow:hidden}
-    .progress i{display:block;height:100%;background:#FFD700;transition:width .1s linear}
-    .barra-amarela-fixa{height:8px;background:#FFD700;margin-right:160px}
+    .progress i{display:block;height:100%;transition:width .1s linear}
+    .barra-amarela-fixa{height:8px;margin-right:160px}
     .ticker-row{height:42px;display:flex;align-items:center;gap:10px;padding:0 16px;padding-right:162px}
     .live{background:transparent;color:#9CA3AF;font-weight:400;font-size:.75vw;padding:0;flex-shrink:0;display:flex;align-items:center;gap:6px;letter-spacing:.5px;text-transform:lowercase}
     .live i{width:8px;height:8px;background:#22C55E;border-radius:50%;display:inline-block;animation:pulseDot 1.4s infinite;box-shadow:0 0 8px rgba(34,197,94,.8)}
@@ -192,8 +193,8 @@ export default function Outdoor(){
       {mostraPlay && videoAtual && (<button type="button" className="play-btn" onClick={destravar}><b>▶ CLIQUE PARA DAR PLAY</b><small>Só 1 vez</small></button>)}
     </div>
     <div className="rodape" style={{fontFamily:fonteTexto}}>
-      <div className="progress"><i style={{width:`${progresso}%`}} /></div>
-      <div className="barra-amarela-fixa" />
+      <div className="progress"><i style={{width:`${progresso}%`, background: corBarras}} /></div>
+      <div className="barra-amarela-fixa" style={{ background: corBarras }} />
       <div className="ticker-row"><span className="live"><i /> online</span><div className="ticker"><span>{textoLetreiro}</span></div></div>
     </div>
     <div className="qr-card">
