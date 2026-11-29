@@ -1,42 +1,273 @@
-'use client'
-import { useEffect, useState } from 'react'
-import { supabase } from '../../lib/supabase'
-function soNumero(s){ return (s||'').replace(/\D/g,'') }
-function thumb(url){ const m=(url||'').match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/); if(m) return `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`; return url||'' }
-function qrUrl(l){ if(!l) return ''; return `https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=1&data=${encodeURIComponent(l)}` }
-const PRESETS=[{nome:'Clássico',topo:'#1E3A5F',inferior:'#FFD6A5',preco:'#FFD700'},{nome:'Vibrante',topo:'#FF0000',inferior:'#FFD700',preco:'#FFD700'},{nome:'Elegante',topo:'#111111',inferior:'#FFD700',preco:'#FFFFFF'},{nome:'Pastel',topo:'#FFD6A5',inferior:'#FFD6A5',preco:'#FF6B6B'},{nome:'Verde',topo:'#22C55E',inferior:'#22C55E',preco:'#FFD700'},{nome:'Azul',topo:'#2563EB',inferior:'#2563EB',preco:'#FFD700'}]
-const TEMAS=[{id:'nenhum',nome:'Nenhum',cor:'#FFD700'},{id:'quadrilha',nome:'Quadrilha',cor:'#FF6B00'},{id:'final_ano',nome:'Final Ano',cor:'#C8102E'},{id:'black_friday',nome:'Black Friday',cor:'#000000'},{id:'halloween',nome:'Halloween',cor:'#FF6B00'},{id:'dia_trabalhador',nome:'Dia Trabalhador',cor:'#0057B8'}]
-const TEMAS_CORES={quadrilha:{cor_barra:'#FF6B00',cor_letras_barra:'#FFFFFF',cor_barra_inferior:'#FFD700',cor_preco:'#FFD700'},final_ano:{cor_barra:'#C8102E',cor_letras_barra:'#FFFFFF',cor_barra_inferior:'#2E9E5B',cor_preco:'#FFD700'},black_friday:{cor_barra:'#000000',cor_letras_barra:'#FFD700',cor_barra_inferior:'#FFD700',cor_preco:'#FFD700'},halloween:{cor_barra:'#FF6B00',cor_letras_barra:'#000000',cor_barra_inferior:'#7B2CBF',cor_preco:'#FF6B00'},dia_trabalhador:{cor_barra:'#0057B8',cor_letras_barra:'#FFFFFF',cor_barra_inferior:'#FFD700',cor_preco:'#FFD700'}}
-export default function Painel(){
-  const [logado,setLogado]=useState(false); const [senha,setSenha]=useState(''); const [videos,setVideos]=useState([])
-  const [cfg,setCfg]=useState({topo_texto:"NEGRET'S ASSISTÊNCIA CELL",ticker_texto:'TROCA DE TELA R$ 99 • APPLE • SAMSUNG • MOTOROLA',cor_barra:'#FFD700',cor_letras_barra:'#000',cor_barra_inferior:'#FFD700',cor_preco:'#FFD700',cor_titulo:'',cor_marca:'',cor_topo:'',cor_ticker:'',tamanho_titulo:'',tamanho_preco:'',tamanho_topo:'',tamanho_ticker:'',whatsapp_loja:'31982517147',whatsapp_mensagem:'Olá! Vim pela TV',instagram_url:'https://instagram.com/negrets.celulares',instagram_nome:'@negrets.celulares',propaganda_titulo:'GRANDES OFERTAS',propaganda_subtitulo:"Só hoje na Negret's",usar_propaganda:false,propaganda_imagem_url:'',propaganda_letreiro:'PROMOÇÃO IMPERDÍVEL',propaganda_whatsapp:'31982517147',propaganda_modo:'video',slider_imagens:[],slider_intervalo:4,tema:'nenhum',qr_tipo:'whatsapp',selos_png:[],fonte_global:"'Anton', sans-serif",fonte_titulo:"'Anton', sans-serif",fonte_texto:"'Inter', sans-serif",aplicar_fonte_tudo:true,mostrar_titulo:true,nova_imagem_slider:'',novo_selo_url:''})
-  const [msg,setMsg]=useState(''); const [titulo,setTitulo]=useState(''); const [precoNovo,setPrecoNovo]=useState(''); const [precoAntigo,setPrecoAntigo]=useState(''); const [link,setLink]=useState(''); const [velocidade,setVelocidade]=useState(16); const [qrLink,setQrLink]=useState(''); const [editId,setEditId]=useState(null); const [letraEditando,setLetraEditando]=useState('titulo')
-  useEffect(()=>{ if(localStorage.getItem('negrets_logado')==='true') setLogado(true) },[])
-  const carregar=async()=>{ const r1=await supabase.from('videos').select('*').order('ordem',{ascending:true}); if(r1.data) setVideos(r1.data); const r2=await supabase.from('config').select('*').eq('id',1).single(); if(r2.data) setCfg(prev=>({...prev,...r2.data})) }
-  useEffect(()=>{ if(logado) carregar() },[logado])
-  const login=()=>{ if(senha==='negrets123'){localStorage.setItem('negrets_logado','true');setLogado(true)} else alert('Senha incorreta!') }
-  const sair=()=>{localStorage.removeItem('negrets_logado');setLogado(false)}
-  const salvarTudo=async()=>{
-    const payload={topo_texto:cfg.topo_texto,ticker_texto:cfg.ticker_texto,cor_barra:cfg.cor_barra,cor_letras_barra:cfg.cor_letras_barra,cor_barra_inferior:cfg.cor_barra_inferior,cor_preco:cfg.cor_preco,cor_titulo:cfg.cor_titulo||'',cor_marca:cfg.cor_marca||'',cor_topo:cfg.cor_topo||'',cor_ticker:cfg.cor_ticker||'',tamanho_titulo:cfg.tamanho_titulo||'',tamanho_preco:cfg.tamanho_preco||'',tamanho_topo:cfg.tamanho_topo||'',tamanho_ticker:cfg.tamanho_ticker||'',whatsapp_loja:soNumero(cfg.whatsapp_loja),whatsapp_mensagem:cfg.whatsapp_mensagem,instagram_url:cfg.instagram_url,instagram_nome:cfg.instagram_nome,propaganda_titulo:cfg.propaganda_titulo,propaganda_subtitulo:cfg.propaganda_subtitulo,usar_propaganda:cfg.usar_propaganda,propaganda_imagem_url:cfg.propaganda_imagem_url,propaganda_letreiro:cfg.propaganda_letreiro,propaganda_whatsapp:soNumero(cfg.propaganda_whatsapp),propaganda_modo:cfg.propaganda_modo||'video',slider_imagens:cfg.slider_imagens||[],slider_intervalo:cfg.slider_intervalo||4,tema:cfg.tema||'nenhum',qr_tipo:cfg.qr_tipo,selos_png:cfg.selos_png||[],fonte_global:cfg.fonte_global,fonte_titulo:cfg.fonte_titulo,fonte_texto:cfg.fonte_texto,aplicar_fonte_tudo:cfg.aplicar_fonte_tudo,mostrar_titulo:cfg.mostrar_titulo}
-    const {error}=await supabase.from('config').update(payload).eq('id',1); if(error) return alert('ERRO: '+error.message); setMsg('Salvo! TV atualiza em 7s'); setTimeout(()=>setMsg(''),3000)
+import React, { useState, useEffect } from 'react';
+import { supabase } from '../lib/supabase';
+import { QRCodeSVG } from 'qrcode.react';
+import {
+  LayoutGrid, Monitor, Megaphone, Film, DollarSign, BarChart2,
+  HelpCircle, Settings, LogOut, Plus, Trash2, Edit2, Play,
+  Bell, UploadCloud, Check
+} from 'lucide-react';
+
+// Paletas de cores idênticas à seção 4 da imagem
+const COLOR_THEMES = {
+  classic: {
+    name: 'Clássico',
+    swatches: ['#1E3A5F', '#0F172A', '#E2E8F0'],
+    bg: '#132238',
+    headerBg: '#F8FAFC',
+    headerText: '#0F172A',
+    accent: '#F59E0B',
+    tickerBg: '#FBBF24',
+    tickerText: '#0F172A',
+  },
+  vibrant: {
+    name: 'Vibrante',
+    swatches: ['#EC4899', '#8B5CF6', '#F97316'],
+    bg: '#2E1065',
+    headerBg: '#EC4899',
+    headerText: '#FFFFFF',
+    accent: '#FDE047',
+    tickerBg: '#F97316',
+    tickerText: '#FFFFFF',
+  },
+  elegant: {
+    name: 'Elegante',
+    swatches: ['#18181B', '#D4AF37', '#F4F4F5'],
+    bg: '#09090B',
+    headerBg: '#18181B',
+    headerText: '#D4AF37',
+    accent: '#D4AF37',
+    tickerBg: '#D4AF37',
+    tickerText: '#09090B',
+  },
+  pastel: {
+    name: 'Pastel',
+    swatches: ['#93C5FD', '#FDE68A', '#FBCFE8'],
+    bg: '#1E293B',
+    headerBg: '#E0F2FE',
+    headerText: '#0369A1',
+    accent: '#FDE68A',
+    tickerBg: '#FBCFE8',
+    tickerText: '#831843',
+  },
+};
+
+export default function AdminDashboard() {
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [billboardId, setBillboardId] = useState(null);
+  const [videos, setVideos] = useState([]);
+  const [activeVideoIndex, setActiveVideoIndex] = useState(0);
+
+  // Estado principal da configuração (sincronizado com o Preview e Supabase)
+  const [config, setConfig] = useState({
+    ticker_text: 'OFERTA IMPERDÍVEL: ATÉ 50% DE DESCONTO EM TODA A LOJA!',
+    ticker_speed: 50,
+    ticker_direction: 'ltr',
+    qr_link: 'https://site.com/promo',
+    show_social_icons: true,
+    social_icons: ['whatsapp', 'instagram'],
+    color_scheme: 'classic',
+    header_text: 'CONNECTMEDIA DIGITAL BILLBOARD',
+    promo_text: 'GRANDES OFERTAS DE VERÃO',
+    footer_text: 'Siga-nos: @connectmedia_dooh | Acesse nosso site!',
+  });
+
+  // Carrega dados iniciais do Supabase
+  useEffect(() => {
+    fetchBillboardData();
+  }, []);
+
+  async function fetchBillboardData() {
+    setLoading(true);
+    const { data: { user } } = await supabase.auth.getUser();
+    
+    // Busca a primeira tela do usuário (ou a primeira disponível para testes)
+    let query = supabase.from('billboard_configs').select('*').limit(1);
+    if (user) query = query.eq('user_id', user.id);
+
+    const { data: configs } = await query;
+    if (configs && configs.length > 0) {
+      const current = configs[0];
+      setBillboardId(current.id);
+      setConfig({
+        ticker_text: current.ticker_text,
+        ticker_speed: current.ticker_speed,
+        ticker_direction: current.ticker_direction,
+        qr_link: current.qr_link,
+        show_social_icons: current.show_social_icons,
+        social_icons: current.social_icons || ['whatsapp', 'instagram'],
+        color_scheme: current.color_scheme,
+        header_text: current.header_text,
+        promo_text: current.promo_text,
+        footer_text: current.footer_text,
+      });
+
+      // Busca playlist de vídeos
+      const { data: videoList } = await supabase
+        .from('billboard_videos')
+        .select('*')
+        .eq('billboard_id', current.id)
+        .order('order_index', { ascending: true });
+
+      if (videoList) setVideos(videoList);
+    }
+    setLoading(false);
   }
-  const salvarVideo=async()=>{ if(!titulo||!link) return alert('Preencha título e link'); const dados={titulo,preco_novo:precoNovo,preco_antigo:precoAntigo,video_url:link,whatsapp:soNumero(cfg.whatsapp_loja),duracao:60}; if(editId){ const {error}=await supabase.from('videos').update(dados).eq('id',editId); if(error) return alert(error.message) } else { const {error}=await supabase.from('videos').insert([{...dados,ordem:videos.length+1,ativo:true}]); if(error) return alert(error.message) } setTitulo('');setPrecoNovo('');setPrecoAntigo('');setLink('');setEditId(null);carregar();setMsg('Vídeo salvo!') }
-  const editar=(v)=>{ setEditId(v.id); setTitulo(v.titulo||''); setPrecoNovo(v.preco_novo||''); setPrecoAntigo(v.preco_antigo||''); setLink(v.video_url||''); window.scrollTo({top:0,behavior:'smooth'}) }
-  const toggle=async(v)=>{ await supabase.from('videos').update({ativo:!v.ativo}).eq('id',v.id); carregar() }
-  const excluir=async(id)=>{ if(!confirm('Excluir?')) return; await supabase.from('videos').delete().eq('id',id); carregar() }
-  const vAtivo=videos.find(v=>v.ativo)||videos[0]
-  const tituloPrev=cfg.usar_propaganda?cfg.propaganda_titulo:(vAtivo?.titulo||'GRANDES OFERTAS'); const precoPrev=cfg.usar_propaganda?'':(vAtivo?.preco_novo||'R$ 1.849')
-  const imgPrev=cfg.usar_propaganda?(cfg.propaganda_modo==='slider'?(cfg.slider_imagens?.[0]||cfg.propaganda_imagem_url):cfg.propaganda_imagem_url):thumb(vAtivo?.video_url||'')
-  const linkQR=qrLink||(cfg.qr_tipo==='instagram'?cfg.instagram_url:`https://wa.me/55${soNumero(cfg.whatsapp_loja)}?text=${encodeURIComponent(cfg.whatsapp_mensagem)}`)
-  const LETRAS={titulo:{label:'Título',campoCor:'cor_titulo',campoTam:'tamanho_titulo',padrao:'#FFFFFF'},preco:{label:'Preço',campoCor:'cor_preco',campoTam:'tamanho_preco',padrao:'#FFD700'},topo:{label:'Topo',campoCor:'cor_topo',campoTam:'tamanho_topo',padrao:'#000000'},ticker:{label:'Letreiro',campoCor:'cor_ticker',campoTam:'tamanho_ticker',padrao:'#FFFFFF'},marca:{label:'Marca',campoCor:'cor_marca',campoTam:'',padrao:'#FFD700'}}
-  const css=` *{box-sizing:border-box} body{margin:0} .layout{min-height:100vh;background:#0F1115;color:#E5E7EB;font-family:Inter,sans-serif;display:flex} .side{width:230px;background:#0B0D10;padding:18px 12px;display:flex;flex-direction:column;flex-shrink:0;border-right:1px solid #1F2937} .brand{font-weight:900;font-size:18px;color:#fff;margin-bottom:20px;display:flex;align-items:center;gap:8px} .brand i{width:30px;height:30px;background:#38BDF8;color:#000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal} .side button{display:flex;gap:10px;width:100%;background:transparent;border:0;color:#9CA3AF;padding:11px 10px;border-radius:10px;cursor:pointer;font-size:13px;text-align:left} .side button.on{background:#7DD3FC;color:#000;font-weight:800} .side .sep{flex:1} .main{flex:1;padding:18px;display:flex;gap:16px;align-items:flex-start;min-width:0} .col{flex:1;min-width:0} .topo-main{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px} .topo-main h1{margin:0;font-size:20px;color:#fff} .box{background:#171A21;border:1px solid #262B33;border-radius:14px;padding:14px;margin-bottom:12px} .box h3{margin:0 0 10px;font-size:14px;color:#fff} .input{width:100%;background:#0F1115;border:1px solid #2A2F39;color:#fff;border-radius:10px;padding:11px 12px;font-size:13px;outline:none;margin-top:6px} .input::placeholder{color:#6B7280} .btn{border:0;border-radius:10px;padding:10px 14px;font-weight:800;font-size:12px;cursor:pointer} .btn-blue{background:#7DD3FC;color:#000} .btn-dark{background:#262B33;color:#fff} .video-row{display:flex;gap:10px;align-items:center;background:#0F1115;border:1px solid #262B33;border-radius:10px;padding:8px;margin-top:8px} .video-row img{width:80px;height:48px;object-fit:cover;border-radius:8px;background:#000} .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px} .preset{border:1px solid #2A2F39;border-radius:10px;padding:6px;cursor:pointer;text-align:center;background:#0F1115} .preset .faixa{height:28px;border-radius:6px} .preset small{color:#9CA3AF;font-size:11px} .preset.on{border-color:#7DD3FC;outline:1px solid #7DD3FC} .preview{width:420px;flex-shrink:0;position:sticky;top:18px} .preview h3{margin:0 0 10px;font-size:14px;color:#fff} .tv{border-radius:12px;overflow:hidden;border:8px solid #000;background:#000;aspect-ratio:16/10;display:flex;flex-direction:column;position:relative} .tv-topo{padding:10px;text-align:center;font-weight:900;font-size:13px} .tv-meio{flex:1;position:relative;background-size:cover;background-position:center;display:flex;flex-direction:column;justify-content:flex-end;padding:14px;color:#fff} .tv-titulo{font-size:30px;font-weight:900;line-height:.95;text-transform:uppercase;text-shadow:0 3px 12px #000} .tv-preco{font-size:28px;font-weight:900;text-shadow:0 3px 12px #000;margin-top:6px} .tv-ticker{padding:8px 10px;font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;background:#000;color:#fff} .tv-ticker span{display:inline-block;animation:marq ${velocidade}s linear infinite} @keyframes marq{from{transform:translateX(100%)}to{transform:translateX(-100%)}} .tv-qr{position:absolute;top:10px;left:10px;background:#fff;padding:4px;border-radius:8px} .tv-qr img{width:62px;height:62px;display:block} .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0F1115;padding:20px} .login{width:100%;max-width:380px;background:#171A21;border:1px solid #262B33;border-radius:20px;padding:28px;text-align:center;color:#fff} .msg{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#14532D;color:#86EFAC;padding:10px 16px;border-radius:12px;font-weight:800;z-index:100;font-size:13px} @media(max-width:900px){ .side{display:none} .main{flex-direction:column} .preview{width:100%;position:static} .presets{grid-template-columns:1fr 1fr} } `
-  if(!logado) return (<><style>{css}</style><div className="login-wrap"><div className="login"><h1>NEGRET'S PAINEL</h1><p style={{color:'#9CA3AF'}}>Controle da TV da loja</p><input className="input" type="password" placeholder="Senha" value={senha} onChange={e=>setSenha(e.target.value)} onKeyDown={e=>e.key==='Enter'&&login()} /><button className="btn btn-blue" style={{width:'100%',marginTop:12,padding:14}} onClick={login}>ENTRAR →</button></div></div></>)
-  return (<><style>{css}</style>{msg&&<div className="msg">{msg}</div>}<div className="layout"><div className="side"><div className="brand"><i>C</i> NEGRET'S</div><button className="on">⊞ Visão Geral</button><button onClick={()=>window.open('/outdoor','_blank')}>🖥 Outdoors</button><button>📣 Campanhas</button><button>🖼 Mídias ▾</button><button>💰 Financeiro</button><button>📊 Relatórios</button><div className="sep" /><button>⚙ Suporte</button><button>⚙ Configurações</button><button onClick={sair}>↩ Sair</button></div><div className="main"><div className="col"><div className="topo-main"><h1>Personalização e Conteúdo de Tela</h1><button className="btn btn-blue" onClick={salvarTudo}>💾 Salvar Alterações</button></div>
-  <div className="box"><h3>1) Upload e Gerenciamento de Vídeos</h3><div style={{display:'flex',gap:8}}><input className="input" style={{marginTop:0}} placeholder="Título - Ex: Galaxy E16 5G" value={titulo} onChange={e=>setTitulo(e.target.value)} /><input className="input" style={{marginTop:0}} placeholder="Link do vídeo" value={link} onChange={e=>setLink(e.target.value)} /></div><div style={{display:'flex',gap:8}}><input className="input" placeholder="De: R$ 4.999" value={precoAntigo} onChange={e=>setPrecoAntigo(e.target.value)} /><input className="input" placeholder="Por: R$ 1.849" value={precoNovo} onChange={e=>setPrecoNovo(e.target.value)} /><button className="btn btn-blue" style={{marginTop:6}} onClick={salvarVideo}>{editId?'Salvar':'＋ Publicar'}</button></div>{editId&&<div style={{fontSize:12,marginTop:8}}>✏️ Editando: {titulo} <button onClick={()=>{setEditId(null);setTitulo('');setLink('')}} style={{background:'none',border:0,color:'#7DD3FC',cursor:'pointer'}}>Cancelar</button></div>}{videos.map(v=>(<div key={v.id} className="video-row"><img src={thumb(v.video_url)} alt="" /><div style={{flex:1,minWidth:0}}><b style={{fontSize:13,color:'#fff'}}>{v.titulo}</b><div style={{fontSize:11,color:'#9CA3AF'}}>{v.preco_novo} • {v.ativo?'● Ativo':'○ Pausado'}</div></div><button onClick={()=>editar(v)} style={{background:'none',border:0,color:'#7DD3FC',cursor:'pointer',fontSize:12}}>✎ Editar</button><button onClick={()=>toggle(v)} style={{background:'none',border:0,color:v.ativo?'#F87171':'#4ADE80',cursor:'pointer',fontSize:12}}>{v.ativo?'Pausar':'Ativar'}</button><button onClick={()=>excluir(v.id)} style={{background:'none',border:0,color:'#F87171',cursor:'pointer'}}>🗑</button></div>))}</div>
-  <div className="box"><h3>🔤 Letras - Editar TUDO</h3><div style={{display:'flex',gap:6,flexWrap:'wrap'}}>{Object.keys(LETRAS).map(k=>(<button key={k} onClick={()=>setLetraEditando(k)} style={{border:letraEditando===k?'2px solid #7DD3FC':'1px solid #2A2F39',background:letraEditando===k?'#7DD3FC':'#0F1115',color:letraEditando===k?'#000':'#fff',borderRadius:999,padding:'8px 12px',fontSize:12,fontWeight:800,cursor:'pointer'}}>{LETRAS[k].label}</button>))}</div><div style={{display:'flex',gap:8,marginTop:10}}><input type="color" value={cfg[LETRAS[letraEditando].campoCor]||LETRAS[letraEditando].padrao} onChange={e=>setCfg({...cfg,[LETRAS[letraEditando].campoCor]:e.target.value})} style={{width:44,height:38,border:0}} /><input className="input" style={{marginTop:0}} value={cfg[LETRAS[letraEditando].campoCor]||''} placeholder={LETRAS[letraEditando].padrao} onChange={e=>setCfg({...cfg,[LETRAS[letraEditando].campoCor]:e.target.value})} />{LETRAS[letraEditando].campoTam&&<input className="input" style={{marginTop:0,width:110}} value={cfg[LETRAS[letraEditando].campoTam]||''} placeholder="Tamanho Ex: 4.2vw" onChange={e=>setCfg({...cfg,[LETRAS[letraEditando].campoTam]:e.target.value})} />}</div><div style={{fontSize:11,color:'#9CA3AF',marginTop:6}}>Ex: <b style={{color:cfg[LETRAS[letraEditando].campoCor]||LETRAS[letraEditando].padrao}}>GRANDES OFERTAS</b> • Cor atual: {cfg[LETRAS[letraEditando].campoCor]||LETRAS[letraEditando].padrao}</div></div>
-  <div className="box"><h3>2) Letreiro de Promoção (Ticker)</h3><input className="input" value={cfg.ticker_texto} onChange={e=>setCfg({...cfg,ticker_texto:e.target.value})} /><div style={{display:'flex',gap:12,marginTop:10}}><div style={{flex:1}}><small style={{color:'#9CA3AF'}}>Velocidade</small><input type="range" min="6" max="30" value={velocidade} onChange={e=>setVelocidade(Number(e.target.value))} style={{width:'100%'}} /></div></div></div>
-  <div className="box"><h3>3) QR Code e Redes Sociais</h3><div style={{display:'flex',gap:8}}><input className="input" style={{marginTop:0}} placeholder="Link para QR - vazio usa WhatsApp" value={qrLink} onChange={e=>setQrLink(e.target.value)} /><button className="btn btn-blue" onClick={()=>setMsg('QR atualizado na prévia!')}>Gerar QR</button></div><div style={{display:'flex',gap:8,marginTop:10}}><input className="input" style={{marginTop:0}} placeholder="WhatsApp loja" value={cfg.whatsapp_loja} onChange={e=>setCfg({...cfg,whatsapp_loja:e.target.value})} /><input className="input" style={{marginTop:0}} placeholder="@negrets.celulares" value={cfg.instagram_nome} onChange={e=>setCfg({...cfg,instagram_nome:e.target.value})} /></div><div style={{display:'flex',gap:6,marginTop:10}}><button className="btn" style={{background:cfg.qr_tipo==='whatsapp'?'#22C55E':'#262B33',color:'#fff'}} onClick={()=>setCfg({...cfg,qr_tipo:'whatsapp'})}>💬 WhatsApp</button><button className="btn" style={{background:cfg.qr_tipo==='instagram'?'#E1306C':'#262B33',color:'#fff'}} onClick={()=>setCfg({...cfg,qr_tipo:'instagram'})}>📸 Instagram</button></div><input className="input" placeholder="Mensagem do WhatsApp" value={cfg.whatsapp_mensagem} onChange={e=>setCfg({...cfg,whatsapp_mensagem:e.target.value})} /></div>
-  <div style={{display:'flex',gap:12}}><div className="box" style={{flex:1}}><h3>4) Cores do Layout</h3><div className="presets">{PRESETS.map(p=>(<div key={p.nome} className={`preset ${cfg.cor_barra===p.topo?'on':''}`} onClick={()=>setCfg({...cfg,cor_barra:p.topo,cor_barra_inferior:p.inferior,cor_preco:p.preco,tema:'nenhum'})}><div className="faixa" style={{background:p.topo}} /><small>{p.nome}</small></div>))}</div><div style={{display:'flex',gap:6,marginTop:10}}><input type="color" value={cfg.cor_barra} onChange={e=>setCfg({...cfg,cor_barra:e.target.value,tema:'nenhum'})} style={{width:44,height:36,border:0}} /><input type="color" value={cfg.cor_barra_inferior} onChange={e=>setCfg({...cfg,cor_barra_inferior:e.target.value})} style={{width:44,height:36,border:0}} /><input type="color" value={cfg.cor_preco} onChange={e=>setCfg({...cfg,cor_preco:e.target.value})} style={{width:44,height:36,border:0}} /></div><small style={{color:'#9CA3AF'}}>Cima • Baixo • Preço</small><h3 style={{marginTop:14}}>🎉 Temas / Temporadas</h3><div style={{display:'flex',gap:6,flexWrap:'wrap'}}>{TEMAS.map(t=>(<button key={t.id} onClick={()=>{ const c=TEMAS_CORES[t.id]||{}; setCfg({...cfg,tema:t.id,...(t.id!=='nenhum'?c:{})}) }} style={{border:cfg.tema===t.id?'2px solid #7DD3FC':'1px solid #2A2F39',background:cfg.tema===t.id?'#7DD3FC':'#0F1115',color:cfg.tema===t.id?'#000':'#fff',borderRadius:999,padding:'7px 10px',fontSize:11,cursor:'pointer',fontWeight:800}}>{t.nome} {cfg.tema===t.id?'✅':''}</button>))}</div></div>
-  <div className="box" style={{flex:1}}><h3>5) Edição de Texto + Propaganda</h3><small style={{color:'#9CA3AF'}}>Texto do Cabeçalho:</small><input className="input" value={cfg.topo_texto} onChange={e=>setCfg({...cfg,topo_texto:e.target.value})} /><small style={{color:'#9CA3AF'}}>Texto de Promoção:</small><input className="input" value={cfg.propaganda_titulo} onChange={e=>setCfg({...cfg,propaganda_titulo:e.target.value})} /><small style={{color:'#9CA3AF'}}>Subtítulo:</small><input className="input" value={cfg.propaganda_subtitulo} onChange={e=>setCfg({...cfg,propaganda_subtitulo:e.target.value})} /><small style={{color:'#9CA3AF'}}>Letreiro da propaganda:</small><input className="input" value={cfg.propaganda_letreiro} onChange={e=>setCfg({...cfg,propaganda_letreiro:e.target.value})} /><div style={{display:'flex',gap:6,marginTop:10}}><button className="btn btn-dark" style={{flex:1}} onClick={()=>setCfg({...cfg,usar_propaganda:!cfg.usar_propaganda})}>{cfg.usar_propaganda?'Propaganda: LIGADA':'Propaganda: DESLIGADA'}</button></div><div style={{marginTop:10,background:'#0F1115',border:'1px solid #2A2F39',borderRadius:10,padding:10}}><b style={{fontSize:13,color:'#fff'}}>🖼️ O QUE VAI PRO AR?</b><div style={{display:'flex',gap:6,marginTop:8}}>{[{id:'video',label:'🎬 Vídeo'},{id:'slider',label:'🖼️ Slider'},{id:'letreiro',label:'📣 Letreiro'}].map(m=>(<button key={m.id} onClick={()=>setCfg({...cfg,propaganda_modo:m.id})} style={{flex:1,border:cfg.propaganda_modo===m.id?'2px solid #7DD3FC':'1px solid #2A2F39',background:cfg.propaganda_modo===m.id?'#7DD3FC':'#171A21',color:cfg.propaganda_modo===m.id?'#000':'#fff',borderRadius:10,padding:'10px 4px',fontSize:12,fontWeight:900,cursor:'pointer'}}>{m.label}</button>))}</div>{cfg.propaganda_modo==='slider'&&(<><div style={{display:'flex',gap:6,marginTop:10}}><input className="input" style={{marginTop:0}} placeholder="Link da imagem do slider" value={cfg.nova_imagem_slider} onChange={e=>setCfg({...cfg,nova_imagem_slider:e.target.value})} /><button className="btn btn-blue" onClick={()=>{ if(!cfg.nova_imagem_slider.trim()) return; setCfg({...cfg,slider_imagens:[...(cfg.slider_imagens||[]),cfg.nova_imagem_slider.trim()],nova_imagem_slider:''}) }}>+</button></div>{(cfg.slider_imagens||[]).map((img,i)=>(<div key={i} style={{display:'flex',gap:8,alignItems:'center',marginTop:8}}><img src={img} style={{width:60,height:40,objectFit:'cover',borderRadius:6}} alt="" /><span style={{flex:1,fontSize:11,overflow:'hidden',color:'#9CA3AF'}}>{img}</span><button onClick={()=>setCfg({...cfg,slider_imagens:cfg.slider_imagens.filter((_,j)=>j!==i)})} style={{background:'none',border:0,color:'#F87171',cursor:'pointer'}}>🗑</button></div>))}<div style={{fontSize:11,color:'#9CA3AF',marginTop:8}}>Tempo: {cfg.slider_intervalo}s</div><input type="range" min="2" max="10" value={cfg.slider_intervalo} onChange={e=>setCfg({...cfg,slider_intervalo:Number(e.target.value)})} style={{width:'100%'}} /></>)}<input className="input" placeholder="Imagem da propaganda (link)" value={cfg.propaganda_imagem_url} onChange={e=>setCfg({...cfg,propaganda_imagem_url:e.target.value})} /></div><div style={{marginTop:10}}><b style={{fontSize:13}}>🏷️ Selos PNG</b><div style={{display:'flex',gap:6,marginTop:6}}><input className="input" style={{marginTop:0}} placeholder="Link do selo PNG" value={cfg.novo_selo_url} onChange={e=>setCfg({...cfg,novo_selo_url:e.target.value})} /><button className="btn btn-blue" onClick={()=>{ if(!cfg.novo_selo_url.trim()) return; setCfg({...cfg,selos_png:[...(cfg.selos_png||[]),{url:cfg.novo_selo_url.trim(),posicao:'cima',largura:'9vw'}],novo_selo_url:''}) }}>+</button></div>{(cfg.selos_png||[]).map((s,i)=>(<div key={i} style={{display:'flex',gap:8,alignItems:'center',marginTop:6}}><img src={typeof s==='string'?s:s.url} style={{width:44,height:44,objectFit:'contain'}} alt="" /><span style={{flex:1,fontSize:11,color:'#9CA3AF'}}>Selo {i+1}</span><button onClick={()=>setCfg({...cfg,selos_png:cfg.selos_png.filter((_,j)=>j!==i)})} style={{background:'none',border:0,color:'#F87171',cursor:'pointer'}}>🗑</button></div>))}</div></div></div>
-  </div><div className="preview"><h3>Pré-visualização em tempo real</h3><div className="tv"><div className="tv-topo" style={{background:cfg.cor_barra,color:cfg.cor_topo||cfg.cor_letras_barra}}>{cfg.topo_texto}</div><div className="tv-meio" style={{backgroundImage:imgPrev?`url(${imgPrev})`:'none',backgroundColor:'#111'}}>{qrUrl(linkQR)&&<div className="tv-qr"><img src={qrUrl(linkQR)} alt="" /></div>}<div style={{position:'relative',zIndex:2}}><div className="tv-titulo" style={{color:cfg.cor_titulo||'#fff'}}>{tituloPrev}</div>{precoPrev&&<div className="tv-preco" style={{color:cfg.cor_preco}}>{precoPrev}</div>}<div style={{fontSize:11,marginTop:6}}>Siga-nos: {cfg.instagram_nome}</div></div></div><div style={{height:8,background:cfg.cor_barra_inferior}} /><div className="tv-ticker"><span style={{color:cfg.cor_ticker||'#fff'}}>{cfg.ticker_texto}</span></div></div><div style={{display:'flex',gap:8,marginTop:10}}><button className="btn btn-dark" style={{flex:1}} onClick={salvarTudo}>Salvar Alterações</button><a href="/outdoor" target="_blank" className="btn btn-blue" style={{flex:1,textAlign:'center',textDecoration:'none'}}>Ver na TV ↗</a></div><div style={{fontSize:11,color:'#9CA3AF',marginTop:8}}>Modo: {cfg.propaganda_modo} • Tema: {TEMAS.find(t=>t.id===cfg.tema)?.nome||'Nenhum'} • QR: {cfg.qr_tipo}</div></div></div></div></>)
-}
+
+  // Salva alterações e dispara o comando Realtime para o Player
+  async function handleSave() {
+    if (!billboardId) return alert('Nenhuma tela vinculada.');
+    setSaving(true);
+
+    const { error } = await supabase
+      .from('billboard_configs')
+      .update({
+        ...config,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', billboardId);
+
+    setSaving(false);
+    if (error) {
+      alert('Erro ao salvar: ' + error.message);
+    } else {
+      alert('Alterações enviadas para o outdoor em tempo real!');
+    }
+  }
+
+  // Upload de vídeo MP4 para o Supabase Storage
+  async function handleVideoUpload(e) {
+    const file = e.target.files?.[0];
+    if (!file || !billboardId) return;
+
+    setUploading(true);
+    const { data: { user } } = await supabase.auth.getUser();
+    const filePath = `${billboardId}/${Date.now()}_${file.name}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from('videos')
+      .upload(filePath, file);
+
+    if (uploadError) {
+      alert('Erro no upload: ' + uploadError.message);
+      setUploading(false);
+      return;
+    }
+
+    const { data: { publicUrl } } = supabase.storage
+      .from('videos')
+      .getPublicUrl(filePath);
+
+    const fileSizeMb = (file.size / (1024 * 1024)).toFixed(1);
+
+    const { data: newVideo, error: dbError } = await supabase
+      .from('billboard_videos')
+      .insert({
+        billboard_id: billboardId,
+        user_id: user?.id,
+        file_name: file.name,
+        file_url: publicUrl,
+        file_size_mb: fileSizeMb,
+        duration_seconds: 15,
+        order_index: videos.length,
+      })
+      .select()
+      .single();
+
+    if (!dbError && newVideo) {
+      setVideos([...videos, newVideo]);
+    }
+    setUploading(false);
+  }
+
+  // Excluir vídeo
+  async function handleDeleteVideo(videoId) {
+    await supabase.from('billboard_videos').delete().eq('id', videoId);
+    setVideos(videos.filter((v) => v.id !== videoId));
+  }
+
+  const currentTheme = COLOR_THEMES[config.color_scheme] || COLOR_THEMES.classic;
+
+  return (
+    <div className="flex min-h-screen bg-[#111317] text-gray-200 font-sans">
+      {/* =====================================================================
+          MENU LATERAL ESQUERDO (SIDEBAR)
+      ===================================================================== */}
+      <aside className="w-60 bg-[#16191F] border-r border-gray-800 flex flex-col justify-between p-4">
+        <div>
+          {/* Logo */}
+          <div className="flex items-center gap-3 px-2 py-3 mb-6">
+            <div className="w-8 h-8 rounded-full border-4 border-sky-400 border-r-transparent flex items-center justify-center" />
+            <span className="text-lg font-bold text-white tracking-tight">ConnectMedia</span>
+          </div>
+
+          {/* Navegação Principal */}
+          <nav className="space-y-1 text-sm">
+            <a href="#" className="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-[#93C5FD] text-slate-950 font-semibold">
+              <LayoutGrid size={18} /> Visão Geral
+            </a>
+            <a href="#" className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-400 hover:bg-gray-800/60 hover:text-white">
+              <Monitor size={18} /> Outdoors
+            </a>
+            <a href="#" className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-400 hover:bg-gray-800/60 hover:text-white">
+              <Megaphone size={18} /> Campanhas
+            </a>
+            <a href="#" className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-400 hover:bg-gray-800/60 hover:text-white">
+              <Film size={18} /> Mídias
+            </a>
+            <a href="#" className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-400 hover:bg-gray-800/60 hover:text-white">
+              <DollarSign size={18} /> Financeiro
+            </a>
+            <a href="#" className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-400 hover:bg-gray-800/60 hover:text-white">
+              <BarChart2 size={18} /> Relatórios
+            </a>
+          </nav>
+        </div>
+
+        {/* Rodapé da Sidebar */}
+        <div className="space-y-1 text-sm border-t border-gray-800 pt-4">
+          <a href="#" className="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-400 hover:text-white">
+            <HelpCircle size={18} /> Suporte
+          </a>
+          <a href="#" className="flex items-center gap-3 px-3 py-2 rounded-lg text-gray-400 hover:text-white">
+            <Settings size={18} /> Configurações
+          </a>
+          <button
+            onClick={() => supabase.auth.signOut()}
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-gray-400 hover:text-red-400"
+          >
+            <LogOut size={18} /> Sair
+          </button>
+        </div>
+      </aside>
+
+      {/* =====================================================================
+          CONTEÚDO PRINCIPAL
+      ===================================================================== */}
+      <main className="flex-1 flex flex-col">
+        {/* Topbar */}
+        <header className="h-16 border-b border-gray-800 px-8 flex items-center justify-between bg-[#14171C]">
+          <h1 className="text-xl font-semibold text-white">Personalização e Conteúdo de Tela</h1>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2.5">
+              <img
+                src="https://ui-avatars.com"
+                alt="Carlos Mendes"
+                className="w-8 h-8 rounded-full"
+              />
+              <span className="text-sm font-medium text-gray-200">Carlos Mendes</span>
+            </div>
+            <button className="p-2 text-gray-400 hover:text-white relative">
+              <Bell size={18} />
+              <span className="w-2 h-2 bg-sky-400 rounded-full absolute top-2 right-2" />
+            </button>
+          </div>
+        </header>
+
+        {/* Grid Principal: Controles (Esquerda) + Preview em Tempo Real (Direita) */}
+        <div className="p-6 grid grid-cols-1 xl:grid-cols-12 gap-6 flex-1">
+          
+          {/* COLUNA DE CONTROLES (5 colunas no desktop) */}
+          <div className="xl:col-span-5 bg-[#181B22] border border-gray-800 rounded-xl p-5 space-y-6">
+            
