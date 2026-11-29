@@ -66,6 +66,8 @@ export default function Outdoor(){
   const [progresso, setProgresso] = useState(0)
   const videoRef = useRef(null)
   const ytPlayerRef = useRef(null)
+  const indiceRef = useRef(0)
+  indiceRef.current = indice
 
   const carregar = useCallback(async () => {
     try{
@@ -90,7 +92,11 @@ export default function Outdoor(){
     return []
   },[cfg.slider_imagens, cfg.propaganda_imagem_url])
 
-  // YOUTUBE: força 4K + troca quando o vídeo acabar de verdade
+  // REGRA DO TEMPO: se for CORTAR, o painel manda. Se for INTEIRO, o vídeo manda.
+  const modoCortar = videoAtual ? (videoAtual.usar_tempo_inteiro === false && Number(videoAtual.duracao_segundos) > 0) : false
+  const tempoCortarMs = modoCortar ? Number(videoAtual.duracao_segundos)*1000 : 0
+
+  // YOUTUBE: força 4K + só troca sozinho se for VÍDEO INTEIRO
   useEffect(()=>{
     if(vInfo.tipo !== 'youtube' || usarPropaganda) return
     const criarPlayer = () => {
@@ -106,7 +112,8 @@ export default function Outdoor(){
               try{ e.target.setPlaybackQuality('hd2160') }catch(err){}
             },
             onStateChange: (e) => {
-              if(e.data === 0) setIndice(i=>i+1)
+              // Só troca quando acabar se for VÍDEO INTEIRO. Se for CORTAR, quem troca é o relógio do painel.
+              if(e.data === 0 && !modoCortar) setIndice(i=>i+1)
             }
           }
         })
@@ -124,7 +131,7 @@ export default function Outdoor(){
       criarPlayer()
     }
     return ()=>{ try{ ytPlayerRef.current?.destroy(); ytPlayerRef.current = null }catch(e){} }
-  },[videoAtual?.id, indice, vInfo.tipo, usarPropaganda])
+  },[videoAtual?.id, indice, vInfo.tipo, usarPropaganda, modoCortar])
 
   useEffect(()=>{
     if(!usarPropaganda || imagensSlider.length<=1) return
@@ -143,9 +150,16 @@ export default function Outdoor(){
   },[videoAtual?.id, indice, vInfo.tipo, usarPropaganda])
   useEffect(()=>{ if(!falhou) return; const t=setTimeout(()=>{ setIndice(i=>i+1); setFalhou(false) },2500); return ()=>clearTimeout(t) },[falhou])
 
-  // TEMPO CORRIGIDO: YouTube usa o tempo real, resto usa duracao_segundos
+  // RELÓGIO PRINCIPAL - AGORA O PAINEL MANDA QUANDO FOR CORTAR
   useEffect(()=>{
     if(!videoAtual || usarPropaganda) return
+    if(modoCortar){
+      const inicio = Date.now()
+      const t = setInterval(()=> setProgresso(Math.min(100, ((Date.now()-inicio)/tempoCortarMs)*100)), 80)
+      const fim = setTimeout(()=> setIndice(i=>i+1), tempoCortarMs)
+      return ()=>{ clearInterval(t); clearTimeout(fim) }
+    }
+    // VÍDEO INTEIRO
     if(vInfo.tipo === 'youtube'){
       const t = setInterval(()=>{
         try{
@@ -157,7 +171,8 @@ export default function Outdoor(){
           }
         }catch(e){}
       }, 100)
-      const fallback = setTimeout(()=> setIndice(i=>i+1), (Number(videoAtual.duracao_segundos) || Number(videoAtual.duracao) || 30)*1000 + 5000)
+      // Segurança: se o YouTube travar, troca em 2h no máximo
+      const fallback = setTimeout(()=> setIndice(i=>i+1), 7200*1000)
       return ()=>{ clearInterval(t); clearTimeout(fallback) }
     }
     if(vInfo.tipo === 'mp4'){
@@ -165,12 +180,12 @@ export default function Outdoor(){
       const t = setInterval(()=>{ if(v && v.duration) setProgresso(Math.min(100, (v.currentTime / v.duration)*100)) }, 100)
       return ()=>clearInterval(t)
     }
-    const dur = (Number(videoAtual.duracao_segundos) || Number(videoAtual.duracao) || 30)*1000
+    const dur = (Number(videoAtual.duracao_segundos) || 30)*1000
     const inicio = Date.now()
     const t = setInterval(()=> setProgresso(Math.min(100, ((Date.now()-inicio)/dur)*100)), 80)
     const fim = setTimeout(()=> setIndice(i=>i+1), dur)
     return ()=>{ clearInterval(t); clearTimeout(fim) }
-  },[videoAtual?.id, videoAtual?.duracao_segundos, videoAtual?.duracao, indice, usarPropaganda, vInfo.tipo])
+  },[videoAtual?.id, videoAtual?.duracao_segundos, videoAtual?.usar_tempo_inteiro, indice, usarPropaganda, vInfo.tipo, modoCortar, tempoCortarMs])
 
   const destravar = () => {
     setMostraPlay(false)
