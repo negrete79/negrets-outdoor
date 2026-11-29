@@ -34,7 +34,8 @@ function linkDoQR(cfg, videoAtual){
 function tipoVideo(url){
   const u = (url||'')
   const yt = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/)
-  if(yt) return { tipo:'youtube', id: yt[1], embed:`https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=1&loop=0&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&fs=0&enablejsapi=1&vq=hd2160&hd=1&quality=hd2160&iv_load_policy=3` }
+  // LOOP=1 DE VOLTA PRA NUNCA MOSTRAR OS CARDS
+  if(yt) return { tipo:'youtube', id: yt[1], embed:`https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=1&loop=1&playlist=${yt[1]}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&fs=0&enablejsapi=1&vq=hd2160&hd=1&quality=hd2160&iv_load_policy=3&disablekb=1` }
   const drive = u.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/)
   if(drive) return { tipo:'mp4', src:`https://drive.google.com/uc?export=download&id=${drive[1]}` }
   if(u.includes('drive.google.com') && u.includes('id=')){
@@ -66,8 +67,6 @@ export default function Outdoor(){
   const [progresso, setProgresso] = useState(0)
   const videoRef = useRef(null)
   const ytPlayerRef = useRef(null)
-  const indiceRef = useRef(0)
-  indiceRef.current = indice
 
   const carregar = useCallback(async () => {
     try{
@@ -92,11 +91,10 @@ export default function Outdoor(){
     return []
   },[cfg.slider_imagens, cfg.propaganda_imagem_url])
 
-  // REGRA DO TEMPO: se for CORTAR, o painel manda. Se for INTEIRO, o vídeo manda.
+  // SE FOR CORTAR, O PAINEL MANDA. SE FOR INTEIRO, USA O TEMPO REAL DO YOUTUBE
   const modoCortar = videoAtual ? (videoAtual.usar_tempo_inteiro === false && Number(videoAtual.duracao_segundos) > 0) : false
   const tempoCortarMs = modoCortar ? Number(videoAtual.duracao_segundos)*1000 : 0
 
-  // YOUTUBE: força 4K + só troca sozinho se for VÍDEO INTEIRO
   useEffect(()=>{
     if(vInfo.tipo !== 'youtube' || usarPropaganda) return
     const criarPlayer = () => {
@@ -111,10 +109,8 @@ export default function Outdoor(){
               try{ e.target.setPlaybackQualityRange('hd2160', 'hd2160') }catch(err){}
               try{ e.target.setPlaybackQuality('hd2160') }catch(err){}
             },
-            onStateChange: (e) => {
-              // Só troca quando acabar se for VÍDEO INTEIRO. Se for CORTAR, quem troca é o relógio do painel.
-              if(e.data === 0 && !modoCortar) setIndice(i=>i+1)
-            }
+            // NÃO troca mais aqui, quem troca é o relógio. Isso evita os cards.
+            onStateChange: (e) => {}
           }
         })
         setTimeout(()=>{ try{ ytPlayerRef.current?.setPlaybackQualityRange('hd2160','hd2160'); ytPlayerRef.current?.setPlaybackQuality('hd2160') }catch(e){} }, 2000)
@@ -131,7 +127,7 @@ export default function Outdoor(){
       criarPlayer()
     }
     return ()=>{ try{ ytPlayerRef.current?.destroy(); ytPlayerRef.current = null }catch(e){} }
-  },[videoAtual?.id, indice, vInfo.tipo, usarPropaganda, modoCortar])
+  },[videoAtual?.id, indice, vInfo.tipo, usarPropaganda])
 
   useEffect(()=>{
     if(!usarPropaganda || imagensSlider.length<=1) return
@@ -150,7 +146,7 @@ export default function Outdoor(){
   },[videoAtual?.id, indice, vInfo.tipo, usarPropaganda])
   useEffect(()=>{ if(!falhou) return; const t=setTimeout(()=>{ setIndice(i=>i+1); setFalhou(false) },2500); return ()=>clearTimeout(t) },[falhou])
 
-  // RELÓGIO PRINCIPAL - AGORA O PAINEL MANDA QUANDO FOR CORTAR
+  // RELÓGIO QUE MANDA - NUNCA DEIXA O YOUTUBE MOSTRAR CARDS
   useEffect(()=>{
     if(!videoAtual || usarPropaganda) return
     if(modoCortar){
@@ -159,20 +155,23 @@ export default function Outdoor(){
       const fim = setTimeout(()=> setIndice(i=>i+1), tempoCortarMs)
       return ()=>{ clearInterval(t); clearTimeout(fim) }
     }
-    // VÍDEO INTEIRO
     if(vInfo.tipo === 'youtube'){
+      // VÍDEO INTEIRO: pergunta pro YouTube quanto tempo falta, mas já deixa o loop ligado pra não mostrar card
       const t = setInterval(()=>{
         try{
           const p = ytPlayerRef.current
           if(p && p.getDuration && p.getCurrentTime){
             const dur = p.getDuration() || 0
             const cur = p.getCurrentTime() || 0
-            if(dur > 0) setProgresso(Math.min(100, (cur/dur)*100))
+            if(dur > 0){
+              setProgresso(Math.min(100, (cur/dur)*100))
+              // Quando faltar 0.5s pra acabar, troca antes dos cards aparecerem
+              if(dur - cur < 0.5 && dur > 1) setIndice(i=>i+1)
+            }
           }
         }catch(e){}
       }, 100)
-      // Segurança: se o YouTube travar, troca em 2h no máximo
-      const fallback = setTimeout(()=> setIndice(i=>i+1), 7200*1000)
+      const fallback = setTimeout(()=> setIndice(i=>i+1), (Number(videoAtual.duracao_segundos) || 30)*1000 + 10000)
       return ()=>{ clearInterval(t); clearTimeout(fallback) }
     }
     if(vInfo.tipo === 'mp4'){
