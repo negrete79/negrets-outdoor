@@ -15,7 +15,12 @@ function formataWhats(s){
   if(n.length===11) return `(${n.slice(0,2)}) ${n.slice(2,7)}-${n.slice(7)}`
   return s||''
 }
-
+const WhatsIcon = ({size=14}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="#25D366"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.6-6.1c-.3-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1-.2.3-.7.8-.9 1-.2.2-.3.2-.6.1a6.7 6.7 0 0 1-3.4-3c-.3-.4 0-.5.1-.7l.4-.5c.1-.2.1-.3 0-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1.1 2.7c.1.2 1.9 2.9 4.6 4 .6.3 1.1.4 1.5.6.6.2 1.2.2 1.6.1.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2-.1-.2-.2-.2-.5-.3z"/></svg>
+)
+const InstaIcon = ({size=14}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24"><defs><linearGradient id="ig-tv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#feda75"/><stop offset=".5" stopColor="#d62976"/><stop offset="1" stopColor="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5" fill="url(#ig-tv)"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="#fff" strokeWidth="2"/><circle cx="17.4" cy="6.6" r="1.3" fill="#fff"/></svg>
+)
 export default function Outdoor(){
   const [videos, setVideos] = useState([])
   const [index, setIndex] = useState(0)
@@ -23,7 +28,7 @@ export default function Outdoor(){
   const [tempoReal, setTempoReal] = useState(null)
   const [cfg, setCfg] = useState({ topo_texto:'NEGRET\'S CELULARES - OFERTAS', cor_topo:'#FFD700', cor_texto_topo:'#000000', cor_preco:'#FFD700', cor_progresso:'#FFD700', ticker_texto:'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola', mostrar_whatsapp:true, mostrar_qr:true, mostrar_contador:true, mostrar_selo:true, mostrar_ticker:true, mostrar_titulo:true, whatsapp_loja:'31982517147', instagram_url:'', instagram_nome:'@negrets.celulares', mostrar_instagram:true })
   const [travado, setTravado] = useState(true)
-
+  const [emTelaCheia, setEmTelaCheia] = useState(false)
   const carregar = async () => {
     const { data } = await supabase.from('videos').select('*').eq('ativo', true).order('ordem', {ascending:true})
     if(!data) return
@@ -33,7 +38,11 @@ export default function Outdoor(){
   }
   const carregarCfg = async () => { const { data } = await supabase.from('config').select('*').eq('id',1).single(); if(data) setCfg(prev=>({...prev, ...data})) }
   useEffect(()=>{ carregar(); carregarCfg(); const t=setInterval(()=>{ carregar(); carregarCfg() },7000); return ()=>clearInterval(t) },[])
-
+  useEffect(()=>{
+    const checar = () => setEmTelaCheia(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', checar)
+    return ()=> document.removeEventListener('fullscreenchange', checar)
+  },[])
   const vAtual = videos.length ? videos[index % videos.length] : null
   const duracao = vAtual ? (parseInt(vAtual.duracao) || 60) : 60
   useEffect(()=>{ setTempoReal(null) },[index, vAtual?.id])
@@ -42,9 +51,8 @@ export default function Outdoor(){
     const t = setTimeout(()=> setIndex(i => (i+1) % videos.length), duracao * 1000)
     return ()=> clearTimeout(t)
   },[index, videos.length, duracao, vAtual?.id])
-
   useEffect(()=>{
-    const canal = supabase.channel('outdoor-final-v4').on('postgres_changes',{event:'*',schema:'public',table:'comando'},(p)=>{
+    const canal = supabase.channel('outdoor-final-v6').on('postgres_changes',{event:'*',schema:'public',table:'comando'},(p)=>{
       const acao = p.new?.acao
       if(acao==='next') setIndex(i => (i+1) % videos.length)
       if(acao==='play') videoRef.current?.play()
@@ -57,10 +65,7 @@ export default function Outdoor(){
   },[videos.length])
   useEffect(()=>{ const c2 = supabase.channel('videos-mudou').on('postgres_changes',{event:'*',schema:'public',table:'videos'},()=>{ carregar() }).subscribe(); return ()=> supabase.removeChannel(c2) },[])
   useEffect(()=>{ const c3 = supabase.channel('config-mudou').on('postgres_changes',{event:'*',schema:'public',table:'config'},()=>{ carregarCfg() }).subscribe(); return ()=> supabase.removeChannel(c3) },[])
-
-  // Área invisível - clica no canto superior direito e expande, ninguém vê nada
-  const expandir = (e) => { e.stopPropagation(); document.documentElement.requestFullscreen?.() }
-
+  const expandir = (e) => { e.stopPropagation(); document.documentElement.requestFullscreen?.(); setEmTelaCheia(true) }
   const css = `
     *{margin:0;padding:0;box-sizing:border-box} html,body{background:#000;overflow:hidden}
     .tv{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;background:#000;overflow:hidden;font-family:Inter,system-ui,sans-serif}
@@ -68,19 +73,19 @@ export default function Outdoor(){
     .yt{position:absolute;inset:0;overflow:hidden;background:#000} .yt iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:177.78vh;height:100vh;min-width:100vw;min-height:56.25vw;border:0}
     .sombra{position:absolute;inset:0;background:linear-gradient(to bottom, rgba(0,0,0,.6) 0%, transparent 30%, transparent 40%, rgba(0,0,0,.95) 100%);pointer-events:none;z-index:2}
     .topo{position:absolute;top:0;left:0;right:0;font-weight:900;text-align:center;padding:12px 8px;font-size:22px;z-index:10;background:${cfg.cor_topo};color:${cfg.cor_texto_topo}}
-    .whats{position:absolute;top:62px;left:12px;background:#fff;color:#000;border-radius:999px;padding:8px 12px;font-weight:900;z-index:10;font-size:14px}
+    .whats{position:absolute;top:62px;left:12px;background:#fff;color:#000;border-radius:999px;padding:8px 12px;font-weight:900;z-index:10;font-size:14px;display:flex;gap:6px;align-items:center}
     .badge{position:absolute;top:62px;right:12px;background:#FF0000;color:#fff;font-weight:900;padding:8px 14px;border-radius:999px;z-index:10}
-    .btn-invisivel{position:absolute;top:58px;right:10px;width:70px;height:44px;background:transparent;border:0;color:transparent;z-index:40;cursor:pointer;opacity:0}
+    .btn-expandir{position:absolute;top:100px;right:12px;background:rgba(0,0,0,.18);color:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:8px 11px;font-size:11px;z-index:40;cursor:pointer}
     .bottom{position:absolute;left:0;right:0;bottom:0;z-index:10;color:#fff;padding:0 20px 14px;display:flex;gap:16px;align-items:flex-end}
     .left{flex:1;min-width:0} .titulo{font-size:56px;font-weight:900;line-height:.95;text-shadow:0 4px 20px #000;text-transform:uppercase}
     .precos{display:flex;align-items:center;gap:12px;margin:8px 0;flex-wrap:wrap} .antigo{font-size:26px;color:#ddd;text-decoration:line-through;text-shadow:0 2px 8px #000} .novo{font-size:64px;font-weight:900;color:${cfg.cor_preco};line-height:1;text-shadow:0 4px 20px #000} .pix{background:#22c55e;color:#fff;font-weight:900;padding:8px 16px;border-radius:999px;font-size:16px}
-    .contatos{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap} .contatos span{background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);padding:6px 10px;border-radius:999px;font-size:13px;font-weight:700}
+    .contatos{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap} .contatos span{background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);padding:6px 10px;border-radius:999px;font-size:13px;font-weight:700;display:flex;gap:5px;align-items:center}
     .barra{height:4px;background:rgba(255,255,255,.25);border-radius:99px;overflow:hidden;margin:8px 0} .barra div{height:100%;background:${cfg.cor_progresso};animation:prog linear forwards} @keyframes prog{from{width:0}to{width:100%}}
     .ticker{background:#000;border-top:3px solid ${cfg.cor_topo};padding:12px 0 10px;white-space:nowrap;overflow:hidden;font-weight:800;font-size:18px;color:${cfg.cor_preco};margin:0 -20px -14px} .ticker span{display:inline-block;animation:marquee 16s linear infinite;padding-left:100%} @keyframes marquee{to{transform:translateX(-100%)}}
     .qr{background:#fff;border-radius:8px;padding:4px;text-align:center;flex-shrink:0;width:60px;height:60px;display:flex;align-items:center;justify-content:center} .qr img{width:52px;height:52px;display:block}
-    @media (orientation: portrait){ .topo{font-size:15px;padding:10px 4px} .whats{font-size:11px;padding:6px 10px;top:52px} .badge{font-size:11px;padding:6px 10px;top:52px} .btn-invisivel{top:50px} .bottom{flex-direction:column;align-items:flex-start;gap:10px;padding:0 14px 10px} .titulo{font-size:32px} .novo{font-size:38px} .antigo{font-size:16px} .pix{font-size:12px;padding:6px 10px} .ticker{font-size:13px} .qr{width:48px;height:48px;position:absolute;right:14px;bottom:140px} .qr img{width:40px;height:40px} }
+    @media (orientation: portrait){ .topo{font-size:15px;padding:10px 4px} .whats{font-size:11px;padding:6px 10px;top:52px} .badge{font-size:11px;padding:6px 10px;top:52px} .bottom{flex-direction:column;align-items:flex-start;gap:10px;padding:0 14px 10px} .titulo{font-size:32px} .novo{font-size:38px} .antigo{font-size:16px} .pix{font-size:12px;padding:6px 10px} .ticker{font-size:13px} .qr{width:48px;height:48px;position:absolute;right:14px;bottom:140px} .qr img{width:40px;height:40px} }
   `
-  if(!vAtual) return (<><style>{css}</style><div style={{width:'100vw',height:'100vh',background:'#000',color:'#FFD700',display:'flex',alignItems:'center',justifyContent:'center',fontSize:24,fontWeight:900,textAlign:'center'}}>NEGRET'S CELULARES<br/>AGUARDANDO VÍDEO...</div><button className="btn-invisivel" onClick={expandir}></button></>)
+  if(!vAtual) return (<><style>{css}</style><div style={{width:'100vw',height:'100vh',background:'#000',color:'#FFD700',display:'flex',alignItems:'center',justifyContent:'center',fontSize:24,fontWeight:900,textAlign:'center'}}>NEGRET'S CELULARES<br/>AGUARDANDO VÍDEO...</div>{!emTelaCheia && <button className="btn-expandir" onClick={expandir}>⛶</button>}</>)
   const v = vAtual
   const emb = toEmbed(v.video_url)
   const qr = v.qr_link ? `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=2&data=${encodeURIComponent(v.qr_link)}` : null
@@ -90,10 +95,10 @@ export default function Outdoor(){
   return (<><style>{css}</style><div className="tv">
     <div className="bg">{emb.type==='yt' ? <div className="yt"><iframe key={v.id+'-'+index} src={emb.src} allow="autoplay; encrypted-media" allowFullScreen /></div> : <video ref={videoRef} key={v.id+'-'+index} src={emb.src} autoPlay muted playsInline onEnded={()=> setIndex(i => (i+1) % videos.length)} onLoadedMetadata={e=>{ if(e.target.duration) setTempoReal(Math.ceil(e.target.duration)) }} />}</div>
     <div className="sombra" /><div className="topo">{cfg.topo_texto}</div>
-    {cfg.mostrar_whatsapp && whatsLoja && <div className="whats">WhatsApp {whatsLoja}</div>}
+    {cfg.mostrar_whatsapp && whatsLoja && <div className="whats"><WhatsIcon size={16} /> WhatsApp {whatsLoja}</div>}
     {cfg.mostrar_selo && selo && <div className="badge">{selo}</div>}
-    <button className="btn-invisivel" onClick={expandir} aria-label="expandir"></button>
-    <div className="bottom"><div className="left">{cfg.mostrar_titulo && <div className="titulo">{v.titulo}</div>}<div className="precos">{v.preco_antigo && <span className="antigo">{v.preco_antigo}</span>}{v.preco_novo && <span className="novo">{v.preco_novo}</span>}{pagamento && <span className="pix">{pagamento}</span>}</div>{(cfg.mostrar_instagram && cfg.instagram_nome) && <div className="contatos"><span>📸 {cfg.instagram_nome}</span>{whatsLoja && <span>📱 {whatsLoja}</span>}</div>}{cfg.mostrar_contador && <div style={{fontSize:13,opacity:.9,marginTop:6}}>{index+1} / {videos.length} • ⏱️ {duracao}s {tempoReal ? `(vídeo tem ${tempoReal}s)` : ''}</div>}<div className="barra"><div key={v.id+'-'+index} style={{animationDuration: duracao+'s'}} /></div>{cfg.mostrar_ticker && <div className="ticker"><span>{cfg.mostrar_titulo ? v.titulo+' por '+v.preco_novo+' - ' : ''}{cfg.ticker_texto} {pagamento ? ' - '+pagamento : ''} {cfg.mostrar_instagram && cfg.instagram_nome ? ' - '+cfg.instagram_nome : ''} -&nbsp;</span></div>}</div>
+    {!emTelaCheia && <button className="btn-expandir" onClick={expandir}>⛶ TELA CHEIA</button>}
+    <div className="bottom"><div className="left">{cfg.mostrar_titulo && <div className="titulo">{v.titulo}</div>}<div className="precos">{v.preco_antigo && <span className="antigo">{v.preco_antigo}</span>}{v.preco_novo && <span className="novo">{v.preco_novo}</span>}{pagamento && <span className="pix">{pagamento}</span>}</div>{(cfg.mostrar_instagram && cfg.instagram_nome) && <div className="contatos"><span><InstaIcon size={14} /> {cfg.instagram_nome}</span>{whatsLoja && <span><WhatsIcon size={14} /> {whatsLoja}</span>}</div>}{cfg.mostrar_contador && <div style={{fontSize:13,opacity:.9,marginTop:6}}>{index+1} / {videos.length} • ⏱️ {duracao}s {tempoReal ? `(vídeo tem ${tempoReal}s)` : ''}</div>}<div className="barra"><div key={v.id+'-'+index} style={{animationDuration: duracao+'s'}} /></div>{cfg.mostrar_ticker && <div className="ticker"><span>{cfg.mostrar_titulo ? v.titulo+' por '+v.preco_novo+' - ' : ''}{cfg.ticker_texto} {pagamento ? ' - '+pagamento : ''} {cfg.mostrar_instagram && cfg.instagram_nome ? ' - '+cfg.instagram_nome : ''} -&nbsp;</span></div>}</div>
     {cfg.mostrar_qr && qr && <div className="qr"><img src={qr} alt="QR" /></div>}</div>
   </div></>)
 }
