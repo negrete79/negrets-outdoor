@@ -37,7 +37,7 @@ export default function Painel(){
   const [msg, setMsg] = useState('')
   const [editId, setEditId] = useState(null)
   const [form, setForm] = useState({ titulo:'', preco_antigo:'', preco_novo:'', video_url:'', whatsapp:'31982517147', selo:'', pagamento:'', duracao:60 })
-  const [cfg, setCfg] = useState({ topo_texto:'NEGRET\'S CELULARES - OFERTAS', cor_topo:'#FFD700', cor_texto_topo:'#000000', cor_preco:'#FFD700', cor_progresso:'#FFD700', ticker_texto:'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola', mostrar_whatsapp:true, mostrar_qr:true, mostrar_contador:true, mostrar_selo:true, mostrar_ticker:true, mostrar_titulo:true, whatsapp_loja:'31982517147', instagram_url:'', instagram_nome:'@negrets.celulares', mostrar_instagram:true })
+  const [cfg, setCfg] = useState({ topo_texto:'NEGRET\'S CELULARES - OFERTAS', cor_topo:'#FFD700', cor_texto_topo:'#000000', cor_preco:'#FFD700', cor_progresso:'#FFD700', ticker_texto:'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola', mostrar_qr:true, mostrar_contador:true, mostrar_selo:true, mostrar_ticker:true, mostrar_titulo:true, whatsapp_loja:'31982517147', instagram_url:'', instagram_nome:'@negrets.celulares', mostrar_instagram:true })
   const [velocidade, setVelocidade] = useState(16)
   const [direcao, setDirecao] = useState('esq')
   const [qrLink, setQrLink] = useState('')
@@ -59,7 +59,7 @@ export default function Painel(){
     limparForm(); carregar()
   }
   const salvarCfg = async () => {
-    const { error } = await supabase.from('config').update({ topo_texto:cfg.topo_texto, cor_topo:cfg.cor_topo, cor_texto_topo:cfg.cor_texto_topo, cor_preco:cfg.cor_preco, cor_progresso:cfg.cor_progresso, ticker_texto:cfg.ticker_texto, mostrar_whatsapp:cfg.mostrar_whatsapp, mostrar_qr:cfg.mostrar_qr, mostrar_contador:cfg.mostrar_contador, mostrar_selo:cfg.mostrar_selo, mostrar_ticker:cfg.mostrar_ticker, mostrar_titulo:cfg.mostrar_titulo, whatsapp_loja:soNumero(cfg.whatsapp_loja), instagram_url:(cfg.instagram_url||'').trim(), instagram_nome:(cfg.instagram_nome||'').trim(), mostrar_instagram:cfg.mostrar_instagram }).eq('id',1)
+    const { error } = await supabase.from('config').update({ topo_texto:cfg.topo_texto, cor_topo:cfg.cor_topo, cor_texto_topo:cfg.cor_texto_topo, cor_preco:cfg.cor_preco, cor_progresso:cfg.cor_progresso, ticker_texto:cfg.ticker_texto, mostrar_qr:cfg.mostrar_qr, mostrar_contador:cfg.mostrar_contador, mostrar_selo:cfg.mostrar_selo, mostrar_ticker:cfg.mostrar_ticker, mostrar_titulo:cfg.mostrar_titulo, whatsapp_loja:soNumero(cfg.whatsapp_loja), instagram_url:(cfg.instagram_url||'').trim(), instagram_nome:(cfg.instagram_nome||'').trim(), mostrar_instagram:cfg.mostrar_instagram }).eq('id',1)
     if(error) return alert(error.message)
     setMsg('Salvo! A TV atualiza em 7 segundos.')
   }
@@ -170,7 +170,7 @@ export default function Painel(){
               <div className="row2"><div><span className="label">Velocidade do Letreiro</span><input className="range" type="range" min="6" max="30" value={velocidade} onChange={e=>setVelocidade(e.target.value)} /><div style={{display:'flex',justifyContent:'space-between',fontSize:10,color:'#888'}}><span>Lenta</span><span>Rápida</span></div></div><div><span className="label">Direção</span><div style={{display:'flex',gap:6,marginTop:6}}><button className="btn" style={{background:direcao==='esq'?'#8ED8FF':'#333',color:direcao==='esq'?'#000':'#fff',flex:1}} onClick={()=>setDirecao('esq')}>Esquerda → Direita</button><button className="btn" style={{background:direcao==='dir'?'#8ED8FF':'#333',color:direcao==='dir'?'#000':'#fff',flex:1}} onClick={()=>setDirecao('dir')}>Direita ← Esquerda</button></div></div></div>
               <div className="sw"><div><b>Mostrar letreiro na TV</b></div><button style={{background:cfg.mostrar_ticker?'#22c55e':'#333',color:'#fff'}} onClick={()=>setCfg({...cfg, mostrar_ticker:!cfg.mostrar_ticker})}>{cfg.mostrar_ticker?'LIGADO':'DESLIGADO'}</button></div>
             </div>
-            <div className="card"><h3>3) QR Code e Redes Sociais</h3>
+            <div className="card"><h3>3) QR Code e Redes Sociais - AQUI VOCÊ EDITA O WHATSAPP</h3>
               <span className="label">Link para QR Code</span>
               <input className="input" placeholder="https://wa.me/5531982517147" value={qrLink} onChange={e=>setQrLink(e.target.value)} />
               <div style={{display:'flex',gap:8,marginTop:8,flexWrap:'wrap'}}>
@@ -185,9 +185,9 @@ export default function Painel(){
               <input className="input" placeholder="https://instagram.com/negrets.celulares" value={cfg.instagram_url} onChange={e=>setCfg({...cfg, instagram_url:e.target.value})} />
               <span className="label">Nome que aparece na TV</span>
               <input className="input" placeholder="@negrets.celulares" value={cfg.instagram_nome} onChange={e=>setCfg({...cfg, instagram_nome:e.target.value})} />
-              <span className="label">WhatsApp lá em cima na TV</span>
-              <input className="input" value={cfg.whatsapp_loja} onChange={e=>setCfg({...cfg, whatsapp_loja:e.target.value})} inputMode="numeric" />
-              {cfg.whatsapp_loja && <div style={{fontSize:12,color:'#7CFFB2',marginTop:6,display:'flex',gap:6,alignItems:'center'}}><WhatsIcon size={16} /> Vai aparecer: WhatsApp {formataWhats(cfg.whatsapp_loja)}</div>}
+              <span className="label">✅ WhatsApp que aparece EMBAIXO na TV - EDITA AQUI</span>
+              <input className="input" placeholder="Ex: 31982517147" value={cfg.whatsapp_loja} onChange={e=>setCfg({...cfg, whatsapp_loja:e.target.value})} inputMode="numeric" />
+              {cfg.whatsapp_loja && <div style={{fontSize:12,color:'#7CFFB2',marginTop:6,display:'flex',gap:6,alignItems:'center'}}><WhatsIcon size={16} /> Vai aparecer embaixo: {formataWhats(cfg.whatsapp_loja)}</div>}
             </div>
           </>)}
           {(menu==='visao' || menu==='config') && (<>
@@ -197,7 +197,6 @@ export default function Painel(){
               ))}</div>
               <div className="row2"><div><span className="label">Cor da barra</span><input className="input" type="color" value={cfg.cor_topo} onChange={e=>setCfg({...cfg, cor_topo:e.target.value})} /></div><div><span className="label">Cor do texto</span><input className="input" type="color" value={cfg.cor_texto_topo} onChange={e=>setCfg({...cfg, cor_texto_topo:e.target.value})} /></div></div>
               <div className="row2"><div><span className="label">Cor do preço</span><input className="input" type="color" value={cfg.cor_preco} onChange={e=>setCfg({...cfg, cor_preco:e.target.value})} /></div><div><span className="label">Cor da barrinha</span><input className="input" type="color" value={cfg.cor_progresso} onChange={e=>setCfg({...cfg, cor_progresso:e.target.value})} /></div></div>
-              <div className="sw"><div><b>WhatsApp no topo</b></div><button style={{background:cfg.mostrar_whatsapp?'#22c55e':'#333',color:'#fff'}} onClick={()=>setCfg({...cfg, mostrar_whatsapp:!cfg.mostrar_whatsapp})}>{cfg.mostrar_whatsapp?'LIGADO':'DESLIGADO'}</button></div>
               <div className="sw"><div><b>QR Code</b></div><button style={{background:cfg.mostrar_qr?'#22c55e':'#333',color:'#fff'}} onClick={()=>setCfg({...cfg, mostrar_qr:!cfg.mostrar_qr})}>{cfg.mostrar_qr?'LIGADO':'DESLIGADO'}</button></div>
               <div className="sw"><div><b>Selo</b></div><button style={{background:cfg.mostrar_selo?'#22c55e':'#333',color:'#fff'}} onClick={()=>setCfg({...cfg, mostrar_selo:!cfg.mostrar_selo})}>{cfg.mostrar_selo?'LIGADO':'DESLIGADO'}</button></div>
               <div className="sw"><div><b>Título / Contador</b></div><button style={{background:cfg.mostrar_titulo?'#22c55e':'#333',color:'#fff'}} onClick={()=>setCfg({...cfg, mostrar_titulo:!cfg.mostrar_titulo, mostrar_contador:!cfg.mostrar_titulo})}>{cfg.mostrar_titulo?'LIGADO':'DESLIGADO'}</button></div>
@@ -210,7 +209,7 @@ export default function Painel(){
           </>)}
         </div>
         <div className="preview-card">
-          <h3>Pré-visualização em tempo real</h3>
+          <h3>Pré-visualização em tempo real - SEM botão de WhatsApp em cima</h3>
           <div className="tv-mock">
             <div className="tv-topo" style={{background:cfg.cor_topo, color:cfg.cor_texto_topo}}>{cfg.topo_texto}</div>
             <div className="tv-meio" style={{backgroundImage:`linear-gradient(to bottom, transparent 30%, rgba(0,0,0,.85)), url(${previewImg})`, backgroundColor:'#222'}}>
@@ -218,12 +217,12 @@ export default function Painel(){
               {cfg.mostrar_selo && previewSelo && <div className="tv-selo">{previewSelo}</div>}
               {cfg.mostrar_titulo && <div className="tv-titulo">{previewTitulo}</div>}
               <div style={{display:'flex',gap:8,alignItems:'center',marginTop:6}}>{previewAntigo && <span style={{textDecoration:'line-through',color:'#ddd',fontSize:14}}>{previewAntigo}</span>}<span className="tv-preco" style={{color:cfg.cor_preco}}>{previewPreco}</span></div>
-              {cfg.mostrar_instagram && cfg.instagram_nome && <div style={{fontSize:11,marginTop:6,display:'flex',gap:6,alignItems:'center'}}><InstaIcon size={14} /> {cfg.instagram_nome} {cfg.mostrar_whatsapp && cfg.whatsapp_loja ? (<><WhatsIcon size={14} /> {formataWhats(cfg.whatsapp_loja)}</>) : ''}</div>}
+              {cfg.mostrar_instagram && cfg.instagram_nome && <div style={{fontSize:11,marginTop:6,display:'flex',gap:6,alignItems:'center'}}><InstaIcon size={14} /> {cfg.instagram_nome} {cfg.whatsapp_loja ? (<><WhatsIcon size={14} /> {formataWhats(cfg.whatsapp_loja)}</>) : ''}</div>}
             </div>
             {cfg.mostrar_ticker && <div className="tv-ticker" style={{background:'#000', color:cfg.cor_preco, borderTop:`3px solid ${cfg.cor_topo}`}}><span>{cfg.ticker_texto}</span></div>}
           </div>
           <div style={{display:'flex',gap:8,marginTop:12}}><a href="/outdoor" target="_blank" className="btn btn-blue" style={{flex:1,textAlign:'center',textDecoration:'none'}}>Ver na TV ↗</a><button className="btn btn-dark" onClick={()=>comando('tela_cheia')}>⛶ Tela Cheia</button></div>
-          <p style={{fontSize:11,color:'#888',marginTop:8}}>O que você digita aqui aparece na hora na prévia. Clica em Salvar pra ir pra TV de verdade.</p>
+          <p style={{fontSize:11,color:'#888',marginTop:8}}>O WhatsApp agora só aparece embaixo, junto do Instagram. Edita no card 3.</p>
         </div>
       </div>
       )}
