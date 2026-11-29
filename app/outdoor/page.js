@@ -159,12 +159,12 @@ export default function Outdoor(){
     .rodape{position:relative;z-index:100;flex-shrink:0;background:#000}
     .progress{height:5px;background:#222;margin-right:160px;overflow:hidden}
     .progress i{display:block;height:100%;background:#FFD700;transition:width .1s linear}
+    .barra-amarela-fixa{height:8px;background:#FFD700;margin-right:160px}
     .ticker-row{height:42px;display:flex;align-items:center;gap:14px;padding:0 16px;padding-right:162px}
     .live{background:#FFD700;color:#000;font-weight:900;font-size:.9vw;padding:4px 10px;border-radius:999px;flex-shrink:0;display:flex;align-items:center;gap:6px}
     .live i{width:8px;height:8px;background:#FF0000;border-radius:50%;display:inline-block;animation:pulseDot 1s infinite}
     .ticker{flex:1;overflow:hidden;white-space:nowrap}
     .ticker span{display:inline-block;animation:marq 18s linear infinite;font-size:1.15vw;font-weight:800}
-    .barra-amarela-fixa{height:8px;background:#FFD700;margin-right:160px}
     .play-btn{position:absolute;inset:0;z-index:200;background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;border:0;width:100%;color:#fff}
     .play-btn b{font-size:4vw;background:#FFD700;color:#000;padding:1.2vw 2.5vw;border-radius:999px}
     .slider-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -193,8 +193,8 @@ export default function Outdoor(){
     </div>
     <div className="rodape" style={{fontFamily:fonteTexto}}>
       <div className="progress"><i style={{width:`${progresso}%`}} /></div>
-      <div className="ticker-row"><span className="live"><i /> AO VIVO NA LOJA</span><div className="ticker"><span>{textoLetreiro}</span></div></div>
       <div className="barra-amarela-fixa" />
+      <div className="ticker-row"><span className="live"><i /> AO VIVO NA LOJA</span><div className="ticker"><span>{textoLetreiro}</span></div></div>
     </div>
     <div className="qr-card">
       <div className="qr-wrap">
