@@ -222,7 +222,7 @@ export default function Outdoor(){
     /* QR 60px - NA QUINA, POR CIMA DA FAIXA PESSEGO */
     .qr-area{position:absolute;left:12px;bottom:12px;z-index:30;display:flex;flex-direction:row;align-items:center;gap:6px;background:transparent}
     .qr-box{background:#fff;padding:4px;border-radius:5px;flex-shrink:0;line-height:0;box-shadow:0 4px 24px rgba(0,0,0,.6)}
-    .qr-box img{width:60px;height:60px;display:block}
+    .qr-box img{width:60px !important;height:60px !important;max-width:60px;max-height:60px;display:block}
     .icones{display:flex;flex-direction:row;gap:5px;align-items:center}
     .icone{width:24px;height:24px;border-radius:6px;overflow:hidden;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.5)}
     .selos{position:absolute;top:80px;right:14px;z-index:15;display:flex;gap:6px}
