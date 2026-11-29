@@ -219,12 +219,12 @@ export default function Outdoor(){
     .antigo{font-size:1.5vw;text-decoration:line-through}
     .preco{font-weight:900;line-height:.9}
     .pagamento{font-size:1.15vw;font-weight:800;margin-top:.5vw;background:rgba(255,255,255,.14);display:inline-block;padding:.35vw .8vw;border-radius:999px}
-    /* QR 130px - COLADO NA QUINA, NAO TAPA O PRECO */
-    .qr-area{position:absolute;left:10px;bottom:8px;z-index:30;display:flex;flex-direction:row;align-items:flex-end;gap:8px;background:transparent}
+    /* QR 130px - ACIMA DA FAIXA, ICONES DO LADO NA HORIZONTAL */
+    .qr-area{position:absolute;left:12px;bottom:100px;z-index:30;display:flex;flex-direction:row;align-items:center;gap:8px;background:transparent}
     .qr-box{background:#fff;padding:5px;border-radius:6px;flex-shrink:0;line-height:0;box-shadow:0 4px 24px rgba(0,0,0,.6)}
     .qr-box img{width:130px !important;height:130px !important;min-width:130px;min-height:130px;max-width:130px;max-height:130px;display:block}
-    .icones{display:flex;flex-direction:column;gap:6px;align-items:center;padding-bottom:2px}
-    .icone{width:36px;height:36px;border-radius:8px;overflow:hidden;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+    .icones{display:flex;flex-direction:row;gap:6px;align-items:center}
+    .icone{width:34px;height:34px;border-radius:8px;overflow:hidden;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.5)}
     .selos{position:absolute;top:80px;right:14px;z-index:15;display:flex;gap:6px}
     .selo{background:#FF0000;color:#fff;font-weight:900;font-size:11px;padding:5px 10px;border-radius:999px}
     .faixa{position:absolute;left:0;right:0;bottom:38px;z-index:11;height:54px;display:flex;align-items:center;overflow:hidden;white-space:nowrap;padding:0 0 0 210px}
@@ -265,7 +265,7 @@ export default function Outdoor(){
       </div>
     </div>
 
-    {/* QR 130px NA QUINA */}
+    {/* QR + ICONES DO LADO */}
     <div className="qr-area">
       <div className="qr-box"><img src={qrUrl(linkQR)} alt="QR" /></div>
       <div className="icones">
