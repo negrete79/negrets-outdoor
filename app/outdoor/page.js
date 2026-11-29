@@ -34,7 +34,6 @@ function linkDoQR(cfg, videoAtual){
 function tipoVideo(url){
   const u = (url||'')
   const yt = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/)
-  // LOOP=1 DE VOLTA PRA NUNCA MOSTRAR OS CARDS
   if(yt) return { tipo:'youtube', id: yt[1], embed:`https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=1&loop=1&playlist=${yt[1]}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&fs=0&enablejsapi=1&vq=hd2160&hd=1&quality=hd2160&iv_load_policy=3&disablekb=1` }
   const drive = u.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/)
   if(drive) return { tipo:'mp4', src:`https://drive.google.com/uc?export=download&id=${drive[1]}` }
@@ -91,9 +90,9 @@ export default function Outdoor(){
     return []
   },[cfg.slider_imagens, cfg.propaganda_imagem_url])
 
-  // SE FOR CORTAR, O PAINEL MANDA. SE FOR INTEIRO, USA O TEMPO REAL DO YOUTUBE
-  const modoCortar = videoAtual ? (videoAtual.usar_tempo_inteiro === false && Number(videoAtual.duracao_segundos) > 0) : false
-  const tempoCortarMs = modoCortar ? Number(videoAtual.duracao_segundos)*1000 : 0
+  // CORTE SIMPLES: usa o tempo do painel, seja duracao_segundos ou duracao. Se for 0, usa 30s.
+  // Se quiser vídeo inteiro de 2h, coloca 7200 no painel.
+  const tempoMs = videoAtual ? (Number(videoAtual.duracao_segundos) || Number(videoAtual.duracao) || 30)*1000 : 30000
 
   useEffect(()=>{
     if(vInfo.tipo !== 'youtube' || usarPropaganda) return
@@ -109,7 +108,6 @@ export default function Outdoor(){
               try{ e.target.setPlaybackQualityRange('hd2160', 'hd2160') }catch(err){}
               try{ e.target.setPlaybackQuality('hd2160') }catch(err){}
             },
-            // NÃO troca mais aqui, quem troca é o relógio. Isso evita os cards.
             onStateChange: (e) => {}
           }
         })
@@ -146,45 +144,14 @@ export default function Outdoor(){
   },[videoAtual?.id, indice, vInfo.tipo, usarPropaganda])
   useEffect(()=>{ if(!falhou) return; const t=setTimeout(()=>{ setIndice(i=>i+1); setFalhou(false) },2500); return ()=>clearTimeout(t) },[falhou])
 
-  // RELÓGIO QUE MANDA - NUNCA DEIXA O YOUTUBE MOSTRAR CARDS
+  // RELÓGIO ÚNICO: só o painel manda. Não deixa o YouTube mostrar cards.
   useEffect(()=>{
     if(!videoAtual || usarPropaganda) return
-    if(modoCortar){
-      const inicio = Date.now()
-      const t = setInterval(()=> setProgresso(Math.min(100, ((Date.now()-inicio)/tempoCortarMs)*100)), 80)
-      const fim = setTimeout(()=> setIndice(i=>i+1), tempoCortarMs)
-      return ()=>{ clearInterval(t); clearTimeout(fim) }
-    }
-    if(vInfo.tipo === 'youtube'){
-      // VÍDEO INTEIRO: pergunta pro YouTube quanto tempo falta, mas já deixa o loop ligado pra não mostrar card
-      const t = setInterval(()=>{
-        try{
-          const p = ytPlayerRef.current
-          if(p && p.getDuration && p.getCurrentTime){
-            const dur = p.getDuration() || 0
-            const cur = p.getCurrentTime() || 0
-            if(dur > 0){
-              setProgresso(Math.min(100, (cur/dur)*100))
-              // Quando faltar 0.5s pra acabar, troca antes dos cards aparecerem
-              if(dur - cur < 0.5 && dur > 1) setIndice(i=>i+1)
-            }
-          }
-        }catch(e){}
-      }, 100)
-      const fallback = setTimeout(()=> setIndice(i=>i+1), (Number(videoAtual.duracao_segundos) || 30)*1000 + 10000)
-      return ()=>{ clearInterval(t); clearTimeout(fallback) }
-    }
-    if(vInfo.tipo === 'mp4'){
-      const v = videoRef.current
-      const t = setInterval(()=>{ if(v && v.duration) setProgresso(Math.min(100, (v.currentTime / v.duration)*100)) }, 100)
-      return ()=>clearInterval(t)
-    }
-    const dur = (Number(videoAtual.duracao_segundos) || 30)*1000
     const inicio = Date.now()
-    const t = setInterval(()=> setProgresso(Math.min(100, ((Date.now()-inicio)/dur)*100)), 80)
-    const fim = setTimeout(()=> setIndice(i=>i+1), dur)
+    const t = setInterval(()=> setProgresso(Math.min(100, ((Date.now()-inicio)/tempoMs)*100)), 80)
+    const fim = setTimeout(()=> setIndice(i=>i+1), tempoMs)
     return ()=>{ clearInterval(t); clearTimeout(fim) }
-  },[videoAtual?.id, videoAtual?.duracao_segundos, videoAtual?.usar_tempo_inteiro, indice, usarPropaganda, vInfo.tipo, modoCortar, tempoCortarMs])
+  },[videoAtual?.id, videoAtual?.duracao_segundos, videoAtual?.duracao, indice, usarPropaganda, tempoMs])
 
   const destravar = () => {
     setMostraPlay(false)
