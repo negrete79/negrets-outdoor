@@ -1,7 +1,6 @@
 'use client'
 import { useEffect, useState, useRef, useCallback, useMemo } from 'react'
 import { supabase } from '../../lib/supabase'
-
 function soNumero(s){ return (s||'').replace(/\D/g,'') }
 function normalizaWhats(s, mensagem){
   let n = soNumero(s)
@@ -10,197 +9,51 @@ function normalizaWhats(s, mensagem){
   const numero = (n.length===13 ? n : `55${n}`)
   return mensagem ? `https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}` : `https://wa.me/${numero}`
 }
-function qrUrl(link){
-  if(!link) return ''
-  return `https://api.qrserver.com/v1/create-qr-code/?size=800x800&margin=1&ecc=M&data=${encodeURIComponent(link)}`
-}
+function qrUrl(link){ if(!link) return ''; return `https://api.qrserver.com/v1/create-qr-code/?size=800x800&margin=1&ecc=M&data=${encodeURIComponent(link)}` }
 function tipoVideo(url){
   const u = (url||'')
   const yt = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/)
   if(yt) return { tipo:'youtube', id: yt[1], embed:`https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=1&loop=1&playlist=${yt[1]}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&fs=0&enablejsapi=1&vq=hd2160&hd=1&quality=hd2160&iv_load_policy=3&disablekb=1` }
   const drive = u.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/)
   if(drive) return { tipo:'mp4', src:`https://drive.google.com/uc?export=download&id=${drive[1]}` }
-  if(u.includes('drive.google.com') && u.includes('id=')){
-    try{ const id = new URLSearchParams(u.split('?')[1]).get('id'); if(id) return { tipo:'mp4', src:`https://drive.google.com/uc?export=download&id=${id}` } }catch(e){}
-  }
+  if(u.includes('drive.google.com') && u.includes('id=')){ try{ const id = new URLSearchParams(u.split('?')[1]).get('id'); if(id) return { tipo:'mp4', src:`https://drive.google.com/uc?export=download&id=${id}` } }catch(e){} }
   if(u.match(/\.(mp4|webm|mov)(\?|$)/i)) return { tipo:'mp4', src:u }
   if(u.startsWith('http')) return { tipo:'mp4', src:u }
   return { tipo:'nenhum' }
 }
-function thumb(url){
-  const m = (url||'').match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/)
-  if(m) return `https://i.ytimg.com/vi/${m[1]}/maxresdefault.jpg`
-  return url || ''
-}
-function IconeWhatsApp(){
-  return (<svg viewBox="0 0 48 48" width="100%" height="100%"><rect width="48" height="48" rx="10" fill="#25D366" /><path fill="#FFF" d="M24 9.5c-8 0-14.5 6.4-14.5 14.3 0 2.5.7 5 1.9 7.2L9.3 38.5l7.8-2c2.1 1.1 4.5 1.7 6.9 1.7 8 0 14.5-6.4 14.5-14.3S32 9.5 24 9.5zm8.4 20.2c-.4 1-2.1 1.9-2.9 2-.8.1-1.7.2-2.8-.2-.7-.2-1.5-.5-2.6-1-4.5-1.9-7.4-6.5-7.6-6.8-.2-.3-1.8-2.4-1.8-4.6s1.1-3.2 1.5-3.7c.4-.4.9-.5 1.2-.5h.9c.3 0 .7-.1 1 .8.4.9 1.3 3.2 1.4 3.4.1.2.2.5 0 .8-.1.3-.2.5-.4.7-.2.2-.4.5-.6.7-.2.2-.4.4-.2.8.2.4 1 1.7 2.2 2.7 1.5 1.3 2.8 1.7 3.2 1.9.4.2.6.2.9-.1.2-.3 1-1.2 1.3-1.6.3-.4.5-.3.9-.2.4.1 2.4 1.1 2.8 1.3.4.2.7.3.8.5.1.2.1 1.1-.3 2.1z" /></svg>)
-}
-function IconeInstagram(){
-  return (<svg viewBox="0 0 48 48" width="100%" height="100%"><defs><radialGradient id="igGrad" cx="30%" cy="107%" r="150%"><stop offset="0%" stopColor="#fdf497" /><stop offset="5%" stopColor="#fdf497" /><stop offset="45%" stopColor="#fd5949" /><stop offset="60%" stopColor="#d6249f" /><stop offset="90%" stopColor="#285AEB" /></radialGradient></defs><rect width="48" height="48" rx="10" fill="url(#igGrad)" /><rect x="11" y="11" width="26" height="26" rx="7" fill="none" stroke="#FFF" strokeWidth="2.8" /><circle cx="24" cy="24" r="6.2" fill="none" stroke="#FFF" strokeWidth="2.8" /><circle cx="32.2" cy="15.8" r="1.7" fill="#FFF" /></svg>)
-}
-
+function thumb(url){ const m = (url||'').match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/); if(m) return `https://i.ytimg.com/vi/${m[1]}/maxresdefault.jpg`; return url || '' }
+function IconeWhatsApp(){ return (<svg viewBox="0 0 48 48" width="100%" height="100%"><rect width="48" height="48" rx="10" fill="#25D366" /><path fill="#FFF" d="M24 9.5c-8 0-14.5 6.4-14.5 14.3 0 2.5.7 5 1.9 7.2L9.3 38.5l7.8-2c2.1 1.1 4.5 1.7 6.9 1.7 8 0 14.5-6.4 14.5-14.3S32 9.5 24 9.5zm8.4 20.2c-.4 1-2.1 1.9-2.9 2-.8.1-1.7.2-2.8-.2-.7-.2-1.5-.5-2.6-1-4.5-1.9-7.4-6.5-7.6-6.8-.2-.3-1.8-2.4-1.8-4.6s1.1-3.2 1.5-3.7c.4-.4.9-.5 1.2-.5h.9c.3 0 .7-.1 1 .8.4.9 1.3 3.2 1.4 3.4.1.2.2.5 0 .8-.1.3-.2.5-.4.7-.2.2-.4.5-.6.7-.2.2-.4.4-.2.8.2.4 1 1.7 2.2 2.7 1.5 1.3 2.8 1.7 3.2 1.9.4.2.6.2.9-.1.2-.3 1-1.2 1.3-1.6.3-.4.5-.3.9-.2.4.1 2.4 1.1 2.8 1.3.4.2.7.3.8.5.1.2.1 1.1-.3 2.1z" /></svg>) }
+function IconeInstagram(){ return (<svg viewBox="0 0 48 48" width="100%" height="100%"><defs><radialGradient id="igGrad" cx="30%" cy="107%" r="150%"><stop offset="0%" stopColor="#fdf497" /><stop offset="5%" stopColor="#fdf497" /><stop offset="45%" stopColor="#fd5949" /><stop offset="60%" stopColor="#d6249f" /><stop offset="90%" stopColor="#285AEB" /></radialGradient></defs><rect width="48" height="48" rx="10" fill="url(#igGrad)" /><rect x="11" y="11" width="26" height="26" rx="7" fill="none" stroke="#FFF" strokeWidth="2.8" /><circle cx="24" cy="24" r="6.2" fill="none" stroke="#FFF" strokeWidth="2.8" /><circle cx="32.2" cy="15.8" r="1.7" fill="#FFF" /></svg>) }
 export default function Outdoor(){
   const [videos, setVideos] = useState([])
-  const [cfg, setCfg] = useState({
-    topo_texto: "NEGRET'S ASSISTÊNCIA CELL",
-    ticker_texto: 'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola',
-    propaganda_titulo: 'GRANDES OFERTAS DE VERÃO',
-    propaganda_subtitulo: "Só hoje na Negret's",
-    whatsapp_loja: '31982517147',
-    whatsapp_mensagem: 'Olá! Vim pela TV',
-    instagram_url: 'https://instagram.com/negrets.celulares',
-    instagram_nome: '@negrets.celulares',
-    qr_tipo: 'whatsapp',
-    fonte_topo: 'Anton', fonte_titulo: 'Anton', fonte_letreiro: 'Inter', fonte_preco: 'Anton',
-    tamanho_topo: 28, tamanho_titulo: 68, tamanho_letreiro: 20, tamanho_preco: 84,
-    cor_topo_fundo: '#FFC98A', cor_topo_texto: '#0A1E3C', cor_titulo: '#FFC98A', cor_preco: '#FFC98A', cor_preco_antigo: '#FFFFFF',
-    cor_letreiro_fundo: '#000000', cor_letreiro_texto: '#FFFFFF', cor_barra_progresso: '#FFC98A',
-    velocidade_letreiro: 18,
-    usar_propaganda: false, propaganda_imagem_url: '', propaganda_letreiro: 'OFERTA IMPERDIVEL: ATE 50% DE DESCONTO EM TODA A LOJA',
-    slider_imagens: [], slider_intervalo: 4,
-    mostrar_titulo: true,
-    cor_painel_esquerdo: '#0A1E3C',
-    cor_faixa_oferta_fundo: '#FFC98A',
-    cor_faixa_oferta_texto: '#0A1E3C',
-    cor_rodape_fundo: '#0A1E3C',
-    cor_rodape_texto: '#FFFFFF',
-    qr_bottom: 38, icones_bottom: 92, qr_tamanho: 130,
-  })
-  const [indice, setIndice] = useState(0)
-  const [idxSlider, setIdxSlider] = useState(0)
-  const [falhou, setFalhou] = useState(false)
-  const [mostraPlay, setMostraPlay] = useState(false)
-  const [progresso, setProgresso] = useState(0)
-  const videoRef = useRef(null)
-  const ytPlayerRef = useRef(null)
-
-  const carregar = useCallback(async () => {
-    try{
-      const [{ data: v }, { data: c }] = await Promise.all([
-        supabase.from('videos').select('*').order('ordem',{ascending:true}),
-        supabase.from('config').select('*').eq('id',1).single(),
-      ])
-      if(v) setVideos(v)
-      if(c) setCfg(prev=>({...prev, ...c}))
-    }catch(err){ console.error(err) }
-  },[])
+  const [cfg, setCfg] = useState({ topo_texto:"NEGRET'S ASSISTÊNCIA CELL", ticker_texto:'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola', propaganda_titulo:'GRANDES OFERTAS DE VERÃO', propaganda_subtitulo:"Só hoje na Negret's", whatsapp_loja:'31982517147', whatsapp_mensagem:'Olá! Vim pela TV', instagram_url:'https://instagram.com/negrets.celulares', instagram_nome:'@negrets.celulares', qr_tipo:'whatsapp', fonte_topo:'Anton', fonte_titulo:'Anton', fonte_letreiro:'Inter', fonte_preco:'Anton', tamanho_topo:28, tamanho_titulo:68, tamanho_letreiro:20, tamanho_preco:84, cor_topo_fundo:'#FFC98A', cor_topo_texto:'#0A1E3C', cor_titulo:'#FFC98A', cor_preco:'#FFC98A', cor_preco_antigo:'#FFFFFF', cor_letreiro_fundo:'#FFC98A', cor_letreiro_texto:'#0A1E3C', cor_faixa_oferta_fundo:'#FFC98A', cor_faixa_oferta_texto:'#0A1E3C', cor_barra_progresso:'#FFC98A', velocidade_letreiro:18, usar_propaganda:false, propaganda_imagem_url:'', propaganda_letreiro:'OFERTA IMPERDIVEL', slider_imagens:[], slider_intervalo:4, mostrar_titulo:true, cor_painel_esquerdo:'#0A1E3C', cor_rodape_fundo:'#0A1E3C', cor_rodape_texto:'#FFFFFF', qr_bottom:38, icones_bottom:92, qr_tamanho:130 })
+  const [indice, setIndice] = useState(0); const [idxSlider, setIdxSlider] = useState(0); const [falhou, setFalhou] = useState(false); const [mostraPlay, setMostraPlay] = useState(false); const [progresso, setProgresso] = useState(0)
+  const videoRef = useRef(null); const ytPlayerRef = useRef(null)
+  const carregar = useCallback(async () => { try{ const [{ data: v }, { data: c }] = await Promise.all([ supabase.from('videos').select('*').order('ordem',{ascending:true}), supabase.from('config').select('*').eq('id',1).single() ]); if(v) setVideos(v); if(c) setCfg(prev=>({...prev, ...c})) }catch(err){} },[])
   useEffect(()=>{ carregar(); const t=setInterval(carregar, 7000); return ()=>clearInterval(t) },[carregar])
-
-  const videosAtivos = useMemo(()=> videos.filter(v=>v.ativo), [videos])
-  const videoAtual = videosAtivos.length ? videosAtivos[indice % videosAtivos.length] : null
+  const videosAtivos = useMemo(()=> videos.filter(v=>v.ativo), [videos]); const videoAtual = videosAtivos.length ? videosAtivos[indice % videosAtivos.length] : null
   const usarPropaganda = cfg.usar_propaganda || !videoAtual
   const vInfo = useMemo(()=> (videoAtual ? tipoVideo(videoAtual.video_url) : { tipo:'nenhum' }), [videoAtual])
-  const imagensSlider = useMemo(()=>{
-    const lista = Array.isArray(cfg.slider_imagens) ? cfg.slider_imagens.filter(Boolean) : []
-    if(lista.length>0) return lista
-    if(cfg.propaganda_imagem_url) return [cfg.propaganda_imagem_url]
-    return []
-  },[cfg.slider_imagens, cfg.propaganda_imagem_url])
-
-  useEffect(()=>{
-    if(vInfo.tipo !== 'youtube' || usarPropaganda) return
-    const criarPlayer = () => {
-      try{
-        if(!window.YT || !window.YT.Player) return
-        if(ytPlayerRef.current) { try{ ytPlayerRef.current.destroy() }catch(e){} }
-        ytPlayerRef.current = new window.YT.Player('yt-player', {
-          events: {
-            onReady: (e) => {
-              e.target.mute()
-              e.target.playVideo()
-              try{ e.target.setPlaybackQualityRange('hd2160', 'hd2160') }catch(err){}
-              try{ e.target.setPlaybackQuality('hd2160') }catch(err){}
-            },
-            onStateChange: (e) => {}
-          }
-        })
-      }catch(e){}
-    }
-    if(!window.YT){
-      const s = document.createElement('script')
-      s.src = 'https://www.youtube.com/iframe_api'
-      s.async = true
-      document.body.appendChild(s)
-      window.onYouTubeIframeAPIReady = criarPlayer
-    } else { criarPlayer() }
-    return ()=>{ try{ ytPlayerRef.current?.destroy(); ytPlayerRef.current = null }catch(e){} }
-  },[videoAtual?.id, indice, vInfo.tipo, usarPropaganda])
-
-  useEffect(()=>{
-    if(!usarPropaganda || imagensSlider.length<=1) return
-    const intervalo = Math.max(2, Number(cfg.slider_intervalo)||4)*1000
-    const t = setInterval(()=> setIdxSlider(prev=>(prev+1)%imagensSlider.length), intervalo)
-    return ()=>clearInterval(t)
-  },[usarPropaganda, imagensSlider.length, cfg.slider_intervalo])
+  const imagensSlider = useMemo(()=>{ const lista = Array.isArray(cfg.slider_imagens) ? cfg.slider_imagens.filter(Boolean) : []; if(lista.length>0) return lista; if(cfg.propaganda_imagem_url) return [cfg.propaganda_imagem_url]; return [] },[cfg.slider_imagens, cfg.propaganda_imagem_url])
+  useEffect(()=>{ if(vInfo.tipo !== 'youtube' || usarPropaganda) return; const criarPlayer = () => { try{ if(!window.YT || !window.YT.Player) return; if(ytPlayerRef.current) { try{ ytPlayerRef.current.destroy() }catch(e){} } ytPlayerRef.current = new window.YT.Player('yt-player', { events: { onReady: (e) => { e.target.mute(); e.target.playVideo(); try{ e.target.setPlaybackQualityRange('hd2160', 'hd2160') }catch(err){} }, onStateChange: (e) => {} } }) }catch(e){} }; if(!window.YT){ const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.async = true; document.body.appendChild(s); window.onYouTubeIframeAPIReady = criarPlayer } else { criarPlayer() } return ()=>{ try{ ytPlayerRef.current?.destroy(); ytPlayerRef.current = null }catch(e){} } },[videoAtual?.id, indice, vInfo.tipo, usarPropaganda])
+  useEffect(()=>{ if(!usarPropaganda || imagensSlider.length<=1) return; const intervalo = Math.max(2, Number(cfg.slider_intervalo)||4)*1000; const t = setInterval(()=> setIdxSlider(prev=>(prev+1)%imagensSlider.length), intervalo); return ()=>clearInterval(t) },[usarPropaganda, imagensSlider.length, cfg.slider_intervalo])
   useEffect(()=>{ setFalhou(false); setMostraPlay(false); setProgresso(0) },[videoAtual?.id, indice])
-  useEffect(()=>{
-    if(vInfo.tipo!=='mp4' || usarPropaganda) return
-    const v = videoRef.current
-    if(!v) return
-    v.muted = true; v.setAttribute('muted','')
-    const p = v.play()
-    if(p) p.then(()=>setMostraPlay(false)).catch(()=>setMostraPlay(true))
-  },[videoAtual?.id, indice, vInfo.tipo, usarPropaganda])
+  useEffect(()=>{ if(vInfo.tipo!=='mp4' || usarPropaganda) return; const v = videoRef.current; if(!v) return; v.muted = true; v.setAttribute('muted',''); const p = v.play(); if(p) p.then(()=>setMostraPlay(false)).catch(()=>setMostraPlay(true)) },[videoAtual?.id, indice, vInfo.tipo, usarPropaganda])
   useEffect(()=>{ if(!falhou) return; const t=setTimeout(()=>{ setIndice(i=>i+1); setFalhou(false) },2500); return ()=>clearTimeout(t) },[falhou])
-  useEffect(()=>{
-    if(!videoAtual || usarPropaganda) return
-    if(vInfo.tipo === 'youtube'){
-      const t = setInterval(()=>{
-        try{
-          const p = ytPlayerRef.current
-          if(p && p.getDuration && p.getCurrentTime){
-            const dur = p.getDuration() || 0
-            const cur = p.getCurrentTime() || 0
-            if(dur > 0){
-              setProgresso(Math.min(100, (cur/dur)*100))
-              if(dur - cur < 0.5 && dur > 1) setIndice(i=>i+1)
-            }
-          }
-        }catch(e){}
-      }, 100)
-      const fallback = setTimeout(()=> setIndice(i=>i+1), 7200*1000)
-      return ()=>{ clearInterval(t); clearTimeout(fallback) }
-    }
-    if(vInfo.tipo === 'mp4'){
-      const v = videoRef.current
-      const t = setInterval(()=>{ if(v && v.duration) setProgresso(Math.min(100, (v.currentTime / v.duration)*100)) }, 100)
-      return ()=>clearInterval(t)
-    }
-    return
-  },[videoAtual?.id, indice, usarPropaganda, vInfo.tipo])
-
-  const destravar = () => {
-    setMostraPlay(false)
-    const v = videoRef.current
-    if(v){ v.muted=true; v.play().catch(()=>{}) }
-    if(!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(()=>{})
-  }
-
-  const fonteTopo = cfg.fonte_topo || 'Anton'
-  const fonteTitulo = cfg.fonte_titulo || 'Anton'
-  const fonteLetreiro = cfg.fonte_letreiro || 'Inter'
-  const fontePreco = cfg.fonte_preco || 'Anton'
-  const tamTopo = (Number(cfg.tamanho_topo) || 28) * 1.35
-  const tamTitulo = (Number(cfg.tamanho_titulo) || 68) * 1.0
-  const tamLetreiro = (Number(cfg.tamanho_letreiro) || 20) * 1.35
-  const tamPreco = (Number(cfg.tamanho_preco) || 84) * 1.0
-  const velocidadeLetreiro = Number(cfg.velocidade_letreiro) || 18
-  const qrBottom = Number(cfg.qr_bottom) ?? 38
-  const iconesBottom = Number(cfg.icones_bottom) ?? 92
-  const qrTam = Number(cfg.qr_tamanho) || 130
-
+  useEffect(()=>{ if(!videoAtual || usarPropaganda) return; if(vInfo.tipo === 'youtube'){ const t = setInterval(()=>{ try{ const p = ytPlayerRef.current; if(p && p.getDuration && p.getCurrentTime){ const dur = p.getDuration() || 0; const cur = p.getCurrentTime() || 0; if(dur > 0){ setProgresso(Math.min(100, (cur/dur)*100)); if(dur - cur < 0.5 && dur > 1) setIndice(i=>i+1) } } }catch(e){} }, 100); const fallback = setTimeout(()=> setIndice(i=>i+1), 7200*1000); return ()=>{ clearInterval(t); clearTimeout(fallback) } } if(vInfo.tipo === 'mp4'){ const v = videoRef.current; const t = setInterval(()=>{ if(v && v.duration) setProgresso(Math.min(100, (v.currentTime / v.duration)*100)) }, 100); return ()=>clearInterval(t) } return },[videoAtual?.id, indice, usarPropaganda, vInfo.tipo])
+  const destravar = () => { setMostraPlay(false); const v = videoRef.current; if(v){ v.muted=true; v.play().catch(()=>{}) } if(!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(()=>{}) }
+  const tamTopo = (Number(cfg.tamanho_topo) || 28) * 1.35; const tamTitulo = (Number(cfg.tamanho_titulo) || 68); const tamLetreiro = (Number(cfg.tamanho_letreiro) || 20) * 1.35; const tamPreco = (Number(cfg.tamanho_preco) || 84); const velocidadeLetreiro = Number(cfg.velocidade_letreiro) || 18
+  const qrBottom = Number(cfg.qr_bottom) ?? 38; const iconesBottom = Number(cfg.icones_bottom) ?? 92; const qrTam = Number(cfg.qr_tamanho) || 130
   const selosAtual = videoAtual ? (videoAtual.selo||'').split(',').map(s=>s.trim()).filter(Boolean) : []
   const whatsLink = normalizaWhats(videoAtual?.whatsapp || cfg.whatsapp_loja || '31982517147', cfg.whatsapp_mensagem)
   const linkQR = cfg.qr_tipo==='instagram' && cfg.instagram_url ? cfg.instagram_url : whatsLink
   const tituloExibir = usarPropaganda ? cfg.propaganda_titulo : videoAtual?.titulo
   const textoLetreiro = usarPropaganda ? (cfg.propaganda_letreiro || cfg.ticker_texto) : cfg.ticker_texto
   const corPainel = cfg.cor_painel_esquerdo || '#0A1E3C'
-  const corFaixaFundo = cfg.cor_faixa_oferta_fundo || '#FFC98A'
-  const corFaixaTexto = cfg.cor_faixa_oferta_texto || '#0A1E3C'
-  const corRodapeFundo = cfg.cor_rodape_fundo || '#0A1E3C'
-  const corRodapeTexto = cfg.cor_rodape_texto || '#FFFFFF'
+  const corFaixaFundo = cfg.cor_letreiro_fundo || cfg.cor_faixa_oferta_fundo || '#FFC98A'
+  const corFaixaTexto = cfg.cor_letreiro_texto || cfg.cor_faixa_oferta_texto || '#0A1E3C'
+  const corRodapeFundo = cfg.cor_rodape_fundo || '#0A1E3C'; const corRodapeTexto = cfg.cor_rodape_texto || '#FFFFFF'
   const textoLetreiroLoop = `${textoLetreiro}   •   ${textoLetreiro}   •   `
-
   const css = `
     @import url('https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Archivo:wght@700;800;900&family=Alfa+Slab+One&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Fredoka:wght@600;700&family=Inter:wght@400;700;800;900&family=Lilita+One&family=Luckiest+Guy&family=Montserrat:wght@700;800;900&family=Oswald:wght@600;700&family=Poppins:wght@700;800;900&family=Righteous&family=Roboto+Condensed:wght@700&family=Russo+One&family=Titan+One&display=swap');
     *{box-sizing:border-box;user-select:none} html,body{margin:0;background:#000;overflow:hidden;height:100%}
@@ -211,7 +64,7 @@ export default function Outdoor(){
     .video-bg iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(1.25);width:177.78vh;height:100vh;min-width:100vw;min-height:56.25vw;border:0;pointer-events:none}
     .video-bg .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     .slider-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-    .topo{position:absolute;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px 16px;text-align:center;line-height:1;font-weight:900}
+    .topo{position:absolute;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px;text-align:center;line-height:1;font-weight:900}
     .painel{position:absolute;left:0;top:0;bottom:0;z-index:10;width:36%;display:flex;flex-direction:column;justify-content:flex-start;padding:95px 2vw 200px 2vw}
     .titulo{font-weight:900;line-height:.95;text-transform:uppercase;word-break:break-word}
     .preco-row{display:flex;gap:.8vw;align-items:baseline;margin-top:.9vw;flex-wrap:wrap}
@@ -219,7 +72,7 @@ export default function Outdoor(){
     .preco{font-weight:900;line-height:.9}
     .pagamento{font-size:1.15vw;font-weight:800;margin-top:.5vw;background:rgba(255,255,255,.14);display:inline-block;padding:.35vw .8vw;border-radius:999px}
     .qr-box{position:absolute;left:12px;bottom:${qrBottom}px;z-index:30;background:#fff;padding:5px;border-radius:6px;line-height:0;box-shadow:0 4px 24px rgba(0,0,0,.6)}
-    .qr-box img{width:${qrTam}px !important;height:${qrTam}px !important;min-width:${qrTam}px;min-height:${qrTam}px;max-width:${qrTam}px;max-height:${qrTam}px;display:block}
+    .qr-box img{width:${qrTam}px !important;height:${qrTam}px !important;display:block}
     .icones{position:absolute;left:155px;bottom:${iconesBottom}px;z-index:31;display:flex;flex-direction:column;gap:4px;align-items:center}
     .icone{width:38px;height:38px;border-radius:8px;overflow:hidden;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.5)}
     .selos{position:absolute;top:80px;right:14px;z-index:15;display:flex;gap:6px}
@@ -233,28 +86,21 @@ export default function Outdoor(){
     .play-btn{position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;border:0;width:100%;color:#fff}
     .play-btn b{font-size:3vw;background:#FFC98A;color:#000;padding:1vw 2vw;border-radius:999px}
   `
-
-  return (<><style>{css}</style>
-  <div className="tv" onClick={destravar}>
+  return (<><style>{css}</style><div className="tv" onClick={destravar}>
     <div className="video-bg">
       {videoAtual && !falhou && vInfo.tipo==='youtube' && (<iframe id="yt-player" key={videoAtual.id+'-'+indice} src={vInfo.embed} allow="autoplay; encrypted-media" title="video" />)}
       {videoAtual && !falhou && vInfo.tipo==='mp4' && (<video ref={videoRef} key={videoAtual.id+'-'+indice} src={vInfo.src} autoPlay muted playsInline preload="auto" onEnded={()=>setIndice(i=>i+1)} onError={()=>setFalhou(true)} />)}
       {videoAtual && falhou && (<img className="bgimg" src={thumb(videoAtual.video_url)} alt="" />)}
       {!videoAtual && imagensSlider.length>0 && (<img key={idxSlider} className="slider-img" src={imagensSlider[idxSlider]} alt="" />)}
     </div>
-    <div className="topo" style={{ background: cfg.cor_topo_fundo || '#FFC98A', color: cfg.cor_topo_texto || '#0A1E3C', fontFamily: fonteTopo, fontSize: tamTopo }}><span>{cfg.topo_texto}</span></div>
-    <div className="painel" style={{ background: corPainel }}>
-      <div>
-        {cfg.mostrar_titulo && <div className="titulo" style={{ fontFamily: fonteTitulo, fontSize: tamTitulo, color: cfg.cor_titulo || '#FFC98A' }}>{tituloExibir}</div>}
-        {usarPropaganda ? (<div style={{ fontFamily: fonteLetreiro, fontSize: '1.4vw', marginTop: '0.7vw', lineHeight: 1.3 }}>{cfg.propaganda_subtitulo}</div>) : videoAtual ? (<><div className="preco-row">{videoAtual.preco_antigo && <span className="antigo" style={{ fontFamily: fonteLetreiro, color: cfg.cor_preco_antigo || '#FFFFFF' }}>{videoAtual.preco_antigo}</span>}{videoAtual.preco_novo && <span className="preco" style={{ color: cfg.cor_preco || '#FFC98A', fontFamily: fontePreco, fontSize: tamPreco }}>{videoAtual.preco_novo}</span>}</div>{videoAtual.pagamento && <div className="pagamento" style={{ fontFamily: fonteLetreiro }}>{videoAtual.pagamento}</div>}</>) : null}
-      </div>
-    </div>
+    <div className="topo" style={{ background: cfg.cor_topo_fundo || '#FFC98A', color: cfg.cor_topo_texto || '#0A1E3C', fontFamily: cfg.fonte_topo || 'Anton', fontSize: tamTopo }}><span>{cfg.topo_texto}</span></div>
+    <div className="painel" style={{ background: corPainel }}><div>{cfg.mostrar_titulo && <div className="titulo" style={{ fontFamily: cfg.fonte_titulo || 'Anton', fontSize: tamTitulo, color: cfg.cor_titulo || '#FFC98A' }}>{tituloExibir}</div>}{usarPropaganda ? (<div style={{ fontFamily: cfg.fonte_letreiro || 'Inter', fontSize: '1.4vw', marginTop: '0.7vw', lineHeight: 1.3 }}>{cfg.propaganda_subtitulo}</div>) : videoAtual ? (<><div className="preco-row">{videoAtual.preco_antigo && <span className="antigo" style={{ fontFamily: cfg.fonte_letreiro || 'Inter', color: cfg.cor_preco_antigo || '#FFFFFF' }}>{videoAtual.preco_antigo}</span>}{videoAtual.preco_novo && <span className="preco" style={{ color: cfg.cor_preco || '#FFC98A', fontFamily: cfg.fonte_preco || 'Anton', fontSize: tamPreco }}>{videoAtual.preco_novo}</span>}</div>{videoAtual.pagamento && <div className="pagamento" style={{ fontFamily: cfg.fonte_letreiro || 'Inter' }}>{videoAtual.pagamento}</div>}</>) : null}</div></div>
     <div className="qr-box"><img src={qrUrl(linkQR)} alt="QR" /></div>
     <div className="icones"><div className="icone"><IconeWhatsApp /></div><div className="icone"><IconeInstagram /></div></div>
-    {selosAtual.length>0 && !usarPropaganda && (<div className="selos">{selosAtual.map((s,i)=><div key={i} className="selo" style={{fontFamily:fonteTitulo}}>{s}</div>)}</div>)}
-    <div className="faixa" style={{ background: corFaixaFundo }}><div className="faixa-track" style={{ animation: `marq ${velocidadeLetreiro}s linear infinite` }}><span style={{ fontFamily: fonteLetreiro, fontSize: tamLetreiro, color: corFaixaTexto }}>{textoLetreiroLoop}</span><span style={{ fontFamily: fonteLetreiro, fontSize: tamLetreiro, color: corFaixaTexto }}>{textoLetreiroLoop}</span></div></div>
+    {selosAtual.length>0 && !usarPropaganda && (<div className="selos">{selosAtual.map((s,i)=><div key={i} className="selo" style={{fontFamily:cfg.fonte_titulo}}>{s}</div>)}</div>)}
+    <div className="faixa" style={{ background: corFaixaFundo }}><div className="faixa-track" style={{ animation: `marq ${velocidadeLetreiro}s linear infinite` }}><span style={{ fontFamily: cfg.fonte_letreiro || 'Inter', fontSize: tamLetreiro, color: corFaixaTexto }}>{textoLetreiroLoop}</span><span style={{ fontFamily: cfg.fonte_letreiro || 'Inter', fontSize: tamLetreiro, color: corFaixaTexto }}>{textoLetreiroLoop}</span></div></div>
     <div className="progress"><i style={{ width: `${progresso}%`, background: cfg.cor_barra_progresso || '#FFC98A' }} /></div>
-    <div className="rodape" style={{ background: corRodapeFundo, color: corRodapeTexto, fontFamily: fonteLetreiro }}><span>Siga-nos: {cfg.instagram_nome} | Acesse nosso site!</span></div>
+    <div className="rodape" style={{ background: corRodapeFundo, color: corRodapeTexto, fontFamily: cfg.fonte_letreiro || 'Inter' }}><span>Siga-nos: {cfg.instagram_nome} | Acesse nosso site!</span></div>
     {mostraPlay && videoAtual && (<button type="button" className="play-btn" onClick={destravar}><b>CLIQUE PARA DAR PLAY</b><small>So 1 vez</small></button>)}
   </div></>)
 }
