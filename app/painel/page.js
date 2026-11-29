@@ -22,26 +22,28 @@ export default function Painel(){
   const [videos, setVideos] = useState([])
   const [msg, setMsg] = useState('')
   const [editId, setEditId] = useState(null)
-  const [form, setForm] = useState({ titulo:'', preco_antigo:'', preco_novo:'', video_url:'', whatsapp:'31982517147', selo:'OFERTA', pagamento:'PAGUE NO PIX' })
+  const [form, setForm] = useState({ titulo:'', preco_antigo:'', preco_novo:'', video_url:'', whatsapp:'31982517147', selo:'OFERTA', pagamento:'PAGUE NO PIX', duracao:60 })
+  const [cfg, setCfg] = useState({ topo_texto:'NEGRET\'S CELULARES - BLACK FRIDAY', cor_topo:'#FFD700', cor_texto_topo:'#000000', cor_preco:'#FFD700', cor_progresso:'#FFD700', ticker_texto:'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola' })
 
   useEffect(()=>{ if(localStorage.getItem('negrets_logado')==='true') setLogado(true); setCarregando(false) },[])
   const carregar = async () => { const { data } = await supabase.from('videos').select('*').order('ordem',{ascending:true}); if(data) setVideos(data) }
-  useEffect(()=>{ if(logado) carregar() },[logado])
+  const carregarCfg = async () => { const { data } = await supabase.from('config').select('*').eq('id',1).single(); if(data) setCfg(data) }
+  useEffect(()=>{ if(logado){ carregar(); carregarCfg() } },[logado])
 
   const login = () => { if(senha==='negrets123'){ localStorage.setItem('negrets_logado','true'); setLogado(true) } else alert('Senha incorreta!') }
   const sair = () => { localStorage.removeItem('negrets_logado'); setLogado(false); setSenha('') }
-  const limparForm = () => { setEditId(null); setForm({titulo:'', preco_antigo:'', preco_novo:'', video_url:'', whatsapp:'31982517147', selo:'OFERTA', pagamento:'PAGUE NO PIX'}) }
+  const limparForm = () => { setEditId(null); setForm({titulo:'', preco_antigo:'', preco_novo:'', video_url:'', whatsapp:'31982517147', selo:'OFERTA', pagamento:'PAGUE NO PIX', duracao:60}) }
   const editar = (v) => {
     setEditId(v.id)
-    setForm({ titulo:v.titulo||'', preco_antigo:v.preco_antigo||'', preco_novo:v.preco_novo||'', video_url:v.video_url||'', whatsapp:v.whatsapp||'', selo:v.selo||'OFERTA', pagamento:v.pagamento||'PAGUE NO PIX' })
-    setMsg('Editando: '+v.titulo+' - altera e clica em SALVAR')
+    setForm({ titulo:v.titulo ?? '', preco_antigo:v.preco_antigo ?? '', preco_novo:v.preco_novo ?? '', video_url:v.video_url ?? '', whatsapp:v.whatsapp ?? '', selo:v.selo ?? '', pagamento:v.pagamento ?? '', duracao:v.duracao ?? 60 })
+    setMsg('Editando: '+v.titulo)
     window.scrollTo({top:0, behavior:'smooth'})
   }
   const salvar = async () => {
     if(!form.titulo || !form.video_url) return alert('Preencha título e link do vídeo')
     const whats = soNumero(form.whatsapp)
     const qr_link = whats ? `https://wa.me/55${whats}` : ''
-    const dados = { titulo:form.titulo, preco_antigo:form.preco_antigo, preco_novo:form.preco_novo, video_url:form.video_url, whatsapp:whats, qr_link, selo:form.selo, pagamento:form.pagamento }
+    const dados = { titulo:form.titulo, preco_antigo:form.preco_antigo, preco_novo:form.preco_novo, video_url:form.video_url, whatsapp:whats, qr_link, selo:(form.selo||'').trim(), pagamento:(form.pagamento||'').trim(), duracao: parseInt(form.duracao)||60 }
     if(editId){
       const { error } = await supabase.from('videos').update(dados).eq('id',editId)
       if(error) return alert(error.message)
@@ -52,6 +54,12 @@ export default function Painel(){
       setMsg('Publicado! A TV atualiza em 7 segundos.')
     }
     limparForm(); carregar()
+  }
+  const salvarCfg = async () => {
+    const { error } = await supabase.from('config').update({ topo_texto:cfg.topo_texto, cor_topo:cfg.cor_topo, cor_texto_topo:cfg.cor_texto_topo, cor_preco:cfg.cor_preco, cor_progresso:cfg.cor_progresso, ticker_texto:cfg.ticker_texto }).eq('id',1)
+    if(error) return alert(error.message)
+    setMsg('Layout da TV alterado! A TV atualiza em 7 segundos.')
+    window.scrollTo({top:0, behavior:'smooth'})
   }
   const toggle = async (v) => { await supabase.from('videos').update({ativo:!v.ativo}).eq('id',v.id); carregar() }
   const excluir = async (id) => { if(!confirm('Excluir?')) return; await supabase.from('videos').delete().eq('id',id); carregar() }
@@ -83,7 +91,12 @@ export default function Painel(){
     .msg{background:#123322;color:#7CFFB2;padding:12px;border-radius:13px;margin-top:12px;font-size:13px;font-weight:600;text-align:center}
     .editando{background:#2a2200;border:1px solid #FFD700;color:#FFD700;padding:10px 12px;border-radius:12px;font-size:13px;font-weight:700;margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
     .senha-wrap{position:relative;width:100%} .btn-ver{position:absolute;right:8px;top:50%;transform:translateY(-12%);background:#f0f0f0;border:0;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:800;cursor:pointer;color:#333}
-    .chip{display:inline-block;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:800;margin-top:6px;margin-right:5px} .chip-red{background:#3a1a1a;color:#ff8a8a} .chip-green{background:#123322;color:#7CFFB2}
+    .chip{display:inline-block;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:800;margin-top:6px;margin-right:5px} .chip-red{background:#3a1a1a;color:#ff8a8a} .chip-green{background:#123322;color:#7CFFB2} .chip-yellow{background:#2a2200;color:#FFD700}
+    .tempo-btns{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap} .tempo-btns button{border:1px solid #333;background:#0f0f13;color:#fff;border-radius:999px;padding:9px 14px;font-size:13px;font-weight:700;cursor:pointer} .tempo-btns button.on{background:#FFD700;color:#000;border-color:#FFD700}
+    .limpar{margin-top:8px;background:transparent;border:1px solid #333;color:#aaa;padding:8px 12px;border-radius:999px;font-size:12px;cursor:pointer}
+    .cor-row{display:flex;gap:10px;align-items:center;margin-top:10px} .cor-row input[type=color]{width:52px;height:44px;border:0;border-radius:10px;background:none;cursor:pointer;flex-shrink:0;padding:0} .cor-row .input{margin-top:0;flex:1}
+    .preview{margin-top:14px;border-radius:14px;overflow:hidden;border:1px solid #333} .preview-topo{padding:12px;text-align:center;font-weight:900;font-size:14px} .preview-baixo{background:#000;padding:12px} .preview-preco{font-size:28px;font-weight:900} .preview-barra{height:5px;border-radius:99px;margin-top:8px}
+    .temas{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px} .temas button{border:1px solid #333;background:#0f0f13;color:#fff;border-radius:999px;padding:9px 12px;font-size:12px;font-weight:700;cursor:pointer}
   `
 
   if(carregando) return <div className="wrap" style={{display:'flex',alignItems:'center',justifyContent:'center',color:'#FFD700',fontWeight:900}}>Carregando...</div>
@@ -91,23 +104,48 @@ export default function Painel(){
 
   const ativos = videos.filter(v=>v.ativo).length
   const qrPreview = form.whatsapp ? `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent('https://wa.me/55'+soNumero(form.whatsapp))}` : ''
+  const temas = [
+    {nome:'🟡 Black Friday', topo:'#FFD700', texto:'#000000', preco:'#FFD700', prog:'#FFD700', txt:'NEGRET\'S CELULARES - BLACK FRIDAY'},
+    {nome:'🔴 Natal', topo:'#FF0000', texto:'#FFFFFF', preco:'#FF0000', prog:'#FF0000', txt:'NEGRET\'S CELULARES - NATAL'},
+    {nome:'🟢 Verde Loja', topo:'#22c55e', texto:'#FFFFFF', preco:'#22c55e', prog:'#22c55e', txt:'NEGRET\'S CELULARES - PROMOÇÃO'},
+    {nome:'🔵 Azul', topo:'#2563eb', texto:'#FFFFFF', preco:'#2563eb', prog:'#2563eb', txt:'NEGRET\'S CELULARES - OFERTAS'},
+    {nome:'⚫ Preto / Branco', topo:'#FFFFFF', texto:'#000000', preco:'#FFFFFF', prog:'#FFFFFF', txt:'NEGRET\'S CELULARES'},
+  ]
 
   return (<><style>{css}</style><div className="wrap"><div className="box">
     <div className="header"><div className="logo-icon">N</div><div className="logo"><b>NEGRET'S <span>PAINEL</span></b><small>TV • OUTDOOR • OFERTAS</small></div><a href="/outdoor" target="_blank" className="btn-top" style={{background:'#FFD700',color:'#000'}}>Ver na TV</a><button className="btn-top" style={{background:'transparent',color:'#aaa',border:'1px solid #333'}} onClick={sair}>Sair</button></div>
-    <div className="stats"><div className="stat"><b>{videos.length}</b><span>Vídeos</span></div><div className="stat"><b style={{color:'#7CFFB2'}}>{ativos}</b><span>Ativos na TV</span></div><div className="stat"><b style={{color:'#FFD700'}}>60s</b><span>Por oferta</span></div></div>
+    <div className="stats"><div className="stat"><b>{videos.length}</b><span>Vídeos</span></div><div className="stat"><b style={{color:'#7CFFB2'}}>{ativos}</b><span>Ativos na TV</span></div><div className="stat"><b style={{color:'#FFD700'}}>{videos.length?Math.round(videos.reduce((s,v)=>s+(v.duracao||60),0)/videos.length):60}s</b><span>Tempo médio</span></div></div>
     {msg && <div className="msg">{msg}</div>}
     {editId && <div className="editando"><span>✏️ Editando oferta</span><button onClick={limparForm} style={{background:'#FFD700',border:0,borderRadius:999,padding:'6px 10px',fontWeight:800,fontSize:12,cursor:'pointer'}}>Cancelar edição</button></div>}
+
+    <div className="card"><h2>🎨 Personalizar TV - Barra de cima e cores</h2><p>Muda o layout sem mexer em código</p>
+      <div className="temas">{temas.map(t=>(<button key={t.nome} onClick={()=>setCfg({...cfg, cor_topo:t.topo, cor_texto_topo:t.texto, cor_preco:t.preco, cor_progresso:t.prog, topo_texto:t.txt})}>{t.nome}</button>))}</div>
+      <span className="label">Texto da barra de cima</span>
+      <input className="input" placeholder="Ex: NEGRET'S CELULARES - NATAL" value={cfg.topo_texto} onChange={e=>setCfg({...cfg, topo_texto:e.target.value})} />
+      <span className="label">Cor da barra de cima</span>
+      <div className="cor-row"><input type="color" value={cfg.cor_topo} onChange={e=>setCfg({...cfg, cor_topo:e.target.value})} /><input className="input" value={cfg.cor_topo} onChange={e=>setCfg({...cfg, cor_topo:e.target.value})} /></div>
+      <span className="label">Cor do texto da barra</span>
+      <div className="cor-row"><input type="color" value={cfg.cor_texto_topo} onChange={e=>setCfg({...cfg, cor_texto_topo:e.target.value})} /><input className="input" value={cfg.cor_texto_topo} onChange={e=>setCfg({...cfg, cor_texto_topo:e.target.value})} /></div>
+      <span className="label">Cor do preço e da barrinha</span>
+      <div className="row2"><div className="cor-row"><input type="color" value={cfg.cor_preco} onChange={e=>setCfg({...cfg, cor_preco:e.target.value})} /><input className="input" value={cfg.cor_preco} onChange={e=>setCfg({...cfg, cor_preco:e.target.value})} /></div><div className="cor-row"><input type="color" value={cfg.cor_progresso} onChange={e=>setCfg({...cfg, cor_progresso:e.target.value})} /><input className="input" value={cfg.cor_progresso} onChange={e=>setCfg({...cfg, cor_progresso:e.target.value})} /></div></div>
+      <span className="label">Texto que passa embaixo (ticker)</span>
+      <input className="input" placeholder="Ex: TROCA DE TELA R$ 99..." value={cfg.ticker_texto} onChange={e=>setCfg({...cfg, ticker_texto:e.target.value})} />
+      <div className="preview"><div className="preview-topo" style={{background:cfg.cor_topo, color:cfg.cor_texto_topo}}>{cfg.topo_texto || 'BARRA DE CIMA'}</div><div className="preview-baixo"><div className="preview-preco" style={{color:cfg.cor_preco}}>R$ 1.849</div><div className="preview-barra" style={{background:cfg.cor_progresso}}></div><div style={{color:cfg.cor_preco, fontSize:11, marginTop:8, fontWeight:800}}>{cfg.ticker_texto}</div></div></div>
+      <button className="btn-main" onClick={salvarCfg}>SALVAR LAYOUT DA TV ✅</button>
+    </div>
+
     <div className="card"><h2>🎛️ Controle da TV</h2><p>Troca, pausa ou toca na hora</p><div className="ctrl"><button style={{background:'#22c55e',color:'#fff'}} onClick={()=>comando('play')}>▶ Play</button><button style={{background:'#ef4444',color:'#fff'}} onClick={()=>comando('pause')}>⏸ Pausar</button><button style={{background:'#fff',color:'#000'}} onClick={()=>comando('next')}>⏭ Próximo</button></div></div>
     <div className="card"><h2>{editId ? '✏️ Editar Oferta' : '➕ Nova Oferta'}</h2><p>{editId ? 'Altera só o que precisa e salva' : 'Publica na TV em até 7 segundos'}</p>
       <input className="input" placeholder="Ex: Galaxy E16 5G" value={form.titulo} onChange={e=>setForm({...form,titulo:e.target.value})} />
       <div className="row2"><input className="input" placeholder="De: R$ 4.999" value={form.preco_antigo} onChange={e=>setForm({...form,preco_antigo:e.target.value})} /><input className="input" placeholder="Por: R$ 1.849" value={form.preco_novo} onChange={e=>setForm({...form,preco_novo:e.target.value})} /></div>
       <input className="input" placeholder="Link do vídeo - MP4 / YouTube / Drive" value={form.video_url} onChange={e=>setForm({...form,video_url:e.target.value})} />
-      <span className="label">📱 WhatsApp dessa propaganda - EDITÁVEL</span>
-      <input className="input" placeholder="Ex: 31982517147 - só números com DDD" value={form.whatsapp} onChange={e=>setForm({...form,whatsapp:e.target.value})} inputMode="numeric" />
-      <div style={{fontSize:12,color:'#888',marginTop:6}}>Cada propaganda com seu número. Vazio = sem QR e sem número na TV.</div>
-      {qrPreview && <div className="qr-preview"><img src={qrPreview} alt="QR" /><div><b style={{fontSize:13}}>QR vai abrir: {formataWhats(form.whatsapp)}</b><div style={{fontSize:11,color:'#aaa',marginTop:2}}>Na TV fica pequenininho no canto.</div></div></div>}
-      <div className="row2"><div><span className="label">🏷️ Selo - OFERTA</span><input className="input" placeholder="OFERTA" value={form.selo} onChange={e=>setForm({...form,selo:e.target.value})} /></div><div><span className="label">💳 Pagamento - PAGUE NO PIX</span><input className="input" placeholder="PAGUE NO PIX" value={form.pagamento} onChange={e=>setForm({...form,pagamento:e.target.value})} /></div></div>
-      <div style={{fontSize:12,color:'#888',marginTop:6}}>Ex: Selo = OFERTA, NOVIDADE, BLACK FRIDAY, LIQUIDAÇÃO<br/>Ex: Pagamento = PAGUE NO PIX, 12x SEM JUROS, À VISTA, PARCELADO</div>
+      <span className="label">⏱️ Tempo na TV</span>
+      <div className="tempo-btns">{[15,30,45,60,90,120].map(t=>(<button key={t} className={Number(form.duracao)===t?'on':''} onClick={()=>setForm({...form,duracao:t})}>{t}s</button>))}</div>
+      <div className="row2"><input className="input" type="number" min="5" max="600" value={form.duracao} onChange={e=>setForm({...form,duracao:e.target.value})} /></div>
+      <span className="label">📱 WhatsApp dessa propaganda</span>
+      <input className="input" placeholder="Ex: 31982517147" value={form.whatsapp} onChange={e=>setForm({...form,whatsapp:e.target.value})} inputMode="numeric" />
+      {qrPreview && <div className="qr-preview"><img src={qrPreview} alt="QR" /><div><b style={{fontSize:13}}>QR vai abrir: {formataWhats(form.whatsapp)}</b></div></div>}
+      <div className="row2"><div><span className="label">🏷️ Selo - vazio pra sumir</span><input className="input" placeholder="Ex: OFERTA ou vazio" value={form.selo} onChange={e=>setForm({...form,selo:e.target.value})} /><button className="limpar" onClick={()=>setForm({...form,selo:''})}>✖ Tirar selo</button></div><div><span className="label">💳 Pagamento - vazio pra sumir</span><input className="input" placeholder="Ex: PAGUE NO PIX ou vazio" value={form.pagamento} onChange={e=>setForm({...form,pagamento:e.target.value})} /><button className="limpar" onClick={()=>setForm({...form,pagamento:''})}>✖ Tirar pagamento</button></div></div>
       <button className="btn-main" onClick={salvar}>{editId ? 'SALVAR ALTERAÇÃO ✅' : 'PUBLICAR NA TV 🚀'}</button>
       {editId && <button onClick={limparForm} style={{width:'100%',background:'transparent',border:'1px solid #333',color:'#aaa',padding:12,borderRadius:13,marginTop:8,cursor:'pointer',fontWeight:700}}>Cancelar e criar nova</button>}
     </div>
@@ -115,7 +153,7 @@ export default function Painel(){
     {videos.map(v=>(
       <div key={v.id} className="video">
         <img src={thumb(v.video_url)} className="thumb" alt="" onError={e=>e.target.style.display='none'} />
-        <div className="v-info"><b>{v.titulo}</b><div className="v-preco"><s>{v.preco_antigo}</s> <b style={{color:'#FFD700'}}>{v.preco_novo}</b></div><div className="v-whats">📱 {v.whatsapp ? formataWhats(v.whatsapp) : 'Sem WhatsApp'}</div><span className="chip chip-red">{v.selo || 'OFERTA'}</span><span className="chip chip-green">{v.pagamento || 'PAGUE NO PIX'}</span><br/><span className={`badge ${v.ativo?'b-ativo':'b-pausado'}`}>{v.ativo?'● ATIVO':'○ PAUSADO'}</span></div>
+        <div className="v-info"><b>{v.titulo}</b><div className="v-preco"><s>{v.preco_antigo}</s> <b style={{color:'#FFD700'}}>{v.preco_novo}</b></div><div className="v-whats">📱 {v.whatsapp ? formataWhats(v.whatsapp) : 'Sem WhatsApp'} • ⏱️ {v.duracao||60}s</div>{v.selo && <span className="chip chip-red">{v.selo}</span>}{v.pagamento && <span className="chip chip-green">{v.pagamento}</span>}{!v.selo && !v.pagamento && <span className="chip chip-yellow">Sem selo / sem pagamento</span>}<br/><span className={`badge ${v.ativo?'b-ativo':'b-pausado'}`}>{v.ativo?'● ATIVO':'○ PAUSADO'}</span></div>
         <div className="v-btns"><button className="mini" style={{background:'#FFD700',color:'#000'}} onClick={()=>editar(v)}>✏️ Editar</button><button className="mini" style={{background:v.ativo?'#3f1d1d':'#123322',color:v.ativo?'#ff8a8a':'#7CFFB2'}} onClick={()=>toggle(v)}>{v.ativo?'Pausar':'Ativar'}</button><button className="mini" style={{background:'#ef4444',color:'#fff'}} onClick={()=>excluir(v.id)}>Excluir</button></div>
       </div>
     ))}
