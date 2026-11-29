@@ -16,12 +16,14 @@ function formataWhats(s){
   if(n.length===11) return `(${n.slice(0,2)}) ${n.slice(2,7)}-${n.slice(7)}`
   return s||''
 }
-function normalizaWhats(s){
+function normalizaWhats(s, mensagem){
   let n = (s||'').replace(/\D/g,'')
   if(n.startsWith('55') && n.length===13) n = n.slice(2)
-  if(n.length===11) return `https://wa.me/55${n}`
-  if(n.length===13 && n.startsWith('55')) return `https://wa.me/${n}`
-  return n ? `https://wa.me/55${n}` : ''
+  if(!n) return ''
+  const numero = (n.length===13 ? n : `55${n}`)
+  const msg = (mensagem||'').trim()
+  if(msg) return `https://wa.me/${numero}?text=${encodeURIComponent(msg)}`
+  return `https://wa.me/${numero}`
 }
 function normalizaInsta(s){
   let u = (s||'').trim()
@@ -35,7 +37,7 @@ function qrUrl(link){
 }
 function linkDoQR(cfg){
   if(cfg.qr_tipo==='instagram') return normalizaInsta(cfg.instagram_url)
-  return normalizaWhats(cfg.whatsapp_loja)
+  return normalizaWhats(cfg.whatsapp_loja, cfg.whatsapp_mensagem)
 }
 const WhatsIcon = ({size=14}) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="#25D366"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.6-6.1c-.3-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1-.2.3-.7.8-.9 1-.2.2-.3.2-.6.1a6.7 6.7 0 0 1-3.4-3c-.3-.4 0-.5.1-.7l.4-.5c.1-.2.1-.3 0-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1.1 2.7c.1.2 1.9 2.9 4.6 4 .6.3 1.1.4 1.5.6.6.2 1.2.2 1.6.1.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2-.1-.2-.2-.2-.5-.3z"/></svg>
@@ -47,7 +49,7 @@ export default function Outdoor(){
   const [videos, setVideos] = useState([])
   const [index, setIndex] = useState(0)
   const videoRef = useRef(null)
-  const [cfg, setCfg] = useState({ topo_texto:'NEGRET\'S CELULARES - OFERTAS', cor_topo:'#FFD700', cor_texto_topo:'#000000', cor_preco:'#FFD700', cor_progresso:'#FFD700', cor_rodape_inicio:'#FFD700', cor_rodape_fim:'#FF0000', qr_tipo:'whatsapp', ticker_texto:'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola', mostrar_qr:true, mostrar_selo:true, mostrar_ticker:true, mostrar_titulo:true, whatsapp_loja:'31982517147', instagram_url:'https://instagram.com/negrets.celulares', instagram_nome:'@negrets.celulares', mostrar_instagram:true })
+  const [cfg, setCfg] = useState({ topo_texto:'NEGRET\'S CELULARES - OFERTAS', cor_topo:'#FFD700', cor_texto_topo:'#000000', cor_preco:'#FFD700', cor_progresso:'#FFD700', cor_rodape_inicio:'#FFD700', cor_rodape_fim:'#FF0000', qr_tipo:'whatsapp', ticker_texto:'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola', mostrar_qr:true, mostrar_selo:true, mostrar_ticker:true, mostrar_titulo:true, whatsapp_loja:'31982517147', whatsapp_mensagem:'Olá! Gostaria de saber mais sobre o produto.', instagram_url:'https://instagram.com/negrets.celulares', instagram_nome:'@negrets.celulares', mostrar_instagram:true })
   const [travado, setTravado] = useState(true)
   const [emTelaCheia, setEmTelaCheia] = useState(false)
   const carregar = async () => {
@@ -72,7 +74,7 @@ export default function Outdoor(){
     return ()=> clearTimeout(t)
   },[index, videos.length, duracao, vAtual?.id])
   useEffect(()=>{
-    const canal = supabase.channel('outdoor-final-v10').on('postgres_changes',{event:'*',schema:'public',table:'comando'},(p)=>{
+    const canal = supabase.channel('outdoor-final-v11').on('postgres_changes',{event:'*',schema:'public',table:'comando'},(p)=>{
       const acao = p.new?.acao
       if(acao==='next') setIndex(i => (i+1) % videos.length)
       if(acao==='play') videoRef.current?.play()
