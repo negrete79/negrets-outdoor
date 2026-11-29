@@ -23,11 +23,11 @@ export default function Painel(){
   const [msg, setMsg] = useState('')
   const [editId, setEditId] = useState(null)
   const [form, setForm] = useState({ titulo:'', preco_antigo:'', preco_novo:'', video_url:'', whatsapp:'31982517147', selo:'', pagamento:'', duracao:60 })
-  const [cfg, setCfg] = useState({ topo_texto:'NEGRET\'S CELULARES - OFERTAS', cor_topo:'#FFD700', cor_texto_topo:'#000000', cor_preco:'#FFD700', cor_progresso:'#FFD700', ticker_texto:'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola' })
+  const [cfg, setCfg] = useState({ topo_texto:'NEGRET\'S CELULARES - OFERTAS', cor_topo:'#FFD700', cor_texto_topo:'#000000', cor_preco:'#FFD700', cor_progresso:'#FFD700', ticker_texto:'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola', mostrar_whatsapp:true, mostrar_qr:true, mostrar_contador:true, mostrar_selo:true, mostrar_ticker:true, mostrar_titulo:true })
 
   useEffect(()=>{ if(localStorage.getItem('negrets_logado')==='true') setLogado(true); setCarregando(false) },[])
   const carregar = async () => { const { data } = await supabase.from('videos').select('*').order('ordem',{ascending:true}); if(data) setVideos(data) }
-  const carregarCfg = async () => { const { data } = await supabase.from('config').select('*').eq('id',1).single(); if(data) setCfg(data) }
+  const carregarCfg = async () => { const { data } = await supabase.from('config').select('*').eq('id',1).single(); if(data) setCfg({...cfg, ...data}) }
   useEffect(()=>{ if(logado){ carregar(); carregarCfg() } },[logado])
 
   const login = () => { if(senha==='negrets123'){ localStorage.setItem('negrets_logado','true'); setLogado(true) } else alert('Senha incorreta!') }
@@ -56,7 +56,7 @@ export default function Painel(){
     limparForm(); carregar()
   }
   const salvarCfg = async () => {
-    const { error } = await supabase.from('config').update({ topo_texto:cfg.topo_texto, cor_topo:cfg.cor_topo, cor_texto_topo:cfg.cor_texto_topo, cor_preco:cfg.cor_preco, cor_progresso:cfg.cor_progresso, ticker_texto:cfg.ticker_texto }).eq('id',1)
+    const { error } = await supabase.from('config').update({ topo_texto:cfg.topo_texto, cor_topo:cfg.cor_topo, cor_texto_topo:cfg.cor_texto_topo, cor_preco:cfg.cor_preco, cor_progresso:cfg.cor_progresso, ticker_texto:cfg.ticker_texto, mostrar_whatsapp:cfg.mostrar_whatsapp, mostrar_qr:cfg.mostrar_qr, mostrar_contador:cfg.mostrar_contador, mostrar_selo:cfg.mostrar_selo, mostrar_ticker:cfg.mostrar_ticker, mostrar_titulo:cfg.mostrar_titulo }).eq('id',1)
     if(error) return alert(error.message)
     setMsg('Layout da TV alterado! A TV atualiza em 7 segundos.')
     window.scrollTo({top:0, behavior:'smooth'})
@@ -96,6 +96,7 @@ export default function Painel(){
     .limpar{margin-top:8px;background:transparent;border:1px solid #333;color:#aaa;padding:8px 12px;border-radius:999px;font-size:12px;cursor:pointer}
     .cor-row{display:flex;gap:10px;align-items:center;margin-top:10px} .cor-row input[type=color]{width:52px;height:44px;border:0;border-radius:10px;background:none;cursor:pointer;flex-shrink:0;padding:0} .cor-row .input{margin-top:0;flex:1}
     .preview{margin-top:14px;border-radius:14px;overflow:hidden;border:1px solid #333} .preview-topo{padding:12px;text-align:center;font-weight:900;font-size:14px} .preview-baixo{background:#000;padding:12px} .preview-preco{font-size:28px;font-weight:900} .preview-barra{height:5px;border-radius:99px;margin-top:8px}
+    .sw{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0f0f13;border:1px solid #2e2e38;border-radius:13px;padding:12px 13px;margin-top:9px} .sw b{font-size:14px} .sw small{display:block;color:#888;font-size:11px;font-weight:400} .sw button{border:0;border-radius:999px;padding:8px 14px;font-weight:900;font-size:12px;cursor:pointer;flex-shrink:0;min-width:70px}
   `
 
   if(carregando) return <div className="wrap" style={{display:'flex',alignItems:'center',justifyContent:'center',color:'#FFD700',fontWeight:900}}>Carregando...</div>
@@ -103,6 +104,9 @@ export default function Painel(){
 
   const ativos = videos.filter(v=>v.ativo).length
   const qrPreview = form.whatsapp ? `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent('https://wa.me/55'+soNumero(form.whatsapp))}` : ''
+  const Interruptor = ({label, desc, campo}) => (
+    <div className="sw"><div><b>{label}</b><small>{desc}</small></div><button style={{background:cfg[campo]?'#22c55e':'#333', color:cfg[campo]?'#fff':'#aaa'}} onClick={()=>setCfg({...cfg, [campo]:!cfg[campo]})}>{cfg[campo]?'LIGADO ✅':'DESLIGADO'}</button></div>
+  )
 
   return (<><style>{css}</style><div className="wrap"><div className="box">
     <div className="header"><div className="logo-icon">N</div><div className="logo"><b>NEGRET'S <span>PAINEL</span></b><small>TV • OUTDOOR • OFERTAS</small></div><a href="/outdoor" target="_blank" className="btn-top" style={{background:'#FFD700',color:'#000'}}>Ver na TV</a><button className="btn-top" style={{background:'transparent',color:'#aaa',border:'1px solid #333'}} onClick={sair}>Sair</button></div>
@@ -124,6 +128,14 @@ export default function Painel(){
       <span className="label">Texto que passa embaixo</span>
       <input className="input" placeholder="Ex: TROCA DE TELA R$ 99..." value={cfg.ticker_texto} onChange={e=>setCfg({...cfg, ticker_texto:e.target.value})} />
       <div className="preview"><div className="preview-topo" style={{background:cfg.cor_topo, color:cfg.cor_texto_topo}}>{cfg.topo_texto || 'BARRA DE CIMA'}</div><div className="preview-baixo"><div className="preview-preco" style={{color:cfg.cor_preco}}>R$ 1.849</div><div className="preview-barra" style={{background:cfg.cor_progresso}}></div><div style={{color:cfg.cor_preco, fontSize:11, marginTop:8, fontWeight:800}}>{cfg.ticker_texto}</div></div></div>
+
+      <h2 style={{marginTop:22}}>👁️ O que aparece na TV</h2><p>Desliga o que você não quer, sem apagar o WhatsApp</p>
+      <Interruptor label="📱 WhatsApp lá em cima" desc="A pílula branca no canto. Desliga e o número some da TV, mas continua salvo." campo="mostrar_whatsapp" />
+      <Interruptor label="🔲 QR Code" desc="O quadradinho no canto de baixo." campo="mostrar_qr" />
+      <Interruptor label="🏷️ Selo - Compre agora / OFERTA" desc="O botão vermelho no canto." campo="mostrar_selo" />
+      <Interruptor label="🔤 Título do celular" desc="GALAXY E16 5G embaixo." campo="mostrar_titulo" />
+      <Interruptor label="⏱️ Contador - 1/3 • 60s" desc="O contador embaixo do título." campo="mostrar_contador" />
+      <Interruptor label="📰 Texto que passa embaixo" desc="A faixa preta que passa embaixo." campo="mostrar_ticker" />
       <button className="btn-main" onClick={salvarCfg}>SALVAR LAYOUT DA TV ✅</button>
     </div>
 
