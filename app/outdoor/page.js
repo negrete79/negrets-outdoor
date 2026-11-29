@@ -219,10 +219,10 @@ export default function Outdoor(){
     .antigo{font-size:1.5vw;text-decoration:line-through}
     .preco{font-weight:900;line-height:.9}
     .pagamento{font-size:1.15vw;font-weight:800;margin-top:.5vw;background:rgba(255,255,255,.14);display:inline-block;padding:.35vw .8vw;border-radius:999px}
-    /* QR ASSENTADO NA BARRA AZUL - base em 38px = topo da barra azul */
+    /* QR ASSENTADO NA BARRA AZUL - base em 38px */
     .qr-box{position:absolute;left:12px;bottom:38px;z-index:30;background:#fff;padding:5px;border-radius:6px;line-height:0;box-shadow:0 4px 24px rgba(0,0,0,.6)}
     .qr-box img{width:130px !important;height:130px !important;min-width:130px;min-height:130px;max-width:130px;max-height:130px;display:block}
-    /* ICONES ASSENTADOS NA BARRA PESSEGO - base em 92px = topo da barra pessego */
+    /* ICONES ASSENTADOS NA BARRA PESSEGO - base em 92px */
     .icones{position:absolute;left:155px;bottom:92px;z-index:31;display:flex;flex-direction:column;gap:4px;align-items:center}
     .icone{width:38px;height:38px;border-radius:8px;overflow:hidden;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.5)}
     .selos{position:absolute;top:80px;right:14px;z-index:15;display:flex;gap:6px}
@@ -265,10 +265,8 @@ export default function Outdoor(){
       </div>
     </div>
 
-    {/* QR ASSENTADO NA BARRA AZUL */}
     <div className="qr-box"><img src={qrUrl(linkQR)} alt="QR" /></div>
 
-    {/* ICONES ASSENTADOS NA BARRA PESSEGO */}
     <div className="icones">
       <div className="icone"><IconeWhatsApp /></div>
       <div className="icone"><IconeInstagram /></div>
