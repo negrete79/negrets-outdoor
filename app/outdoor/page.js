@@ -157,7 +157,8 @@ export default function Outdoor(){
     .qr-logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:8px;overflow:hidden;background:#fff;padding:2px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
     .qr-card .cta{font-weight:900;font-size:.75vw;padding:5px 10px;border-radius:999px;white-space:nowrap;color:#fff;display:flex;align-items:center;gap:6px}
     .rodape{position:relative;z-index:100;flex-shrink:0;background:#000}
-    .progress{height:4px;background:#222;margin-right:160px}
+    .progress{height:5px;background:#222;margin-right:160px;overflow:hidden}
+    .progress i{display:block;height:100%;background:#FFD700;transition:width .1s linear}
     .ticker-row{height:42px;display:flex;align-items:center;gap:14px;padding:0 16px;padding-right:162px}
     .live{background:#FFD700;color:#000;font-weight:900;font-size:.9vw;padding:4px 10px;border-radius:999px;flex-shrink:0;display:flex;align-items:center;gap:6px}
     .live i{width:8px;height:8px;background:#FF0000;border-radius:50%;display:inline-block;animation:pulseDot 1s infinite}
