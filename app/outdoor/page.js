@@ -34,7 +34,7 @@ function linkDoQR(cfg, videoAtual){
 function tipoVideo(url){
   const u = (url||'')
   const yt = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/)
-  if(yt) return { tipo:'youtube', id: yt[1], embed:`https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=1&loop=1&playlist=${yt[1]}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&fs=0` }
+  if(yt) return { tipo:'youtube', id: yt[1], embed:`https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=1&loop=1&playlist=${yt[1]}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&fs=0&enablejsapi=1&vq=hd2160&hd=1&quality=hd2160&iv_load_policy=3` }
   const drive = u.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/)
   if(drive) return { tipo:'mp4', src:`https://drive.google.com/uc?export=download&id=${drive[1]}` }
   if(u.includes('drive.google.com') && u.includes('id=')){
@@ -46,7 +46,7 @@ function tipoVideo(url){
 }
 function thumb(url){
   const m = (url||'').match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/)
-  if(m) return `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`
+  if(m) return `https://i.ytimg.com/vi/${m[1]}/maxresdefault.jpg`
   return url || ''
 }
 function IconeWhatsApp(){
@@ -65,6 +65,7 @@ export default function Outdoor(){
   const [mostraPlay, setMostraPlay] = useState(false)
   const [progresso, setProgresso] = useState(0)
   const videoRef = useRef(null)
+  const ytPlayerRef = useRef(null)
 
   const carregar = useCallback(async () => {
     try{
@@ -89,6 +90,44 @@ export default function Outdoor(){
     return []
   },[cfg.slider_imagens, cfg.propaganda_imagem_url])
 
+  // FORÇA 4K NO YOUTUBE - invisível, não muda layout
+  useEffect(()=>{
+    if(vInfo.tipo !== 'youtube' || usarPropaganda) return
+    const criarPlayer = () => {
+      try{
+        if(!window.YT || !window.YT.Player) return
+        if(ytPlayerRef.current) { try{ ytPlayerRef.current.destroy() }catch(e){} }
+        ytPlayerRef.current = new window.YT.Player('yt-player', {
+          events: {
+            onReady: (e) => {
+              e.target.mute()
+              e.target.playVideo()
+              try{ e.target.setPlaybackQualityRange('hd2160', 'hd2160') }catch(err){}
+              try{ e.target.setPlaybackQuality('hd2160') }catch(err){}
+            },
+            onStateChange: (e) => {
+              // 0 = acabou o vídeo, passa pro próximo na hora certa
+              if(e.data === 0) setIndice(i=>i+1)
+            }
+          }
+        })
+        // Tenta forçar 4K de novo depois de 2s e 5s, porque o YouTube abaixa sozinho no começo
+        setTimeout(()=>{ try{ ytPlayerRef.current?.setPlaybackQualityRange('hd2160','hd2160'); ytPlayerRef.current?.setPlaybackQuality('hd2160') }catch(e){} }, 2000)
+        setTimeout(()=>{ try{ ytPlayerRef.current?.setPlaybackQualityRange('hd2160','hd2160'); ytPlayerRef.current?.setPlaybackQuality('hd2160') }catch(e){} }, 5000)
+      }catch(e){}
+    }
+    if(!window.YT){
+      const s = document.createElement('script')
+      s.src = 'https://www.youtube.com/iframe_api'
+      s.async = true
+      document.body.appendChild(s)
+      window.onYouTubeIframeAPIReady = criarPlayer
+    } else {
+      criarPlayer()
+    }
+    return ()=>{ try{ ytPlayerRef.current?.destroy(); ytPlayerRef.current = null }catch(e){} }
+  },[videoAtual?.id, indice, vInfo.tipo, usarPropaganda])
+
   useEffect(()=>{
     if(!usarPropaganda || imagensSlider.length<=1) return
     const intervalo = Math.max(2, Number(cfg.slider_intervalo)||4)*1000
@@ -107,12 +146,13 @@ export default function Outdoor(){
   useEffect(()=>{ if(!falhou) return; const t=setTimeout(()=>{ setIndice(i=>i+1); setFalhou(false) },2500); return ()=>clearTimeout(t) },[falhou])
   useEffect(()=>{
     if(!videoAtual || usarPropaganda) return
-    const dur = (Number(videoAtual.duracao)||30)*1000
+    // CORRIGIDO: agora lê duracao_segundos (do painel) e não mais duracao
+    const dur = (Number(videoAtual.duracao_segundos) || Number(videoAtual.duracao) || 30)*1000
     const inicio = Date.now()
     const t = setInterval(()=> setProgresso(Math.min(100, ((Date.now()-inicio)/dur)*100)), 80)
     const fim = setTimeout(()=> setIndice(i=>i+1), dur)
     return ()=>{ clearInterval(t); clearTimeout(fim) }
-  },[videoAtual?.id, indice, usarPropaganda])
+  },[videoAtual?.id, videoAtual?.duracao_segundos, videoAtual?.duracao, indice, usarPropaganda])
 
   const destravar = () => {
     setMostraPlay(false)
@@ -176,7 +216,7 @@ export default function Outdoor(){
     </div>
     <div className="meio">
       <div className="video-wrap">
-        {videoAtual && !falhou && vInfo.tipo==='youtube' && (<iframe key={videoAtual.id+'-'+indice} src={vInfo.embed} allow="autoplay; encrypted-media" title="video" />)}
+        {videoAtual && !falhou && vInfo.tipo==='youtube' && (<iframe id="yt-player" key={videoAtual.id+'-'+indice} src={vInfo.embed} allow="autoplay; encrypted-media" title="video" />)}
         {videoAtual && !falhou && vInfo.tipo==='mp4' && (<video ref={videoRef} key={videoAtual.id+'-'+indice} src={vInfo.src} autoPlay muted playsInline preload="auto" onEnded={()=>setIndice(i=>i+1)} onError={()=>setFalhou(true)} />)}
         {videoAtual && falhou && (<img className="bgimg" src={thumb(videoAtual.video_url)} alt="" />)}
         {!videoAtual && imagensSlider.length>0 && (<img key={idxSlider} className="slider-img" src={imagensSlider[idxSlider]} alt="" />)}
