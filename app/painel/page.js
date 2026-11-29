@@ -1,10 +1,9 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
-import {
-  LayoutDashboard, Monitor, Megaphone, Film, DollarSign, BarChart3,
-  HelpCircle, Settings, LogOut, Plus, Trash2, Play, Check, Maximize2, X, Bell
-} from 'lucide-react'
+
+// SEM lucide-react - usando emoji, funciona no Android sem instalar nada
+const Icon = ({ children }) => <span style={{ fontSize: '18px', lineHeight: 1 }}>{children}</span>
 
 const COLOR_THEMES = {
   classico: { name:'Clássico', swatches:['#1E3A5F','#F4F4F6','#D97724'], headerBg:'#F8FAFC', headerText:'#1E293B', sidebarBg:'#1E3A5F', promoText:'#F59E0B', tickerBg:'#D97724', tickerText:'#FFFFFF', footerBg:'#0F172A', footerText:'#E2E8F0' },
@@ -52,12 +51,11 @@ export default function BillboardAdmin(){
   const [whatsappLoja,setWhatsappLoja]=useState('31982517147')
 
   useEffect(()=>{ if(localStorage.getItem('negrets_logado')==='true') setLogado(true) },[])
-
   const carregar=async()=>{
     const r1=await supabase.from('videos').select('*').order('ordem',{ascending:true})
     if(r1.data && r1.data.length>0){
       const v=r1.data.map(x=>({id:String(x.id), youtubeId:extractYouTubeId(x.video_url), title:x.titulo, url:x.video_url, preco_novo:x.preco_novo, preco_antigo:x.preco_antigo, ativo:x.ativo}))
-      setVideos(v); if(!selectedVideoId) setSelectedVideoId(v[0].id)
+      setVideos(v); setSelectedVideoId(v[0].id)
     }
     const r2=await supabase.from('config').select('*').eq('id',1).single()
     if(r2.data){
@@ -69,7 +67,6 @@ export default function BillboardAdmin(){
     }
   }
   useEffect(()=>{ if(logado) carregar() },[logado])
-
   const login=()=>{ if(senha==='negrets123'){ localStorage.setItem('negrets_logado','true'); setLogado(true) } else alert('Senha incorreta!') }
   const activeVideo=videos.find(v=>v.id===selectedVideoId)||videos[0]
 
@@ -88,7 +85,6 @@ export default function BillboardAdmin(){
     const filtered=videos.filter(v=>v.id!==id); setVideos(filtered)
     if(selectedVideoId===id && filtered.length>0) setSelectedVideoId(filtered[0].id)
   }
-
   const handleSave=async()=>{
     const payload={topo_texto:headerText, ticker_texto:tickerText, propaganda_titulo:promoText, whatsapp_loja:soNumero(whatsappLoja), cor_barra:currentTheme.headerBg, cor_barra_inferior:currentTheme.tickerBg, cor_preco:currentTheme.promoText}
     const { error }=await supabase.from('config').update(payload).eq('id',1)
@@ -146,53 +142,48 @@ export default function BillboardAdmin(){
         <div>
           <div className="h-16 px-5 flex items-center gap-2.5 border-b border-zinc-800/80"><div className="w-8 h-8 rounded-full bg-sky-500/20 border-2 border-sky-400 flex items-center justify-center font-black text-sky-400">N</div><span className="font-bold text-lg tracking-tight text-white">NEGRET'S</span></div>
           <nav className="p-3 space-y-1">
-            {[{name:'Visão Geral',icon:LayoutDashboard},{name:'Outdoors',icon:Monitor},{name:'Campanhas',icon:Megaphone},{name:'Mídias',icon:Film},{name:'Financeiro',icon:DollarSign},{name:'Relatórios',icon:BarChart3}].map(item=>(
-              <button key={item.name} onClick={()=>setActiveNav(item.name)} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm ${activeNav===item.name?'bg-sky-400 text-black font-bold':'text-zinc-400 hover:bg-zinc-800'}`}><item.icon size={18} />{item.name}</button>
+            {[{name:'Visão Geral',icon:'📊'},{name:'Outdoors',icon:'🖥️'},{name:'Campanhas',icon:'📣'},{name:'Mídias',icon:'🎬'},{name:'Financeiro',icon:'💰'},{name:'Relatórios',icon:'📈'}].map(item=>(
+              <button key={item.name} onClick={()=>setActiveNav(item.name)} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm ${activeNav===item.name?'bg-sky-400 text-black font-bold':'text-zinc-400 hover:bg-zinc-800'}`}><Icon>{item.icon}</Icon>{item.name}</button>
             ))}
           </nav>
         </div>
         <div className="p-3 space-y-1 border-t border-zinc-800/80">
-          <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-zinc-400"><HelpCircle size={18} />Suporte</button>
-          <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-zinc-400"><Settings size={18} />Configurações</button>
-          <button onClick={()=>{localStorage.removeItem('negrets_logado');setLogado(false)}} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-red-400"><LogOut size={18} />Sair</button>
+          <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-zinc-400"><Icon>❓</Icon>Suporte</button>
+          <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-zinc-400"><Icon>⚙️</Icon>Configurações</button>
+          <button onClick={()=>{localStorage.removeItem('negrets_logado');setLogado(false)}} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-red-400"><Icon>🚪</Icon>Sair</button>
         </div>
       </aside>
-
       <main className="flex-1 p-4 md:p-6 overflow-y-auto">
         <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
           <div><h1 className="text-xl font-bold text-white">Personalização e Conteúdo de Tela</h1><p className="text-zinc-500 text-sm">Gerencie o conteúdo exibido no seu outdoor digital</p></div>
-          <div className="flex gap-2"><button onClick={()=>setIsFullscreenPreview(true)} className="bg-zinc-800 text-white px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2"><Maximize2 size={16} />Pré-visualização</button><button onClick={handleSave} className="bg-sky-400 text-black px-4 py-2 rounded-lg text-sm font-black flex items-center gap-2"><Check size={16} />Salvar Alterações</button></div>
+          <div className="flex gap-2"><button onClick={()=>setIsFullscreenPreview(true)} className="bg-zinc-800 text-white px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2">⛶ Pré-visualização</button><button onClick={handleSave} className="bg-sky-400 text-black px-4 py-2 rounded-lg text-sm font-black flex items-center gap-2">✅ Salvar Alterações</button></div>
         </div>
-
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
           <div className="lg:col-span-3 space-y-4">
             <div className="bg-[#181A1F] border border-zinc-800 rounded-xl p-4">
-              <h3 className="font-bold text-white flex items-center gap-2"><Film size={18} /> 1) Upload e Gerenciamento de Vídeos</h3>
-              <form onSubmit={handleAddVideo} className="flex gap-2 mt-3"><input value={youtubeUrl} onChange={e=>setYoutubeUrl(e.target.value)} placeholder="Cole o link do YouTube aqui..." className="flex-1 bg-black border border-zinc-700 rounded-lg px-3 py-2.5 text-sm text-white outline-none" /><button type="submit" className="bg-sky-400 text-black px-4 rounded-lg font-bold text-sm flex items-center gap-1"><Plus size={16} />Adicionar</button></form>
+              <h3 className="font-bold text-white">🎬 1) Upload e Gerenciamento de Vídeos</h3>
+              <form onSubmit={handleAddVideo} className="flex gap-2 mt-3"><input value={youtubeUrl} onChange={e=>setYoutubeUrl(e.target.value)} placeholder="Cole o link do YouTube aqui..." className="flex-1 bg-black border border-zinc-700 rounded-lg px-3 py-2.5 text-sm text-white outline-none" /><button type="submit" className="bg-sky-400 text-black px-4 rounded-lg font-bold text-sm">+ Adicionar</button></form>
               <div className="flex gap-2 mt-2"><input value={precoAntigo} onChange={e=>setPrecoAntigo(e.target.value)} placeholder="De: R$ 4.999" className="flex-1 bg-black border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" /><input value={precoNovo} onChange={e=>setPrecoNovo(e.target.value)} placeholder="Por: R$ 1.849" className="flex-1 bg-black border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white" /></div>
               <div className="space-y-2 mt-3">{videos.map(v=>(
                 <div key={v.id} onClick={()=>setSelectedVideoId(v.id)} className={`flex items-center gap-3 p-2 rounded-lg border cursor-pointer ${selectedVideoId===v.id?'border-sky-400 bg-sky-400/10':'border-zinc-800'}`}>
                   <img src={thumb(v.url)} className="w-16 h-10 object-cover rounded bg-black" alt="" />
                   <div className="flex-1 min-w-0"><p className="text-sm font-medium text-white truncate">{v.title}</p><p className="text-xs text-zinc-500">{v.url}</p></div>
-                  <button onClick={e=>{e.stopPropagation();setSelectedVideoId(v.id)}} className="text-sky-400"><Play size={18} /></button>
-                  <button onClick={e=>{e.stopPropagation();handleDeleteVideo(v.id)}} className="text-red-400"><Trash2 size={18} /></button>
+                  <button onClick={e=>{e.stopPropagation();setSelectedVideoId(v.id)}} className="text-sky-400">▶️</button>
+                  <button onClick={e=>{e.stopPropagation();handleDeleteVideo(v.id)}} className="text-red-400">🗑️</button>
                 </div>
               ))}{videos.length===0&&<p className="text-zinc-500 text-sm">Nenhum vídeo ainda. Cola um link do YouTube acima.</p>}</div>
             </div>
-
             <div className="bg-[#181A1F] border border-zinc-800 rounded-xl p-4">
               <h3 className="font-bold text-white">2) Letreiro de Promoção (Ticker)</h3>
               <input value={tickerText} onChange={e=>setTickerText(e.target.value)} className="w-full mt-3 bg-black border border-zinc-700 rounded-lg px-3 py-2.5 text-sm text-white outline-none" />
               <div className="flex gap-4 mt-3 flex-wrap"><label className="text-sm text-zinc-400">Velocidade: {tickerSpeed}s <input type="range" min="5" max="30" value={tickerSpeed} onChange={e=>setTickerSpeed(Number(e.target.value))} className="block w-40" /></label><label className="text-sm text-zinc-400">Direção: <select value={tickerDirection} onChange={e=>setTickerDirection(e.target.value)} className="bg-black border border-zinc-700 rounded-lg px-2 py-1 text-white ml-1"><option value="right-to-left">Da direita pra esquerda →</option><option value="left-to-right">Da esquerda pra direita ←</option></select></label></div>
             </div>
-
             <div className="bg-[#181A1F] border border-zinc-800 rounded-xl p-4">
               <h3 className="font-bold text-white">3) QR Code e Redes Sociais</h3>
               <div className="flex gap-2 mt-3"><input value={qrUrl} onChange={e=>setQrUrl(e.target.value)} placeholder="Link do QR - Ex: https://wa.me/..." className="flex-1 bg-black border border-zinc-700 rounded-lg px-3 py-2.5 text-sm text-white outline-none" /><button onClick={()=>setActiveQrUrl(qrUrl)} className="bg-sky-400 text-black px-4 rounded-lg font-bold text-sm">Gerar QR Code</button></div>
               <input value={whatsappLoja} onChange={e=>setWhatsappLoja(e.target.value)} placeholder="WhatsApp loja - 31982517147" className="w-full mt-2 bg-black border border-zinc-700 rounded-lg px-3 py-2.5 text-sm text-white outline-none" />
               <div className="flex gap-2 mt-3"><button onClick={()=>setSelectedIcons({...selectedIcons,whatsapp:!selectedIcons.whatsapp})} className={`px-3 py-2 rounded-lg text-sm font-bold ${selectedIcons.whatsapp?'bg-emerald-500 text-white':'bg-zinc-800 text-zinc-400'}`}>💬 WhatsApp {selectedIcons.whatsapp?'✅':''}</button><button onClick={()=>setSelectedIcons({...selectedIcons,instagram:!selectedIcons.instagram})} className={`px-3 py-2 rounded-lg text-sm font-bold ${selectedIcons.instagram?'bg-pink-600 text-white':'bg-zinc-800 text-zinc-400'}`}>📸 Instagram {selectedIcons.instagram?'✅':''}</button><button onClick={()=>setShowSocialIcons(!showSocialIcons)} className="px-3 py-2 rounded-lg text-sm bg-zinc-800">Ícones: {showSocialIcons?'ON':'OFF'}</button></div>
             </div>
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="bg-[#181A1F] border border-zinc-800 rounded-xl p-4">
                 <h3 className="font-bold text-white">4) Cores do Layout</h3>
@@ -209,10 +200,9 @@ export default function BillboardAdmin(){
               </div>
             </div>
           </div>
-
           <div className="lg:col-span-2">
             <div className="bg-[#181A1F] border border-zinc-800 rounded-xl p-4 sticky top-4">
-              <div className="flex items-center justify-between mb-3"><h3 className="font-bold text-white flex items-center gap-2"><Bell size={16} />Pré-visualização em tempo real</h3><span className="text-xs bg-emerald-500/20 text-emerald-400 px-2 py-1 rounded-full">● AO VIVO</span></div>
+              <div className="flex items-center justify-between mb-3"><h3 className="font-bold text-white">🔔 Pré-visualização em tempo real</h3><span className="text-xs bg-emerald-500/20 text-emerald-400 px-2 py-1 rounded-full">● AO VIVO</span></div>
               <BillboardScreen />
               <div className="flex gap-2 mt-3"><button onClick={handleSave} className="flex-1 bg-zinc-800 py-2.5 rounded-lg text-sm font-bold">Salvar Alterações</button><a href="/outdoor" target="_blank" className="flex-1 bg-sky-400 text-black py-2.5 rounded-lg text-sm font-black text-center">Ver na TV ↗</a></div>
               <p className="text-xs text-zinc-500 mt-2">Vídeo ativo: {activeVideo?.title||'Nenhum'} • Tema: {currentTheme.name}</p>
@@ -220,10 +210,9 @@ export default function BillboardAdmin(){
           </div>
         </div>
       </main>
-
       {isFullscreenPreview&&(
         <div className="fixed inset-0 bg-black/90 z-50 flex flex-col items-center justify-center p-4">
-          <button onClick={()=>setIsFullscreenPreview(false)} className="self-end mb-3 bg-white text-black px-4 py-2 rounded-lg font-bold flex items-center gap-2"><X size={18} />Fechar</button>
+          <button onClick={()=>setIsFullscreenPreview(false)} className="self-end mb-3 bg-white text-black px-4 py-2 rounded-lg font-bold">✕ Fechar</button>
           <BillboardScreen expanded={true} />
         </div>
       )}
