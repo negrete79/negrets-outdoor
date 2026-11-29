@@ -3,14 +3,24 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 
 const FONTES = [
-  { nome: 'Anton - Forte / Loja', valor: 'Anton' },
-  { nome: 'Bebas Neue - Promoção', valor: 'Bebas Neue' },
-  { nome: 'Archivo Black - Impacto', valor: 'Archivo Black' },
-  { nome: 'Oswald - Elegante', valor: 'Oswald' },
-  { nome: 'Montserrat - Moderna', valor: 'Montserrat' },
-  { nome: 'Poppins - Redonda', valor: 'Poppins' },
-  { nome: 'Inter - Limpa', valor: 'Inter' },
-  { nome: 'Roboto Condensed - TV', valor: 'Roboto Condensed' },
+  { nome: '🔥 Anton - Forte Loja', valor: 'Anton' },
+  { nome: '💥 Bebas Neue - Promoção', valor: 'Bebas Neue' },
+  { nome: '💣 Archivo Black - Impacto', valor: 'Archivo Black' },
+  { nome: '🎯 Alfa Slab One - Retrô Forte', valor: 'Alfa Slab One' },
+  { nome: '🍭 Luckiest Guy - Divertido', valor: 'Luckiest Guy' },
+  { nome: '🧸 Titan One - Gordinha', valor: 'Titan One' },
+  { nome: '🎨 Fredoka - Moderna Redonda', valor: 'Fredoka' },
+  { nome: '⚡ Lilita One - Pop', valor: 'Lilita One' },
+  { nome: '💎 Righteous - Estilosa', valor: 'Righteous' },
+  { nome: '🚀 Russo One - Tech', valor: 'Russo One' },
+  { nome: '🎬 Bangers - Quadrinhos', valor: 'Bangers' },
+  { nome: '👑 Oswald - Elegante', valor: 'Oswald' },
+  { nome: '✨ Montserrat - Moderna', valor: 'Montserrat' },
+  { nome: '🟢 Poppins - Redonda', valor: 'Poppins' },
+  { nome: '🧼 Inter - Limpa', valor: 'Inter' },
+  { nome: '📺 Roboto Condensed - TV', valor: 'Roboto Condensed' },
+  { nome: '🖤 Barlow Condensed - Jornal', valor: 'Barlow Condensed' },
+  { nome: '⭐ Archivo - Profissional', valor: 'Archivo' },
 ]
 
 export default function Painel() {
@@ -39,6 +49,7 @@ export default function Painel() {
     cor_letreiro_fundo: '#000000',
     cor_letreiro_texto: '#FFFFFF',
     cor_barra_progresso: '#FFD700',
+    velocidade_letreiro: 18,
   })
   const [form, setForm] = useState({ titulo: '', video_url: '', preco_antigo: '', preco_novo: '', whatsapp: '31982517147' })
   const [editId, setEditId] = useState(null)
@@ -95,7 +106,8 @@ export default function Painel() {
   }
 
   async function salvarCfg() {
-    const { error } = await supabase.from('config').update({
+    const dados = {
+      id: 1,
       topo_texto: cfg.topo_texto,
       ticker_texto: cfg.ticker_texto,
       propaganda_titulo: cfg.propaganda_titulo,
@@ -117,9 +129,11 @@ export default function Painel() {
       cor_letreiro_fundo: cfg.cor_letreiro_fundo,
       cor_letreiro_texto: cfg.cor_letreiro_texto,
       cor_barra_progresso: cfg.cor_barra_progresso,
-    }).eq('id', 1)
-    if (error) return alert('ERRO: ' + error.message)
-    setMsg('✅ Textos, cores e fontes salvos! Vale pra TODOS os vídeos')
+      velocidade_letreiro: cfg.velocidade_letreiro || 18,
+    }
+    const { error } = await supabase.from('config').upsert(dados, { onConflict: 'id' })
+    if (error) return alert('ERRO AO SALVAR: ' + error.message + '\nRoda o SQL do Passo 1 no Supabase!')
+    setMsg('✅ Salvo! Textos, cores, fontes e velocidade gravados. TV atualiza em 7s')
     setTimeout(() => setMsg(''), 3000)
   }
 
@@ -141,7 +155,7 @@ export default function Painel() {
   }
 
   const css = `
-    @import url('https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;700;800;900&family=Montserrat:wght@700;800;900&family=Oswald:wght@600;700&family=Poppins:wght@700;800;900&family=Roboto+Condensed:wght@700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Archivo:wght@700;800;900&family=Alfa+Slab+One&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Fredoka:wght@600;700&family=Inter:wght@400;700;800;900&family=Lilita+One&family=Luckiest+Guy&family=Montserrat:wght@700;800;900&family=Oswald:wght@600;700&family=Poppins:wght@700;800;900&family=Righteous&family=Roboto+Condensed:wght@700&family=Russo+One&family=Titan+One&display=swap');
     *{box-sizing:border-box} body{margin:0;font-family:Inter,Arial,sans-serif;background:#f3f4f6}
     .wrap{max-width:620px;margin:0 auto;padding:16px}
     .card{background:#fff;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
@@ -262,7 +276,12 @@ export default function Painel() {
             <input type="range" min="12" max="36" value={cfg.tamanho_letreiro || 20} onChange={e => setCfg({ ...cfg, tamanho_letreiro: Number(e.target.value) })} />
           </div>
         </div>
-        <div className="row">
+        <div style={{ marginTop: 10 }}>
+          <label>Velocidade do letreiro: {cfg.velocidade_letreiro || 18}s - {(cfg.velocidade_letreiro || 18) <= 10 ? '⚡ Muito rápido' : (cfg.velocidade_letreiro || 18) <= 18 ? '▶ Normal' : (cfg.velocidade_letreiro || 18) <= 30 ? '🐢 Devagar' : '🐌 Bem devagar'}</label>
+          <input type="range" min="6" max="60" value={cfg.velocidade_letreiro || 18} onChange={e => setCfg({ ...cfg, velocidade_letreiro: Number(e.target.value) })} />
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#888' }}><span>⚡ Rápido 6s</span><span>Normal 18s</span><span>Devagar 60s</span></div>
+        </div>
+        <div className="row" style={{ marginTop: 10 }}>
           <div><label>Cor do letreiro</label><input type="color" value={cfg.cor_letreiro_texto || '#FFFFFF'} onChange={e => setCfg({ ...cfg, cor_letreiro_texto: e.target.value })} style={{ width: '100%', height: 44, border: '1px solid #ddd', borderRadius: 10 }} /></div>
           <div><label>Fundo do letreiro</label><input type="color" value={cfg.cor_letreiro_fundo || '#000000'} onChange={e => setCfg({ ...cfg, cor_letreiro_fundo: e.target.value })} style={{ width: '100%', height: 44, border: '1px solid #ddd', borderRadius: 10 }} /></div>
           <div><label>Barra de progresso</label><input type="color" value={cfg.cor_barra_progresso || '#FFD700'} onChange={e => setCfg({ ...cfg, cor_barra_progresso: e.target.value })} style={{ width: '100%', height: 44, border: '1px solid #ddd', borderRadius: 10 }} /></div>
