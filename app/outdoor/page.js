@@ -164,6 +164,7 @@ export default function Outdoor(){
     .live i{width:8px;height:8px;background:#FF0000;border-radius:50%;display:inline-block;animation:pulseDot 1s infinite}
     .ticker{flex:1;overflow:hidden;white-space:nowrap}
     .ticker span{display:inline-block;animation:marq 18s linear infinite;font-size:1.15vw;font-weight:800}
+    .barra-amarela-fixa{height:8px;background:#FFD700;margin-right:160px}
     .play-btn{position:absolute;inset:0;z-index:200;background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;border:0;width:100%;color:#fff}
     .play-btn b{font-size:4vw;background:#FFD700;color:#000;padding:1.2vw 2.5vw;border-radius:999px}
     .slider-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -193,6 +194,7 @@ export default function Outdoor(){
     <div className="rodape" style={{fontFamily:fonteTexto}}>
       <div className="progress"><i style={{width:`${progresso}%`}} /></div>
       <div className="ticker-row"><span className="live"><i /> AO VIVO NA LOJA</span><div className="ticker"><span>{textoLetreiro}</span></div></div>
+      <div className="barra-amarela-fixa" />
     </div>
     <div className="qr-card">
       <div className="qr-wrap">
