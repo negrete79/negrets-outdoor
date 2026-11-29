@@ -180,15 +180,14 @@ export default function Outdoor(){
     if(!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(()=>{})
   }
 
-  // Obedece o painel
   const fonteTopo = cfg.fonte_topo || 'Anton'
   const fonteTitulo = cfg.fonte_titulo || 'Anton'
   const fonteLetreiro = cfg.fonte_letreiro || 'Inter'
   const fontePreco = cfg.fonte_preco || 'Anton'
   const tamTopo = (Number(cfg.tamanho_topo) || 28) * 1.35
-  const tamTitulo = (Number(cfg.tamanho_titulo) || 68) * 1.05
+  const tamTitulo = (Number(cfg.tamanho_titulo) || 68) * 1.0
   const tamLetreiro = (Number(cfg.tamanho_letreiro) || 20) * 1.35
-  const tamPreco = (Number(cfg.tamanho_preco) || 84) * 1.05
+  const tamPreco = (Number(cfg.tamanho_preco) || 84) * 1.0
   const velocidadeLetreiro = Number(cfg.velocidade_letreiro) || 18
 
   const selosAtual = videoAtual ? (videoAtual.selo||'').split(',').map(s=>s.trim()).filter(Boolean) : []
@@ -208,63 +207,64 @@ export default function Outdoor(){
     *{box-sizing:border-box;user-select:none} body{margin:0;background:#000;overflow:hidden}
     @keyframes marq{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
     .tv{width:100vw;height:100vh;height:100dvh;background:#000;color:#fff;display:flex;flex-direction:column;overflow:hidden;cursor:none;position:relative}
-    /* FAIXA DE CIMA - igual ao print */
-    .topo{flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:14px 16px;text-align:center;line-height:1;font-weight:900;letter-spacing:.5px;z-index:100}
-    /* MEIO - ESQUERDA TEXTO + DIREITA VIDEO - igual ao print */
-    .meio{flex:1;display:flex;overflow:hidden;position:relative;background:#000}
-    .esquerda{width:38%;flex-shrink:0;display:flex;flex-direction:column;justify-content:center;padding:2.2vw 2.2vw 1.6vw;position:relative;z-index:10}
-    .titulo{font-weight:900;line-height:.92;text-transform:uppercase;text-shadow:0 4px 24px rgba(0,0,0,.3)}
-    .preco-row{display:flex;gap:1vw;align-items:baseline;margin-top:1vw}
-    .antigo{font-size:1.6vw;text-decoration:line-through;opacity:.8}
+    .topo{flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:12px 16px;text-align:center;line-height:1;font-weight:900;z-index:10}
+    .meio{flex:1;display:flex;overflow:hidden;min-height:0;background:#000}
+    /* ESQUERDA - painel fixo, nao invade o video */
+    .esquerda{width:35%;flex-shrink:0;display:flex;flex-direction:column;justify-content:space-between;padding:1.8vw 1.8vw 1.2vw;overflow:hidden}
+    .titulo{font-weight:900;line-height:.92;text-transform:uppercase}
+    .preco-row{display:flex;gap:.8vw;align-items:baseline;margin-top:.8vw;flex-wrap:wrap}
+    .antigo{font-size:1.5vw;text-decoration:line-through;opacity:.8}
     .preco{font-weight:900;line-height:.9}
-    .pagamento{font-size:1.3vw;font-weight:800;margin-top:.6vw;background:rgba(255,255,255,.12);display:inline-block;padding:.4vw .9vw;border-radius:999px}
-    .qr-area{margin-top:1.4vw;display:flex;align-items:center;gap:1vw}
-    .qr-box{background:#fff;padding:8px;border-radius:10px;flex-shrink:0}
-    .qr-box img{width:7.5vw;height:7.5vw;display:block;min-width:90px;min-height:90px}
-    .qr-lado{display:flex;flex-direction:column;gap:.6vw}
-    .icones{display:flex;gap:.5vw}
-    .icone{width:2.2vw;height:2.2vw;min-width:28px;min-height:28px;border-radius:8px;overflow:hidden}
-    .qr-texto{font-size:1vw;font-weight:700;line-height:1.2;opacity:.9}
-    .direita{flex:1;position:relative;overflow:hidden;background:#000}
-    .video-wrap{position:absolute;inset:0;z-index:1;background:#000;overflow:hidden}
+    .pagamento{font-size:1.15vw;font-weight:800;margin-top:.5vw;background:rgba(255,255,255,.12);display:inline-block;padding:.35vw .8vw;border-radius:999px}
+    /* QR - AGORA DENTRO DA ESQUERDA, NUNCA EM CIMA DO VIDEO */
+    .qr-area{margin-top:auto;padding-top:1vw;display:flex;align-items:center;gap:.9vw;border-top:1px solid rgba(255,255,255,.15)}
+    .qr-box{background:#fff;padding:6px;border-radius:8px;flex-shrink:0;line-height:0}
+    .qr-box img{width:92px;height:92px;display:block}
+    .qr-lado{display:flex;flex-direction:column;gap:.45vw;min-width:0}
+    .icones{display:flex;gap:.4vw}
+    .icone{width:26px;height:26px;border-radius:6px;overflow:hidden;flex-shrink:0}
+    .qr-texto{font-size:.95vw;font-weight:700;line-height:1.25;opacity:.95}
+    /* DIREITA - VIDEO LIMPO, SEM NADA EM CIMA */
+    .direita{flex:1;position:relative;overflow:hidden;background:#000;min-width:0}
+    .video-wrap{position:absolute;inset:0;background:#000;overflow:hidden}
     .video-wrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     .video-wrap iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(1.18);width:177.78vh;height:100vh;min-width:100vw;min-height:56.25vw;border:0;pointer-events:none}
     .video-wrap .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     .slider-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-    .selos{position:absolute;top:1vw;right:1vw;z-index:60;display:flex;gap:.5vw}
-    .selo{background:#FF0000;color:#fff;font-weight:900;font-size:1vw;padding:.4vw .9vw;border-radius:999px}
-    /* FAIXA DE OFERTA - igual ao print */
-    .faixa-oferta{flex-shrink:0;overflow:hidden;white-space:nowrap;display:flex;align-items:center;height:52px;padding:0 16px;z-index:100}
+    .selos{position:absolute;top:12px;left:12px;z-index:10;display:flex;gap:6px}
+    .selo{background:#FF0000;color:#fff;font-weight:900;font-size:11px;padding:5px 10px;border-radius:999px}
+    .faixa-oferta{flex-shrink:0;overflow:hidden;white-space:nowrap;display:flex;align-items:center;height:48px;padding:0 16px;z-index:10}
     .faixa-oferta span{display:inline-block;font-weight:900;white-space:nowrap}
-    /* RODAPE - igual ao print */
-    .rodape{flex-shrink:0;display:flex;align-items:center;justify-content:center;gap:10px;height:42px;font-weight:700;font-size:1.1vw;z-index:100;padding:0 16px;text-align:center}
-    .progress{height:5px;background:rgba(255,255,255,.15);flex-shrink:0}
+    .rodape{flex-shrink:0;display:flex;align-items:center;justify-content:center;height:38px;font-weight:700;font-size:1vw;z-index:10;padding:0 16px;text-align:center}
+    .progress{height:4px;background:rgba(255,255,255,.15);flex-shrink:0}
     .progress i{display:block;height:100%;transition:width .1s linear}
-    .play-btn{position:absolute;inset:0;z-index:200;background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;border:0;width:100%;color:#fff}
-    .play-btn b{font-size:3.5vw;background:#FFD700;color:#000;padding:1vw 2.2vw;border-radius:999px}
+    .play-btn{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;border:0;width:100%;color:#fff}
+    .play-btn b{font-size:3vw;background:#FFD700;color:#000;padding:1vw 2vw;border-radius:999px}
   `
 
   return (<><style>{css}</style>
   <div className="tv" onClick={destravar}>
-    {/* TOPO */}
     <div className="topo" style={{ background: cfg.cor_topo_fundo || '#FFD700', color: cfg.cor_topo_texto || '#000', fontFamily: fonteTopo, fontSize: tamTopo }}>
       <span>{cfg.topo_texto}</span>
     </div>
 
-    {/* MEIO */}
     <div className="meio">
+      {/* ESQUERDA - TEXTO + QR - NAO INVADE O VIDEO */}
       <div className="esquerda" style={{ background: corPainel }}>
-        {cfg.mostrar_titulo && <div className="titulo" style={{ fontFamily: fonteTitulo, fontSize: tamTitulo, color: cfg.cor_titulo || '#FFFFFF' }}>{tituloExibir}</div>}
-        {usarPropaganda ? (
-          <div style={{ fontFamily: fonteLetreiro, fontSize: '1.6vw', marginTop: '0.8vw', lineHeight: 1.3, opacity: .95 }}>{cfg.propaganda_subtitulo}</div>
-        ) : videoAtual ? (<>
-          <div className="preco-row">
-            {videoAtual.preco_antigo && <span className="antigo" style={{ fontFamily: fonteLetreiro, color: cfg.cor_preco_antigo || '#E5E5E5' }}>{videoAtual.preco_antigo}</span>}
-            {videoAtual.preco_novo && <span className="preco" style={{ color: cfg.cor_preco || '#FFD700', fontFamily: fontePreco, fontSize: tamPreco }}>{videoAtual.preco_novo}</span>}
-          </div>
-          {videoAtual.pagamento && <div className="pagamento" style={{ fontFamily: fonteLetreiro }}>{videoAtual.pagamento}</div>}
-        </>) : null}
+        <div>
+          {cfg.mostrar_titulo && <div className="titulo" style={{ fontFamily: fonteTitulo, fontSize: tamTitulo, color: cfg.cor_titulo || '#FFFFFF' }}>{tituloExibir}</div>}
+          {usarPropaganda ? (
+            <div style={{ fontFamily: fonteLetreiro, fontSize: '1.4vw', marginTop: '0.7vw', lineHeight: 1.3 }}>{cfg.propaganda_subtitulo}</div>
+          ) : videoAtual ? (<>
+            <div className="preco-row">
+              {videoAtual.preco_antigo && <span className="antigo" style={{ fontFamily: fonteLetreiro, color: cfg.cor_preco_antigo || '#E5E5E5' }}>{videoAtual.preco_antigo}</span>}
+              {videoAtual.preco_novo && <span className="preco" style={{ color: cfg.cor_preco || '#FFD700', fontFamily: fontePreco, fontSize: tamPreco }}>{videoAtual.preco_novo}</span>}
+            </div>
+            {videoAtual.pagamento && <div className="pagamento" style={{ fontFamily: fonteLetreiro }}>{videoAtual.pagamento}</div>}
+          </>) : null}
+        </div>
 
+        {/* QR AQUI DENTRO, EMBAIXO, PEQUENO */}
         <div className="qr-area">
           <div className="qr-box"><img src={qrUrl(linkQR)} alt="QR" /></div>
           <div className="qr-lado">
@@ -279,6 +279,7 @@ export default function Outdoor(){
         </div>
       </div>
 
+      {/* DIREITA - VIDEO LIMPO */}
       <div className="direita">
         <div className="video-wrap">
           {videoAtual && !falhou && vInfo.tipo==='youtube' && (<iframe id="yt-player" key={videoAtual.id+'-'+indice} src={vInfo.embed} allow="autoplay; encrypted-media" title="video" />)}
@@ -291,15 +292,12 @@ export default function Outdoor(){
       </div>
     </div>
 
-    {/* FAIXA DE OFERTA - igual ao print */}
     <div className="faixa-oferta" style={{ background: corFaixaFundo }}>
       <span style={{ fontFamily: fonteLetreiro, fontSize: tamLetreiro, color: corFaixaTexto, animation: `marq ${velocidadeLetreiro}s linear infinite` }}>{textoLetreiro}</span>
     </div>
 
-    {/* PROGRESSO */}
     <div className="progress"><i style={{ width: `${progresso}%`, background: cfg.cor_barra_progresso || '#FFD700' }} /></div>
 
-    {/* RODAPE - igual ao print */}
     <div className="rodape" style={{ background: corRodapeFundo, color: corRodapeTexto, fontFamily: fonteLetreiro }}>
       <span>Siga-nos: {cfg.instagram_nome} | Acesse nosso site!</span>
     </div>
