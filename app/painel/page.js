@@ -14,7 +14,7 @@ export default function Painel() {
     cor_barra: '#FFD700',
     cor_preco: '#FFD700',
   })
-  const [form, setForm] = useState({ titulo: '', video_url: '', preco_antigo: '', preco_novo: '', whatsapp: '31982517147', duracao_segundos: 30 })
+  const [form, setForm] = useState({ titulo: '', video_url: '', preco_antigo: '', preco_novo: '', whatsapp: '31982517147', duracao_segundos: 30, usar_tempo_inteiro: true })
   const [editId, setEditId] = useState(null)
   const [msg, setMsg] = useState('')
   const [carregando, setCarregando] = useState(true)
@@ -50,7 +50,8 @@ export default function Painel() {
       preco_antigo: form.preco_antigo,
       preco_novo: form.preco_novo,
       whatsapp: form.whatsapp.replace(/\D/g, ''),
-      duracao_segundos: parseInt(form.duracao_segundos) || 30,
+      duracao_segundos: form.usar_tempo_inteiro ? 0 : (parseInt(form.duracao_segundos) || 30),
+      usar_tempo_inteiro: form.usar_tempo_inteiro,
       ativo: true,
     }
     let error
@@ -61,9 +62,9 @@ export default function Painel() {
       const r = await supabase.from('videos').insert([dados])
       error = r.error
     }
-    if (error) return alert('ERRO SUPABASE: ' + error.message)
+    if (error) return alert('ERRO SUPABASE: ' + error.message + '\n\nRode no SQL: ALTER TABLE videos ADD COLUMN IF NOT EXISTS usar_tempo_inteiro BOOLEAN DEFAULT true;')
     setMsg('✅ Salvo! TV atualiza em 7s')
-    setForm({ titulo: '', video_url: '', preco_antigo: '', preco_novo: '', whatsapp: '31982517147', duracao_segundos: 30 })
+    setForm({ titulo: '', video_url: '', preco_antigo: '', preco_novo: '', whatsapp: '31982517147', duracao_segundos: 30, usar_tempo_inteiro: true })
     setEditId(null)
     carregarVideos()
     setTimeout(() => setMsg(''), 3000)
@@ -96,16 +97,22 @@ export default function Painel() {
 
   function editar(v) {
     setEditId(v.id)
-    setForm({ titulo: v.titulo || '', video_url: v.video_url || '', preco_antigo: v.preco_antigo || '', preco_novo: v.preco_novo || '', whatsapp: v.whatsapp || '31982517147', duracao_segundos: v.duracao_segundos || 30 })
+    setForm({ titulo: v.titulo || '', video_url: v.video_url || '', preco_antigo: v.preco_antigo || '', preco_novo: v.preco_novo || '', whatsapp: v.whatsapp || '31982517147', duracao_segundos: v.duracao_segundos || 30, usar_tempo_inteiro: v.usar_tempo_inteiro !== false })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   function formatarTempo(seg) {
     const s = parseInt(seg) || 0
+    if (s === 0) return 'Vídeo inteiro'
     if (s < 60) return s + 's'
-    const m = Math.floor(s / 60)
-    const resto = s % 60
-    return resto === 0 ? m + ' min' : m + 'min ' + resto + 's'
+    if (s < 3600) {
+      const m = Math.floor(s / 60)
+      const r = s % 60
+      return r === 0 ? m + ' min' : m + 'min ' + r + 's'
+    }
+    const h = Math.floor(s / 3600)
+    const m = Math.floor((s % 3600) / 60)
+    return h + 'h ' + (m > 0 ? m + 'min' : '')
   }
 
   const css = `
@@ -124,6 +131,8 @@ export default function Painel() {
     .login{max-width:380px;margin:60px auto;background:#fff;border-radius:24px;padding:28px;text-align:center}
     .tempo-box{background:#fefce8;border:1px solid #fde68a;border-radius:12px;padding:12px;margin-top:10px}
     .tempo-badge{background:#111;color:#FFD700;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:900}
+    .opt{flex:1;padding:12px;border:2px solid #ddd;border-radius:12px;text-align:center;cursor:pointer;background:#fff}
+    .opt.ativo{border-color:#111;background:#111;color:#FFD700}
   `
 
   if (carregando) return <div style={{ padding: 40, textAlign: 'center' }}>Carregando...</div>
@@ -142,6 +151,9 @@ export default function Painel() {
 
   const isMp4 = form.video_url?.toLowerCase().includes('.mp4')
   const isYoutube = form.video_url?.includes('youtube.com') || form.video_url?.includes('youtu.be')
+  const horas = Math.floor((parseInt(form.duracao_segundos) || 0) / 3600)
+  const minutos = Math.floor(((parseInt(form.duracao_segundos) || 0) % 3600) / 60)
+  const segundos = (parseInt(form.duracao_segundos) || 0) % 60
 
   return (<><style>{css}</style>
     <div className="wrap">
@@ -160,33 +172,44 @@ export default function Painel() {
         <div className="tempo-box">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <b style={{ fontSize: 14 }}>⏱️ Tempo na TV</b>
-            <span className="tempo-badge">{formatarTempo(form.duracao_segundos)}</span>
+            <span className="tempo-badge">{form.usar_tempo_inteiro ? 'VÍDEO INTEIRO' : formatarTempo(form.duracao_segundos)}</span>
           </div>
-          <p style={{ fontSize: 12, color: '#666', margin: '6px 0 0' }}>
-            {isMp4
-              ? 'MP4: detecta sozinho o tamanho do vídeo. Você não precisa digitar.'
-              : isYoutube
-                ? 'YouTube: o YouTube não deixa descobrir sozinho. Digita aqui quantos segundos o vídeo tem.'
-                : 'Cole o link do vídeo acima. Se for MP4, o tempo calcula sozinho.'}
+
+          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+            <div className={`opt ${form.usar_tempo_inteiro ? 'ativo' : ''}`} onClick={() => setForm({ ...form, usar_tempo_inteiro: true })}><b>▶️ Vídeo inteiro</b><div style={{ fontSize: 11, marginTop: 3 }}>Mostra até acabar<br />Mesmo se for 2 horas</div></div>
+            <div className={`opt ${!form.usar_tempo_inteiro ? 'ativo' : ''}`} onClick={() => setForm({ ...form, usar_tempo_inteiro: false })}><b>✂️ Cortar</b><div style={{ fontSize: 11, marginTop: 3 }}>Troca antes de acabar<br />Ex: só 30s de um vídeo de 2h</div></div>
+          </div>
+
+          {!form.usar_tempo_inteiro && (
+            <>
+              <p style={{ fontSize: 12, color: '#666', margin: '10px 0 0' }}>Quanto tempo ele fica na TV antes de trocar? Funciona até 2 horas:</p>
+              <div className="row" style={{ marginTop: 8, alignItems: 'center' }}>
+                <div><label style={{ fontSize: 11 }}>Horas</label><input className="input" style={{ marginTop: 2 }} type="number" min="0" max="2" value={horas} onChange={e => { const h = parseInt(e.target.value) || 0; setForm(f => ({ ...f, duracao_segundos: h * 3600 + Math.floor((f.duracao_segundos % 3600) / 60) * 60 + (f.duracao_segundos % 60) })) }} /></div>
+                <div><label style={{ fontSize: 11 }}>Minutos</label><input className="input" style={{ marginTop: 2 }} type="number" min="0" max="59" value={minutos} onChange={e => { const m = parseInt(e.target.value) || 0; setForm(f => ({ ...f, duracao_segundos: Math.floor(f.duracao_segundos / 3600) * 3600 + m * 60 + (f.duracao_segundos % 60) })) }} /></div>
+                <div><label style={{ fontSize: 11 }}>Segundos</label><input className="input" style={{ marginTop: 2 }} type="number" min="0" max="59" value={segundos} onChange={e => { const s = parseInt(e.target.value) || 0; setForm(f => ({ ...f, duracao_segundos: Math.floor(f.duracao_segundos / 60) * 60 + s })) }} /></div>
+              </div>
+              <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+                <button type="button" className="btn btn-small" style={{ background: '#111', color: '#FFD700', flex: 1 }} onClick={() => setForm({ ...form, duracao_segundos: 15 })}>15s</button>
+                <button type="button" className="btn btn-small" style={{ background: '#111', color: '#FFD700', flex: 1 }} onClick={() => setForm({ ...form, duracao_segundos: 30 })}>30s</button>
+                <button type="button" className="btn btn-small" style={{ background: '#111', color: '#FFD700', flex: 1 }} onClick={() => setForm({ ...form, duracao_segundos: 60 })}>1min</button>
+                <button type="button" className="btn btn-small" style={{ background: '#111', color: '#FFD700', flex: 1 }} onClick={() => setForm({ ...form, duracao_segundos: 300 })}>5min</button>
+                <button type="button" className="btn btn-small" style={{ background: '#111', color: '#FFD700', flex: 1 }} onClick={() => setForm({ ...form, duracao_segundos: 3600 })}>1h</button>
+                <button type="button" className="btn btn-small" style={{ background: '#111', color: '#FFD700', flex: 1 }} onClick={() => setForm({ ...form, duracao_segundos: 7200 })}>2h</button>
+              </div>
+            </>
+          )}
+
+          <p style={{ fontSize: 12, color: '#666', margin: '8px 0 0' }}>
+            {form.usar_tempo_inteiro
+              ? 'A TV vai mostrar o vídeo do começo até o fim, não importa o tamanho. Se for 2h, fica 2h.'
+              : isMp4
+                ? 'MP4: a TV vai cortar nesse tempo exato.'
+                : isYoutube
+                  ? 'YouTube: a TV vai cortar nesse tempo exato.'
+                  : 'Escolha acima se quer o vídeo inteiro ou cortar.'}
           </p>
-          <div className="row" style={{ marginTop: 8 }}>
-            <input className="input" style={{ marginTop: 0 }} type="number" min="5" max="600" placeholder="Ex: 30" value={form.duracao_segundos} onChange={e => setForm({ ...form, duracao_segundos: parseInt(e.target.value) || 30 })} />
-            <div style={{ display: 'flex', gap: 6 }}>
-              <button type="button" className="btn btn-small" style={{ background: '#111', color: '#FFD700', flex: 1 }} onClick={() => setForm({ ...form, duracao_segundos: 15 })}>15s</button>
-              <button type="button" className="btn btn-small" style={{ background: '#111', color: '#FFD700', flex: 1 }} onClick={() => setForm({ ...form, duracao_segundos: 30 })}>30s</button>
-              <button type="button" className="btn btn-small" style={{ background: '#111', color: '#FFD700', flex: 1 }} onClick={() => setForm({ ...form, duracao_segundos: 60 })}>1min</button>
-            </div>
-          </div>
-          {isMp4 && (
-            <video
-              src={form.video_url}
-              preload="metadata"
-              style={{ display: 'none' }}
-              onLoadedMetadata={e => {
-                const seg = Math.round(e.target.duration)
-                if (seg > 0 && seg !== form.duracao_segundos) setForm(f => ({ ...f, duracao_segundos: seg }))
-              }}
-            />
+          {isMp4 && form.usar_tempo_inteiro && (
+            <video src={form.video_url} preload="metadata" style={{ display: 'none' }} onLoadedMetadata={e => { const seg = Math.round(e.target.duration); if (seg > 0) setForm(f => ({ ...f, duracao_segundos: seg })) }} />
           )}
         </div>
 
@@ -196,7 +219,7 @@ export default function Painel() {
         </div>
         <input className="input" placeholder="WhatsApp desse vídeo - 31982517147" value={form.whatsapp} onChange={e => setForm({ ...form, whatsapp: e.target.value })} inputMode="numeric" />
         <button className="btn btn-gold" onClick={salvarVideo}>{editId ? '✅ Salvar Alteração' : '🚀 Publicar na TV'}</button>
-        {editId && <button className="btn" style={{ background: '#eee' }} onClick={() => { setEditId(null); setForm({ titulo: '', video_url: '', preco_antigo: '', preco_novo: '', whatsapp: '31982517147', duracao_segundos: 30 }) }}>Cancelar edição</button>}
+        {editId && <button className="btn" style={{ background: '#eee' }} onClick={() => { setEditId(null); setForm({ titulo: '', video_url: '', preco_antigo: '', preco_novo: '', whatsapp: '31982517147', duracao_segundos: 30, usar_tempo_inteiro: true }) }}>Cancelar edição</button>}
       </div>
 
       <div className="card">
@@ -221,7 +244,7 @@ export default function Painel() {
         {videos.length === 0 && <p style={{ color: '#888' }}>Nenhum vídeo. Adiciona um acima.</p>}
         {videos.map(v => (
           <div key={v.id} className="vrow">
-            <b>{v.titulo}</b><br /><small>{v.preco_novo} • {v.ativo ? '● Ativo' : '○ Pausado'} • {v.whatsapp} • ⏱️ {formatarTempo(v.duracao_segundos || 30)}</small>
+            <b>{v.titulo}</b><br /><small>{v.preco_novo} • {v.ativo ? '● Ativo' : '○ Pausado'} • {v.whatsapp} • ⏱️ {v.usar_tempo_inteiro === false ? formatarTempo(v.duracao_segundos || 30) : 'Vídeo inteiro'}</small>
             <div>
               <button className="btn btn-small btn-black" onClick={() => editar(v)}>✎ Editar</button>
               <button className="btn btn-small" style={{ background: v.ativo ? '#fee2e2' : '#dcfce7' }} onClick={() => toggle(v)}>{v.ativo ? 'Pausar' : 'Ativar'}</button>
