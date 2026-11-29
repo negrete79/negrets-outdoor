@@ -246,11 +246,11 @@ export default function Outdoor(){
       <div className="fume" />
       {selosAtual.length>0 && !usarPropaganda && (<div className="selos">{selosAtual.map((s,i)=><div key={i} className="selo" style={{fontFamily:fonteTitulo}}>{s}</div>)}</div>)}
       <div className="info">
-        <div className="marca" style={{fontFamily:fonteLetreiro}}>NEGRET'S • {cfg.instagram_nome}</div>
+        <div className="marca" style={{fontFamily:fonteLetreiro}}>NEGRET'S - {cfg.instagram_nome}</div>
         {cfg.mostrar_titulo && <div className="titulo" style={{fontFamily:fonteTitulo, fontSize: tamTitulo, color: cfg.cor_titulo || '#FFFFFF'}}>{usarPropaganda ? cfg.propaganda_titulo : videoAtual?.titulo}</div>}
         {usarPropaganda ? (<div style={{fontFamily:fonteLetreiro, fontSize:'1.8vw', marginTop:'.5vw'}}>{cfg.propaganda_subtitulo}</div>) : videoAtual ? (<><div className="preco-row">{videoAtual.preco_antigo && <span className="antigo" style={{fontFamily:fonteLetreiro, color: cfg.cor_preco_antigo || '#E5E5E5'}}>{videoAtual.preco_antigo}</span>}{videoAtual.preco_novo && <span className="preco" style={{color: cfg.cor_preco || '#FFD700', fontFamily:fontePreco, fontSize: tamPreco}}>{videoAtual.preco_novo}</span>}</div>{videoAtual.pagamento && <div className="pagamento" style={{fontFamily:fonteLetreiro}}>{videoAtual.pagamento}</div>}</>) : null}
       </div>
-      {mostraPlay && videoAtual && (<button type="button" className="play-btn" onClick={destravar}><b>▶ CLIQUE PARA DAR PLAY</b><small>Só 1 vez</small></button>)}
+      {mostraPlay && videoAtual && (<button type="button" className="play-btn" onClick={destravar}><b>CLIQUE PARA DAR PLAY</b><small>So 1 vez</small></button>)}
     </div>
     <div className="rodape" style={{fontFamily:fonteLetreiro, background: cfg.cor_letreiro_fundo || '#000'}}>
       <div className="progress"><i style={{width:`${progresso}%`, background: cfg.cor_barra_progresso || '#FFD700'}} /></div>
