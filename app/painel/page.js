@@ -3,13 +3,10 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 
 function soNumero(s){ return (s||'').replace(/\D/g,'') }
-// CORRIGIDO: tira o 55 duplicado. Se já tem 55 na frente, não coloca de novo.
 function normalizaWhats(s, mensagem){
   let n = soNumero(s)
   if(n.startsWith('55') && n.length===13) n = n.slice(2)
-  if(n.length!==11 && !(n.length===13 && n.startsWith('55'))) {
-    if(!n) return ''
-  }
+  if(!n) return ''
   const numero = (n.length===13 ? n : `55${n}`)
   const msg = (mensagem||'').trim()
   if(msg) return `https://wa.me/${numero}?text=${encodeURIComponent(msg)}`
@@ -32,10 +29,10 @@ function thumb(url){
   if(m) return `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`
   return url || ''
 }
-// QR SEM LOGO POR CIMA = lê 100%. ECC=M, borda grande, 500px
+// CORRIGIDO: ecc=L = QR mais limpo, poucos quadradinhos, lê de longe. 800px.
 function qrUrl(link){
   if(!link) return ''
-  return `https://api.qrserver.com/v1/create-qr-code/?size=500x500&margin=10&ecc=M&data=${encodeURIComponent(link)}`
+  return `https://api.qrserver.com/v1/create-qr-code/?size=800x800&margin=4&ecc=L&data=${encodeURIComponent(link)}`
 }
 function linkDoQR(cfg){
   if(cfg.qr_tipo==='instagram') return normalizaInsta(cfg.instagram_url)
@@ -63,11 +60,12 @@ const DEGRADES = [
   { nome:'Azul → Ciano', inicio:'#2563EB', fim:'#06B6D4' },
   { nome:'Preto → Dourado', inicio:'#111111', fim:'#FFD700' },
 ]
+// MENSAGENS CURTAS = QR LIMPO, LÊ DE LONGE. Mensagem longa = QR cheio de quadradinho, não lê.
 const MENSAGENS_PRONTAS = [
-  'Olá! Gostaria de saber mais sobre o produto.',
-  'Olá! Vi a oferta na TV e quero saber o preço.',
-  'Olá! Esse produto ainda está disponível?',
-  'Olá! Quero fazer um pedido.',
+  'Olá! Vim pela TV',
+  'Olá! Quero saber o preço',
+  'Olá! Ainda disponível?',
+  'Olá! Quero fazer um pedido',
   'Olá! Vocês fazem entrega?',
 ]
 export default function Painel(){
@@ -80,7 +78,7 @@ export default function Painel(){
   const [msg, setMsg] = useState('')
   const [editId, setEditId] = useState(null)
   const [form, setForm] = useState({ titulo:'', preco_antigo:'', preco_novo:'', video_url:'', whatsapp:'31982517147', selo:'', pagamento:'', duracao:60 })
-  const [cfg, setCfg] = useState({ topo_texto:'NEGRET\'S CELULARES - OFERTAS', cor_topo:'#FFD700', cor_texto_topo:'#000000', cor_preco:'#FFD700', cor_progresso:'#FFD700', cor_rodape_inicio:'#FFD700', cor_rodape_fim:'#FF0000', qr_tipo:'whatsapp', ticker_texto:'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola', mostrar_qr:true, mostrar_selo:true, mostrar_ticker:true, mostrar_titulo:true, whatsapp_loja:'31982517147', whatsapp_mensagem:'Olá! Gostaria de saber mais sobre o produto.', instagram_url:'https://instagram.com/negrets.celulares', instagram_nome:'@negrets.celulares', mostrar_instagram:true })
+  const [cfg, setCfg] = useState({ topo_texto:'NEGRET\'S CELULARES - OFERTAS', cor_topo:'#FFD700', cor_texto_topo:'#000000', cor_preco:'#FFD700', cor_progresso:'#FFD700', cor_rodape_inicio:'#FFD700', cor_rodape_fim:'#FF0000', qr_tipo:'whatsapp', ticker_texto:'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola', mostrar_qr:true, mostrar_selo:true, mostrar_ticker:true, mostrar_titulo:true, whatsapp_loja:'31982517147', whatsapp_mensagem:'Olá! Vim pela TV', instagram_url:'https://instagram.com/negrets.celulares', instagram_nome:'@negrets.celulares', mostrar_instagram:true })
   const [velocidade, setVelocidade] = useState(16)
   const [direcao, setDirecao] = useState('esq')
   useEffect(()=>{ if(localStorage.getItem('negrets_logado')==='true') setLogado(true); setCarregando(false) },[])
@@ -145,9 +143,10 @@ export default function Painel(){
     .msg{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#123322;color:#7CFFB2;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700;z-index:100}
     .range{width:100%;margin-top:8px}
     .logo-row{display:flex;gap:8px;align-items:center;background:#1a1a1a;border:1px solid #333;border-radius:10px;padding:10px;margin-top:8px;font-size:12px} .logo-row.on{border-color:#25D366;outline:1px solid #25D366} .logo-row.on-ig{border-color:#d62976;outline:1px solid #d62976}
-    .qr-teste{display:flex;gap:10px;align-items:center;background:#1a1a1a;border:1px solid #333;border-radius:10px;padding:10px;margin-top:10px} .qr-teste img{width:80px;height:80px;background:#fff;border-radius:8px;padding:4px}
+    .qr-teste{display:flex;gap:10px;align-items:center;background:#1a1a1a;border:1px solid #333;border-radius:10px;padding:10px;margin-top:10px} .qr-teste img{width:110px;height:110px;background:#fff;border-radius:8px;padding:6px}
     .msg-preview{background:#0b2e1a;border:1px solid #25D366;border-radius:12px;padding:10px;margin-top:8px;font-size:12px} .msg-preview b{color:#25D366;font-size:11px} .msg-bubble{background:#dcf8c6;color:#000;border-radius:10px;padding:8px 10px;margin-top:6px;display:inline-block;max-width:100%}
     .chip{border:1px solid #333;background:#1a1a1a;color:#ccc;border-radius:999px;padding:6px 10px;font-size:11px;cursor:pointer;margin:4px 4px 0 0} .chip.on{border-color:#25D366;color:#7CFFB2;background:#1a2b1a}
+    .alerta-qr{background:#3a1a1a;border:1px solid #ff6b6b;color:#ffb3b3;padding:10px;border-radius:10px;font-size:12px;margin-top:8px}
     .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1a1a1a;padding:20px} .login{width:100%;max-width:400px;background:#fff;color:#000;border-radius:28px;padding:32px 28px;text-align:center} .login-logo{width:72px;height:72px;background:#FFD700;border-radius:20px;display:flex;align-items:center;justify-content:center;margin:0 auto;font-size:32px;font-weight:900}
     .login-input{width:100%;padding:15px;border-radius:14px;border:1.5px solid #e5e5e5;margin-top:20px;font-size:16px;outline:none}
     @media(max-width:900px){ .side{display:none} .grid{grid-template-columns:1fr} .preview-card{position:static} .barra-fixa{margin:16px -18px -30px} }
@@ -231,11 +230,13 @@ export default function Painel(){
               </div>
               <span className="label">✅ WhatsApp da loja - digita SÓ 11 dígitos: DDD + número</span>
               <input className="input" placeholder="Ex: 31982517147 - NÃO coloca 55, NÃO coloca +55" value={cfg.whatsapp_loja} onChange={e=>setCfg({...cfg, whatsapp_loja:e.target.value})} inputMode="numeric" />
-              <span className="label">💬 Mensagem que vai aparecer pronta pro cliente - EDITA AQUI</span>
-              <textarea className="input" rows="2" placeholder="Olá! Gostaria de saber mais sobre o produto." value={cfg.whatsapp_mensagem} onChange={e=>setCfg({...cfg, whatsapp_mensagem:e.target.value})} style={{resize:'vertical'}} />
+              <span className="label">💬 Mensagem pronta - USE CURTA! Mensagem longa deixa o QR cheio de quadradinho e não lê de longe</span>
+              <input className="input" maxLength={30} placeholder="Olá! Vim pela TV" value={cfg.whatsapp_mensagem} onChange={e=>setCfg({...cfg, whatsapp_mensagem:e.target.value})} />
+              <div style={{display:'flex',justifyContent:'space-between',fontSize:11,marginTop:4}}><span style={{color:'#aaa'}}>Máx 30 letras pra ler de longe</span><span style={{color:(cfg.whatsapp_mensagem||'').length>25 ? '#ff6b6b' : '#7CFFB2'}}>{(cfg.whatsapp_mensagem||'').length}/30</span></div>
               <div style={{marginTop:6}}>{MENSAGENS_PRONTAS.map(m=>(
                 <button key={m} className={`chip ${cfg.whatsapp_mensagem===m?'on':''}`} onClick={()=>setCfg({...cfg, whatsapp_mensagem:m})}>{m}</button>
               ))}</div>
+              {(cfg.whatsapp_mensagem||'').length>30 && <div className="alerta-qr">⚠️ Mensagem muito longa! O QR fica denso e não abre de longe. Usa uma curta aí de cima.</div>}
               {cfg.whatsapp_mensagem && (
                 <div className="msg-preview"><b>👀 ASSIM QUE O CLIENTE VAI VER NO WHATSAPP:</b><br /><div className="msg-bubble">{cfg.whatsapp_mensagem}</div><div style={{fontSize:11,color:'#aaa',marginTop:6}}>Ele escaneia → abre a conversa → a mensagem já tá escrita → ele só aperta enviar ✅</div></div>
               )}
@@ -246,7 +247,7 @@ export default function Painel(){
               {linkQRAtual ? (
                 <div className="qr-teste">
                   <img src={qrPreview} alt="QR teste" />
-                  <div style={{minWidth:0}}><b style={{fontSize:12}}>Aponta o celular pra esse QR aqui 👈</b><div style={{fontSize:11,color:'#7CFFB2',wordBreak:'break-all'}}>Vai abrir: {linkQRAtual}</div><button className="btn btn-blue" style={{marginTop:6}} onClick={()=>window.open(linkQRAtual,'_blank')}>🔗 Testar link agora</button></div>
+                  <div style={{minWidth:0}}><b style={{fontSize:12}}>Aponta o celular pra esse QR aqui 👈</b><div style={{fontSize:11,color:'#7CFFB2',wordBreak:'break-all'}}>Vai abrir: {linkQRAtual}</div><div style={{fontSize:11,color:'#aaa'}}>Agora com poucos quadradinhos, lê de longe.</div><button className="btn btn-blue" style={{marginTop:6}} onClick={()=>window.open(linkQRAtual,'_blank')}>🔗 Testar link agora</button></div>
                 </div>
               ) : (
                 <div style={{background:'#3a1a1a',border:'1px solid #ff6b6b',color:'#ffb3b3',padding:10,borderRadius:10,fontSize:12,marginTop:10}}>⚠️ QR vazio! Preencha o WhatsApp ou o link do Instagram acima.</div>
@@ -289,7 +290,7 @@ export default function Painel(){
             {cfg.mostrar_ticker && <div className="tv-ticker" style={{background:degradePreview}}><span>{cfg.ticker_texto}</span></div>}
           </div>
           <div style={{display:'flex',gap:8,marginTop:12}}><a href="/outdoor" target="_blank" className="btn btn-blue" style={{flex:1,textAlign:'center',textDecoration:'none'}}>Ver na TV ↗</a><button className="btn btn-dark" onClick={()=>comando('tela_cheia')}>⛶ Tela Cheia</button></div>
-          <p style={{fontSize:11,color:'#888',marginTop:8}}>QR limpo, sem logo por cima, pra ler de longe. Mensagem já vem pronta.</p>
+          <p style={{fontSize:11,color:'#888',marginTop:8}}>QR limpo, sem logo por cima, pra ler de longe. Mensagem curta.</p>
         </div>
       </div>
       )}
