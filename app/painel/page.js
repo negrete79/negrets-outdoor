@@ -1,67 +1,189 @@
 'use client'
+import { useEffect, useState } from 'react'
+import { supabase } from '../../lib/supabase'
 
-export default function Home() {
-  return (
-    <div style={{
-      minHeight: '100vh',
-      background: '#000',
-      color: '#fff',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '20px',
-      textAlign: 'center',
-      fontFamily: 'Arial, sans-serif'
-    }}>
-      <h1 style={{ color: '#FFD700', fontSize: '52px', fontWeight: 900, margin: 0, lineHeight: 1 }}>
-        NEGRET'S
-      </h1>
-      <p style={{ marginTop: '40px', fontSize: '18px' }}>Escolha onde entrar:</p>
+export default function Painel() {
+  const [logado, setLogado] = useState(false)
+  const [senha, setSenha] = useState('')
+  const [videos, setVideos] = useState([])
+  const [cfg, setCfg] = useState({
+    topo_texto: "NEGRET'S ASSISTÊNCIA CELL - OFERTAS",
+    ticker_texto: 'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola',
+    propaganda_titulo: 'GRANDES OFERTAS',
+    whatsapp_loja: '31982517147',
+    cor_barra: '#FFD700',
+    cor_preco: '#FFD700',
+  })
+  const [form, setForm] = useState({ titulo: '', video_url: '', preco_antigo: '', preco_novo: '', whatsapp: '31982517147' })
+  const [editId, setEditId] = useState(null)
+  const [msg, setMsg] = useState('')
+  const [carregando, setCarregando] = useState(true)
 
-      {/* BOTÃO 1 - OUTDOOR - funciona com <a> normal */}
-      <a
-        href="/outdoor"
-        style={{
-          display: 'block',
-          width: '100%',
-          maxWidth: '360px',
-          background: '#FFD700',
-          color: '#000',
-          fontWeight: 900,
-          fontSize: '18px',
-          padding: '18px 10px',
-          borderRadius: '14px',
-          textDecoration: 'none',
-          marginTop: '20px'
-        }}
-      >
-        📺 ABRIR OUTDOOR - TV DA LOJA
-      </a>
+  useEffect(() => {
+    if (localStorage.getItem('negrets_logado') === 'true') setLogado(true)
+    setCarregando(false)
+  }, [])
 
-      {/* BOTÃO 2 - PAINEL - CORRIGIDO: usa window.location pra forçar ir */}
-      <button
-        onClick={() => { window.location.href = '/painel' }}
-        style={{
-          width: '100%',
-          maxWidth: '360px',
-          background: '#fff',
-          color: '#000',
-          fontWeight: 900,
-          fontSize: '18px',
-          padding: '18px 10px',
-          borderRadius: '14px',
-          border: 'none',
-          cursor: 'pointer',
-          marginTop: '16px'
-        }}
-      >
-        ⚙️ ABRIR PAINEL - DONO
-      </button>
+  useEffect(() => { if (logado) { carregarVideos(); carregarCfg() } }, [logado])
 
-      <p style={{ marginTop: '30px', fontSize: '12px', color: '#888' }}>
-        Se o botão não abrir, digite direto: /painel
-      </p>
+  async function carregarVideos() {
+    const { data } = await supabase.from('videos').select('*').order('id', { ascending: false })
+    if (data) setVideos(data)
+  }
+  async function carregarCfg() {
+    const { data } = await supabase.from('config').select('*').eq('id', 1).single()
+    if (data) setCfg(prev => ({ ...prev, ...data }))
+  }
+
+  function login() {
+    if (senha === 'negrets123') {
+      localStorage.setItem('negrets_logado', 'true')
+      setLogado(true)
+    } else alert('Senha incorreta! É negrets123')
+  }
+
+  async function salvarVideo() {
+    if (!form.titulo || !form.video_url) return alert('Preencha título e link do vídeo')
+    const dados = {
+      titulo: form.titulo,
+      video_url: form.video_url,
+      preco_antigo: form.preco_antigo,
+      preco_novo: form.preco_novo,
+      whatsapp: form.whatsapp.replace(/\D/g, ''),
+      ativo: true,
+    }
+    let error
+    if (editId) {
+      const r = await supabase.from('videos').update(dados).eq('id', editId)
+      error = r.error
+    } else {
+      const r = await supabase.from('videos').insert([dados])
+      error = r.error
+    }
+    if (error) return alert('ERRO SUPABASE: ' + error.message)
+    setMsg('✅ Salvo! TV atualiza em 7s')
+    setForm({ titulo: '', video_url: '', preco_antigo: '', preco_novo: '', whatsapp: '31982517147' })
+    setEditId(null)
+    carregarVideos()
+    setTimeout(() => setMsg(''), 3000)
+  }
+
+  async function salvarCfg() {
+    const { error } = await supabase.from('config').update({
+      topo_texto: cfg.topo_texto,
+      ticker_texto: cfg.ticker_texto,
+      propaganda_titulo: cfg.propaganda_titulo,
+      whatsapp_loja: cfg.whatsapp_loja.replace(/\D/g, ''),
+      cor_barra: cfg.cor_barra,
+      cor_preco: cfg.cor_preco,
+    }).eq('id', 1)
+    if (error) return alert('ERRO SUPABASE: ' + error.message)
+    setMsg('✅ Config salva! TV atualiza em 7s')
+    setTimeout(() => setMsg(''), 3000)
+  }
+
+  async function excluir(id) {
+    if (!confirm('Excluir esse vídeo?')) return
+    await supabase.from('videos').delete().eq('id', id)
+    carregarVideos()
+  }
+
+  async function toggle(v) {
+    await supabase.from('videos').update({ ativo: !v.ativo }).eq('id', v.id)
+    carregarVideos()
+  }
+
+  function editar(v) {
+    setEditId(v.id)
+    setForm({ titulo: v.titulo || '', video_url: v.video_url || '', preco_antigo: v.preco_antigo || '', preco_novo: v.preco_novo || '', whatsapp: v.whatsapp || '31982517147' })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const css = `
+    *{box-sizing:border-box} body{margin:0;font-family:Arial,sans-serif;background:#f3f4f6}
+    .wrap{max-width:600px;margin:0 auto;padding:16px}
+    .card{background:#fff;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+    .card h2{margin:0 0 10px;font-size:17px}
+    .input{width:100%;padding:13px;border:1px solid #ddd;border-radius:12px;margin-top:8px;font-size:15px}
+    .btn{width:100%;padding:14px;border:0;border-radius:12px;font-weight:900;font-size:15px;cursor:pointer;margin-top:10px}
+    .btn-gold{background:#FFD700;color:#000} .btn-black{background:#111;color:#FFD700} .btn-green{background:#22c55e;color:#fff}
+    .btn-small{width:auto;padding:8px 12px;font-size:12px;margin:4px 4px 0 0}
+    .row{display:flex;gap:8px} .row>*{flex:1}
+    .msg{background:#dcfce7;color:#166534;padding:12px;border-radius:12px;text-align:center;font-weight:700;margin-bottom:12px}
+    .vrow{background:#f9fafb;border:1px solid #eee;border-radius:12px;padding:10px;margin-top:8px}
+    .vrow b{font-size:14px} .vrow small{color:#888}
+    .login{max-width:380px;margin:60px auto;background:#fff;border-radius:24px;padding:28px;text-align:center}
+  `
+
+  if (carregando) return <div style={{ padding: 40, textAlign: 'center' }}>Carregando...</div>
+
+  if (!logado) return (<><style>{css}</style>
+    <div className="login">
+      <div style={{ width: 70, height: 70, background: '#FFD700', borderRadius: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 32, fontWeight: 900, margin: '0 auto' }}>N</div>
+      <h1>NEGRET'S <span style={{ color: '#EAB308' }}>PAINEL</span></h1>
+      <p style={{ color: '#888' }}>Controle da TV da loja</p>
+      <input className="input" type="password" placeholder="Senha" value={senha} onChange={e => setSenha(e.target.value)} onKeyDown={e => e.key === 'Enter' && login()} />
+      <button className="btn btn-black" onClick={login}>ENTRAR NO PAINEL →</button>
+      <p style={{ fontSize: 12, color: '#aaa' }}>Senha: negrets123</p>
+      <a href="/outdoor" style={{ display: 'block', marginTop: 10, color: '#111', fontWeight: 700 }}>Ver TV ↗</a>
     </div>
-  )
+  </>)
+
+  return (<><style>{css}</style>
+    <div className="wrap">
+      {msg && <div className="msg">{msg}</div>}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <h1 style={{ fontSize: 20, margin: 0 }}>NEGRET'S PAINEL</h1>
+        <button onClick={() => { localStorage.removeItem('negrets_logado'); setLogado(false) }} style={{ border: 0, background: '#eee', padding: '8px 12px', borderRadius: 10, fontWeight: 700 }}>Sair</button>
+      </div>
+      <p style={{ color: '#666', fontSize: 13 }}>TV atualiza sozinha em 7 segundos após salvar.</p>
+
+      <div className="card">
+        <h2>🎬 {editId ? 'Editando vídeo' : 'Novo Vídeo'}</h2>
+        <input className="input" placeholder="Título - Ex: Galaxy E16 5G" value={form.titulo} onChange={e => setForm({ ...form, titulo: e.target.value })} />
+        <input className="input" placeholder="Link do vídeo - YouTube / MP4 / Drive" value={form.video_url} onChange={e => setForm({ ...form, video_url: e.target.value })} />
+        <div className="row">
+          <input className="input" placeholder="De: R$ 4.999" value={form.preco_antigo} onChange={e => setForm({ ...form, preco_antigo: e.target.value })} />
+          <input className="input" placeholder="Por: R$ 1.849" value={form.preco_novo} onChange={e => setForm({ ...form, preco_novo: e.target.value })} />
+        </div>
+        <input className="input" placeholder="WhatsApp desse vídeo - 31982517147" value={form.whatsapp} onChange={e => setForm({ ...form, whatsapp: e.target.value })} inputMode="numeric" />
+        <button className="btn btn-gold" onClick={salvarVideo}>{editId ? '✅ Salvar Alteração' : '🚀 Publicar na TV'}</button>
+        {editId && <button className="btn" style={{ background: '#eee' }} onClick={() => { setEditId(null); setForm({ titulo: '', video_url: '', preco_antigo: '', preco_novo: '', whatsapp: '31982517147' }) }}>Cancelar edição</button>}
+      </div>
+
+      <div className="card">
+        <h2>📺 Textos e Cores da TV</h2>
+        <label style={{ fontSize: 12, color: '#666' }}>Texto do topo</label>
+        <input className="input" style={{ marginTop: 4 }} value={cfg.topo_texto || ''} onChange={e => setCfg({ ...cfg, topo_texto: e.target.value })} />
+        <label style={{ fontSize: 12, color: '#666', display: 'block', marginTop: 10 }}>Letreiro que passa embaixo</label>
+        <input className="input" style={{ marginTop: 4 }} value={cfg.ticker_texto || ''} onChange={e => setCfg({ ...cfg, ticker_texto: e.target.value })} />
+        <label style={{ fontSize: 12, color: '#666', display: 'block', marginTop: 10 }}>Título da propaganda</label>
+        <input className="input" style={{ marginTop: 4 }} value={cfg.propaganda_titulo || ''} onChange={e => setCfg({ ...cfg, propaganda_titulo: e.target.value })} />
+        <label style={{ fontSize: 12, color: '#666', display: 'block', marginTop: 10 }}>WhatsApp da loja</label>
+        <input className="input" style={{ marginTop: 4 }} value={cfg.whatsapp_loja || ''} onChange={e => setCfg({ ...cfg, whatsapp_loja: e.target.value })} inputMode="numeric" />
+        <div className="row" style={{ marginTop: 10 }}>
+          <div><label style={{ fontSize: 12 }}>Cor da barra</label><input type="color" value={cfg.cor_barra || '#FFD700'} onChange={e => setCfg({ ...cfg, cor_barra: e.target.value })} style={{ width: '100%', height: 44, border: '1px solid #ddd', borderRadius: 10 }} /></div>
+          <div><label style={{ fontSize: 12 }}>Cor do preço</label><input type="color" value={cfg.cor_preco || '#FFD700'} onChange={e => setCfg({ ...cfg, cor_preco: e.target.value })} style={{ width: '100%', height: 44, border: '1px solid #ddd', borderRadius: 10 }} /></div>
+        </div>
+        <button className="btn btn-green" onClick={salvarCfg}>💾 Salvar Textos e Cores</button>
+      </div>
+
+      <div className="card">
+        <h2>📋 Vídeos na TV ({videos.length})</h2>
+        {videos.length === 0 && <p style={{ color: '#888' }}>Nenhum vídeo. Adiciona um acima.</p>}
+        {videos.map(v => (
+          <div key={v.id} className="vrow">
+            <b>{v.titulo}</b><br /><small>{v.preco_novo} • {v.ativo ? '● Ativo' : '○ Pausado'} • {v.whatsapp}</small>
+            <div>
+              <button className="btn btn-small btn-black" onClick={() => editar(v)}>✎ Editar</button>
+              <button className="btn btn-small" style={{ background: v.ativo ? '#fee2e2' : '#dcfce7' }} onClick={() => toggle(v)}>{v.ativo ? 'Pausar' : 'Ativar'}</button>
+              <button className="btn btn-small" style={{ background: '#fee2e2', color: '#b91c1c' }} onClick={() => excluir(v.id)}>🗑 Excluir</button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <a href="/outdoor" target="_blank" className="btn btn-black" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>📺 Ver na TV ↗</a>
+    </div>
+  </>)
 }
