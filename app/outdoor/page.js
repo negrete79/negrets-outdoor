@@ -213,24 +213,24 @@ export default function Outdoor(){
     .video-bg .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     .slider-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     .topo{position:absolute;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px 16px;text-align:center;line-height:1;font-weight:900}
-    .painel{position:absolute;left:0;top:0;bottom:0;z-index:10;width:36%;display:flex;flex-direction:column;justify-content:flex-start;padding:95px 2vw 0 2vw}
+    .painel{position:absolute;left:0;top:0;bottom:0;z-index:10;width:36%;display:flex;flex-direction:column;justify-content:flex-start;padding:95px 2vw 170px 2vw}
     .titulo{font-weight:900;line-height:.95;text-transform:uppercase;word-break:break-word}
     .preco-row{display:flex;gap:.8vw;align-items:baseline;margin-top:.9vw;flex-wrap:wrap}
     .antigo{font-size:1.5vw;text-decoration:line-through}
     .preco{font-weight:900;line-height:.9}
     .pagamento{font-size:1.15vw;font-weight:800;margin-top:.5vw;background:rgba(255,255,255,.14);display:inline-block;padding:.35vw .8vw;border-radius:999px}
-    /* QR 180px TRAVADO - SEM SUPABASE */
-    .qr-area{position:absolute;left:16px;bottom:16px;z-index:30;display:flex;flex-direction:row;align-items:center;gap:10px;background:transparent}
-    .qr-box{background:#fff;padding:6px;border-radius:8px;flex-shrink:0;line-height:0;box-shadow:0 4px 24px rgba(0,0,0,.6)}
-    .qr-box img{width:180px !important;height:180px !important;min-width:180px;min-height:180px;max-width:180px;max-height:180px;display:block}
-    .icones{display:flex;flex-direction:row;gap:8px;align-items:center}
-    .icone{width:48px;height:48px;border-radius:8px;overflow:hidden;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+    /* QR 130px - COLADO NA QUINA, NAO TAPA O PRECO */
+    .qr-area{position:absolute;left:10px;bottom:8px;z-index:30;display:flex;flex-direction:row;align-items:flex-end;gap:8px;background:transparent}
+    .qr-box{background:#fff;padding:5px;border-radius:6px;flex-shrink:0;line-height:0;box-shadow:0 4px 24px rgba(0,0,0,.6)}
+    .qr-box img{width:130px !important;height:130px !important;min-width:130px;min-height:130px;max-width:130px;max-height:130px;display:block}
+    .icones{display:flex;flex-direction:column;gap:6px;align-items:center;padding-bottom:2px}
+    .icone{width:36px;height:36px;border-radius:8px;overflow:hidden;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.5)}
     .selos{position:absolute;top:80px;right:14px;z-index:15;display:flex;gap:6px}
     .selo{background:#FF0000;color:#fff;font-weight:900;font-size:11px;padding:5px 10px;border-radius:999px}
-    .faixa{position:absolute;left:0;right:0;bottom:38px;z-index:11;height:54px;display:flex;align-items:center;overflow:hidden;white-space:nowrap;padding:0 0 0 280px}
+    .faixa{position:absolute;left:0;right:0;bottom:38px;z-index:11;height:54px;display:flex;align-items:center;overflow:hidden;white-space:nowrap;padding:0 0 0 210px}
     .faixa-track{display:flex;white-space:nowrap;will-change:transform}
     .faixa-track span{font-weight:900;white-space:nowrap;padding-right:20px}
-    .rodape{position:absolute;left:0;right:0;bottom:0;z-index:11;height:38px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1vw;padding:0 16px 0 280px;text-align:center}
+    .rodape{position:absolute;left:0;right:0;bottom:0;z-index:11;height:38px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1vw;padding:0 16px 0 210px;text-align:center}
     .progress{position:absolute;left:0;right:0;bottom:92px;z-index:12;height:4px;background:rgba(255,255,255,.25)}
     .progress i{display:block;height:100%;transition:width .1s linear}
     .play-btn{position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;border:0;width:100%;color:#fff}
@@ -265,7 +265,7 @@ export default function Outdoor(){
       </div>
     </div>
 
-    {/* QR 180px TRAVADO NO CODIGO */}
+    {/* QR 130px NA QUINA */}
     <div className="qr-area">
       <div className="qr-box"><img src={qrUrl(linkQR)} alt="QR" /></div>
       <div className="icones">
