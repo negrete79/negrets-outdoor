@@ -14,27 +14,40 @@ function thumb(url){
   return url || ''
 }
 
+const PRESETS = [
+  { nome:'Clássico', topo:'#FFD700', textoTopo:'#000000', preco:'#FFD700', barra:'#FFD700' },
+  { nome:'Vibrante', topo:'#FF0000', textoTopo:'#FFFFFF', preco:'#FFD700', barra:'#FF0000' },
+  { nome:'Elegante', topo:'#111111', textoTopo:'#FFD700', preco:'#FFFFFF', barra:'#FFD700' },
+  { nome:'Pastel', topo:'#FFD6A5', textoTopo:'#333333', preco:'#FF6B6B', barra:'#FFD6A5' },
+  { nome:'Verde', topo:'#22C55E', textoTopo:'#FFFFFF', preco:'#FFD700', barra:'#22C55E' },
+  { nome:'Azul', topo:'#2563EB', textoTopo:'#FFFFFF', preco:'#FFD700', barra:'#2563EB' },
+]
+
 export default function Painel(){
   const [logado, setLogado] = useState(false)
   const [carregando, setCarregando] = useState(true)
   const [senha, setSenha] = useState('')
   const [mostrar, setMostrar] = useState(false)
+  const [menu, setMenu] = useState('visao')
   const [videos, setVideos] = useState([])
   const [msg, setMsg] = useState('')
   const [editId, setEditId] = useState(null)
   const [form, setForm] = useState({ titulo:'', preco_antigo:'', preco_novo:'', video_url:'', whatsapp:'31982517147', selo:'', pagamento:'', duracao:60 })
   const [cfg, setCfg] = useState({ topo_texto:'NEGRET\'S CELULARES - OFERTAS', cor_topo:'#FFD700', cor_texto_topo:'#000000', cor_preco:'#FFD700', cor_progresso:'#FFD700', ticker_texto:'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola', mostrar_whatsapp:true, mostrar_qr:true, mostrar_contador:true, mostrar_selo:true, mostrar_ticker:true, mostrar_titulo:true, whatsapp_loja:'31982517147', instagram_url:'', instagram_nome:'@negrets.celulares', mostrar_instagram:true })
+  const [velocidade, setVelocidade] = useState(16)
+  const [direcao, setDirecao] = useState('esq')
+  const [qrLink, setQrLink] = useState('')
 
   useEffect(()=>{ if(localStorage.getItem('negrets_logado')==='true') setLogado(true); setCarregando(false) },[])
   const carregar = async () => { const { data } = await supabase.from('videos').select('*').order('ordem',{ascending:true}); if(data) setVideos(data) }
-  const carregarCfg = async () => { const { data } = await supabase.from('config').select('*').eq('id',1).single(); if(data) setCfg(prev=>({...prev, ...data})) }
+  const carregarCfg = async () => { const { data } = await supabase.from('config').select('*').eq('id',1).single(); if(data){ setCfg(prev=>({...prev, ...data})); if(data.whatsapp_loja) setQrLink('https://wa.me/55'+soNumero(data.whatsapp_loja)) } }
   useEffect(()=>{ if(logado){ carregar(); carregarCfg() } },[logado])
 
   const login = () => { if(senha==='negrets123'){ localStorage.setItem('negrets_logado','true'); setLogado(true) } else alert('Senha incorreta!') }
   const sair = () => { localStorage.removeItem('negrets_logado'); setLogado(false); setSenha('') }
   const limparForm = () => { setEditId(null); setForm({titulo:'', preco_antigo:'', preco_novo:'', video_url:'', whatsapp:'31982517147', selo:'', pagamento:'', duracao:60}) }
   const editar = (v) => {
-    setEditId(v.id)
+    setEditId(v.id); setMenu('visao')
     setForm({ titulo:v.titulo ?? '', preco_antigo:v.preco_antigo ?? '', preco_novo:v.preco_novo ?? '', video_url:v.video_url ?? '', whatsapp:v.whatsapp ?? '', selo:v.selo ?? '', pagamento:v.pagamento ?? '', duracao:v.duracao ?? 60 })
     setMsg('Editando: '+v.titulo)
     window.scrollTo({top:0, behavior:'smooth'})
@@ -58,126 +71,174 @@ export default function Painel(){
   const salvarCfg = async () => {
     const { error } = await supabase.from('config').update({ topo_texto:cfg.topo_texto, cor_topo:cfg.cor_topo, cor_texto_topo:cfg.cor_texto_topo, cor_preco:cfg.cor_preco, cor_progresso:cfg.cor_progresso, ticker_texto:cfg.ticker_texto, mostrar_whatsapp:cfg.mostrar_whatsapp, mostrar_qr:cfg.mostrar_qr, mostrar_contador:cfg.mostrar_contador, mostrar_selo:cfg.mostrar_selo, mostrar_ticker:cfg.mostrar_ticker, mostrar_titulo:cfg.mostrar_titulo, whatsapp_loja:soNumero(cfg.whatsapp_loja), instagram_url:(cfg.instagram_url||'').trim(), instagram_nome:(cfg.instagram_nome||'').trim(), mostrar_instagram:cfg.mostrar_instagram }).eq('id',1)
     if(error) return alert(error.message)
-    setMsg('Layout da TV alterado! A TV atualiza em 7 segundos.')
-    window.scrollTo({top:0, behavior:'smooth'})
+    setMsg('Salvo! A TV atualiza em 7 segundos.')
   }
+  const salvarTudo = async () => { await salvarCfg(); setMsg('Tudo salvo! A TV atualiza em 7 segundos.') }
   const toggle = async (v) => { await supabase.from('videos').update({ativo:!v.ativo}).eq('id',v.id); carregar() }
   const excluir = async (id) => { if(!confirm('Excluir?')) return; await supabase.from('videos').delete().eq('id',id); carregar() }
   const comando = async (acao) => { await supabase.from('comando').update({acao, updated_at:new Date().toISOString()}).eq('id',1); setMsg('Comando enviado: '+acao) }
 
   const css = `
     *{box-sizing:border-box} body{margin:0}
-    .wrap{min-height:100vh;background:#0a0a0d;padding:14px 12px 40px;font-family:Inter,system-ui,sans-serif;color:#fff}
-    .box{max-width:680px;margin:0 auto}
-    .header{background:#16161c;border:1px solid #26262f;border-radius:18px;padding:14px;display:flex;align-items:center;gap:10px}
-    .logo-icon{width:40px;height:40px;background:#FFD700;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#000;flex-shrink:0}
-    .logo{flex:1;min-width:0} .logo b{font-size:17px;line-height:1.1;display:block;white-space:nowrap} .logo span{color:#FFD700} .logo small{font-size:10px;color:#888;letter-spacing:1px}
-    .btn-top{border:0;border-radius:999px;padding:9px 13px;font-weight:700;cursor:pointer;font-size:12px;text-decoration:none;white-space:nowrap}
-    .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px} .stat{background:#16161c;border:1px solid #26262f;border-radius:16px;padding:14px 8px;text-align:center} .stat b{font-size:24px;display:block} .stat span{font-size:11px;color:#999}
-    .card{background:#16161c;border:1px solid #26262f;border-radius:20px;padding:18px;margin-top:12px} .card h2{margin:0;font-size:17px} .card p{margin:5px 0 0;color:#888;font-size:12px}
-    .input{width:100%;background:#0f0f13;border:1px solid #2e2e38;color:#fff;border-radius:13px;padding:13px;margin-top:9px;font-size:15px;outline:none} .input:focus{border-color:#FFD700}
-    .row2{display:flex;gap:9px} .row2>*{flex:1;min-width:0}
-    .btn-main{width:100%;background:#FFD700;color:#000;border:0;padding:15px;border-radius:13px;font-weight:900;font-size:16px;margin-top:14px;cursor:pointer}
-    .label{font-size:11px;color:#aaa;display:block;margin-top:14px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
-    .qr-preview{display:flex;gap:10px;align-items:center;margin-top:10px;background:#0f0f13;border:1px dashed #333;padding:10px;border-radius:13px} .qr-preview img{width:52px;height:52px;background:#fff;border-radius:8px;padding:3px;flex-shrink:0}
-    .ctrl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px} .ctrl button{border:0;border-radius:999px;padding:12px 4px;font-weight:800;font-size:13px;cursor:pointer}
-    .ctrl2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px} .ctrl2 button{border:0;border-radius:999px;padding:13px 4px;font-weight:900;font-size:13px;cursor:pointer}
-    .video{background:#16161c;border:1px solid #26262f;border-radius:18px;padding:12px;margin-top:10px;display:flex;gap:12px}
-    .thumb{width:96px;height:68px;object-fit:cover;border-radius:11px;background:#000;flex-shrink:0}
-    .v-info{flex:1;min-width:0} .v-info b{font-size:15px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .v-preco{font-size:13px;color:#aaa;margin-top:5px} .v-whats{font-size:12px;color:#aaa;margin-top:3px}
-    .v-btns{display:flex;flex-direction:column;gap:6px;flex-shrink:0} .mini{padding:8px 11px;border-radius:999px;border:0;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
-    .badge{display:inline-block;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:800;margin-top:7px} .b-ativo{background:#123322;color:#7CFFB2} .b-pausado{background:#3a1a1a;color:#ff8a8a}
-    .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px} .login{width:100%;max-width:400px;background:#fff;color:#000;border-radius:28px;padding:32px 28px;text-align:center} .login-logo{width:72px;height:72px;background:#FFD700;border-radius:20px;display:flex;align-items:center;justify-content:center;margin:0 auto;font-size:32px;font-weight:900}
-    .login-input{width:100%;padding:15px 70px 15px 15px;border-radius:14px;border:1.5px solid #e5e5e5;margin-top:20px;font-size:16px;outline:none} .btn-entrar{width:100%;background:#111;border:0;padding:15px;border-radius:14px;font-weight:900;margin-top:14px;cursor:pointer;font-size:16px;color:#FFD700}
-    .msg{background:#123322;color:#7CFFB2;padding:12px;border-radius:13px;margin-top:12px;font-size:13px;font-weight:600;text-align:center}
-    .editando{background:#2a2200;border:1px solid #FFD700;color:#FFD700;padding:10px 12px;border-radius:12px;font-size:13px;font-weight:700;margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-    .senha-wrap{position:relative;width:100%} .btn-ver{position:absolute;right:8px;top:50%;transform:translateY(-12%);background:#f0f0f0;border:0;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:800;cursor:pointer;color:#333}
-    .chip{display:inline-block;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:800;margin-top:6px;margin-right:5px} .chip-red{background:#3a1a1a;color:#ff8a8a} .chip-green{background:#123322;color:#7CFFB2} .chip-yellow{background:#2a2200;color:#FFD700}
-    .tempo-btns{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap} .tempo-btns button{border:1px solid #333;background:#0f0f13;color:#fff;border-radius:999px;padding:9px 14px;font-size:13px;font-weight:700;cursor:pointer} .tempo-btns button.on{background:#FFD700;color:#000;border-color:#FFD700}
-    .limpar{margin-top:8px;background:transparent;border:1px solid #333;color:#aaa;padding:8px 12px;border-radius:999px;font-size:12px;cursor:pointer}
-    .cor-row{display:flex;gap:10px;align-items:center;margin-top:10px} .cor-row input[type=color]{width:52px;height:44px;border:0;border-radius:10px;background:none;cursor:pointer;flex-shrink:0;padding:0} .cor-row .input{margin-top:0;flex:1}
-    .preview{margin-top:14px;border-radius:14px;overflow:hidden;border:1px solid #333} .preview-topo{padding:12px;text-align:center;font-weight:900;font-size:14px} .preview-baixo{background:#000;padding:12px} .preview-preco{font-size:28px;font-weight:900} .preview-barra{height:5px;border-radius:99px;margin-top:8px}
-    .sw{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0f0f13;border:1px solid #2e2e38;border-radius:13px;padding:12px 13px;margin-top:9px} .sw b{font-size:14px} .sw small{display:block;color:#888;font-size:11px;font-weight:400} .sw button{border:0;border-radius:999px;padding:8px 14px;font-weight:900;font-size:12px;cursor:pointer;flex-shrink:0;min-width:70px}
+    .layout{min-height:100vh;background:#1a1a1a;color:#fff;font-family:Inter,system-ui,sans-serif;display:flex}
+    .side{width:210px;background:#111;padding:18px 12px;display:flex;flex-direction:column;flex-shrink:0;border-right:1px solid #2a2a2a}
+    .brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:17px;margin-bottom:22px} .brand i{width:28px;height:28px;background:#FFD700;color:#000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:18px}
+    .side button{display:flex;align-items:center;gap:10px;width:100%;background:transparent;border:0;color:#aaa;padding:11px 10px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:600;text-align:left;margin-bottom:2px} .side button.on{background:#8ED8FF;color:#000;font-weight:800}
+    .side .sep{flex:1}
+    .main{flex:1;padding:18px 18px 80px;min-width:0}
+    .topo-main{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px} .topo-main h1{margin:0;font-size:20px} .topo-main .user{display:flex;align-items:center;gap:10px;font-size:13px;color:#ccc} .avatar{width:32px;height:32px;border-radius:50%;background:#FFD700;color:#000;display:flex;align-items:center;justify-content:center;font-weight:900}
+    .grid{display:grid;grid-template-columns:560px 1fr;gap:16px;align-items:start}
+    .col{display:flex;flex-direction:column;gap:14px}
+    .card{background:#242424;border:1px solid #333;border-radius:14px;padding:16px} .card h3{margin:0 0 10px;font-size:14px} .card h3 span{color:#8ED8FF}
+    .input{width:100%;background:#111;border:1px solid #333;color:#fff;border-radius:10px;padding:11px 12px;font-size:13px;outline:none;margin-top:6px} .input:focus{border-color:#8ED8FF}
+    .label{font-size:11px;color:#aaa;margin-top:12px;display:block;font-weight:600}
+    .row2{display:flex;gap:8px} .row2>*{flex:1}
+    .btn{border:0;border-radius:10px;padding:10px 14px;font-weight:800;font-size:12px;cursor:pointer}
+    .btn-blue{background:#8ED8FF;color:#000} .btn-dark{background:#333;color:#fff} .btn-green{background:#22c55e;color:#fff}
+    .video-row{display:flex;gap:10px;align-items:center;background:#1a1a1a;border:1px solid #333;border-radius:10px;padding:8px;margin-top:8px} .video-row img{width:72px;height:44px;object-fit:cover;border-radius:8px;background:#000} .video-row b{font-size:13px;display:block} .video-row small{color:#888;font-size:11px}
+    .icon-btn{background:transparent;border:0;color:#8ED8FF;cursor:pointer;font-size:12px;font-weight:700} .icon-del{background:transparent;border:0;color:#ff6b6b;cursor:pointer;font-size:14px}
+    .drop{border:1.5px dashed #8ED8FF;border-radius:10px;padding:12px;text-align:center;color:#8ED8FF;font-size:12px;margin-top:8px;cursor:pointer;background:rgba(142,216,255,.06)}
+    .presets{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px} .preset{border:1px solid #333;border-radius:10px;overflow:hidden;cursor:pointer;background:#1a1a1a;padding:4px} .preset .faixa{height:22px;border-radius:6px} .preset small{display:block;text-align:center;font-size:10px;color:#aaa;padding:4px 0 2px} .preset.on{border-color:#8ED8FF;outline:2px solid #8ED8FF}
+    .sw{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#1a1a1a;border:1px solid #333;border-radius:10px;padding:10px;margin-top:8px} .sw b{font-size:12px} .sw small{display:block;color:#888;font-size:10px} .sw button{border:0;border-radius:999px;padding:6px 10px;font-size:11px;font-weight:800;cursor:pointer;min-width:62px}
+    .preview-card{background:#242424;border:1px solid #333;border-radius:14px;padding:14px;position:sticky;top:16px} .preview-card h3{margin:0 0 10px;font-size:14px}
+    .tv-mock{border-radius:10px;overflow:hidden;border:6px solid #000;background:#000;position:relative;aspect-ratio:16/10;display:flex;flex-direction:column}
+    .tv-topo{padding:8px;text-align:center;font-weight:900;font-size:13px}
+    .tv-meio{flex:1;position:relative;background-size:cover;background-position:center;display:flex;flex-direction:column;justify-content:flex-end;padding:12px;color:#fff}
+    .tv-titulo{font-size:28px;font-weight:900;line-height:.95;text-transform:uppercase;text-shadow:0 2px 10px #000}
+    .tv-preco{font-size:30px;font-weight:900;text-shadow:0 2px 10px #000}
+    .tv-ticker{padding:8px 10px;font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden}
+    .tv-ticker span{display:inline-block;animation:marq ${velocidade}s linear infinite} @keyframes marq{from{transform:translateX(${direcao==='esq'?'100%':'-100%'})}to{transform:translateX(${direcao==='esq' ? '-100%' : '100%'})}}
+    .tv-qr{position:absolute;top:10px;left:10px;background:#fff;padding:4px;border-radius:6px} .tv-qr img{width:52px;height:52px;display:block}
+    .tv-selo{position:absolute;top:10px;right:10px;background:#FF0000;color:#fff;font-weight:900;font-size:10px;padding:5px 9px;border-radius:999px}
+    .barra-fixa{position:fixed;bottom:0;left:210px;right:0;background:#111;border-top:1px solid #333;padding:12px 18px;display:flex;justify-content:flex-end;gap:8px;z-index:50}
+    .msg{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#123322;color:#7CFFB2;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700;z-index:100}
+    .range{width:100%;margin-top:8px}
+    .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1a1a1a;padding:20px} .login{width:100%;max-width:400px;background:#fff;color:#000;border-radius:28px;padding:32px 28px;text-align:center} .login-logo{width:72px;height:72px;background:#FFD700;border-radius:20px;display:flex;align-items:center;justify-content:center;margin:0 auto;font-size:32px;font-weight:900}
+    .login-input{width:100%;padding:15px;border-radius:14px;border:1.5px solid #e5e5e5;margin-top:20px;font-size:16px;outline:none}
+    @media(max-width:900px){ .side{display:none} .grid{grid-template-columns:1fr} .preview-card{position:static} .barra-fixa{left:0} }
   `
 
-  if(carregando) return <div className="wrap" style={{display:'flex',alignItems:'center',justifyContent:'center',color:'#FFD700',fontWeight:900}}>Carregando...</div>
-  if(!logado) return (<><style>{css}</style><div className="wrap"><div className="login-wrap"><div className="login"><div className="login-logo">N</div><h1 style={{margin:'16px 0 0',fontSize:26}}>NEGRET'S <span style={{color:'#EAB308'}}>PAINEL</span></h1><p style={{color:'#888',fontSize:13}}>Controle da TV da loja</p><p style={{color:'#aaa',fontSize:12,marginTop:16}}>Usuário: <b style={{color:'#333'}}>admin</b></p><div className="senha-wrap"><input className="login-input" type={mostrar?'text':'password'} placeholder="Senha" value={senha} onChange={e=>setSenha(e.target.value)} onKeyDown={e=>e.key==='Enter' && login()} /><button className="btn-ver" onClick={()=>setMostrar(!mostrar)}>{mostrar?'OCULTAR':'VER'}</button></div><button className="btn-entrar" onClick={login}>ENTRAR NO PAINEL →</button></div></div></div></>)
+  if(carregando) return <div className="login-wrap" style={{color:'#FFD700',fontWeight:900}}>Carregando...</div>
+  if(!logado) return (<><style>{css}</style><div className="login-wrap"><div className="login"><div className="login-logo">N</div><h1 style={{margin:'16px 0 0',fontSize:26}}>NEGRET'S <span style={{color:'#EAB308'}}>PAINEL</span></h1><p style={{color:'#888',fontSize:13}}>Controle da TV da loja</p><div style={{position:'relative'}}><input className="login-input" type={mostrar?'text':'password'} placeholder="Senha" value={senha} onChange={e=>setSenha(e.target.value)} onKeyDown={e=>e.key==='Enter' && login()} /><button onClick={()=>setMostrar(!mostrar)} style={{position:'absolute',right:8,top:28,background:'#f0f0f0',border:0,borderRadius:10,padding:'8px 10px',fontSize:11,fontWeight:800,cursor:'pointer'}}>{mostrar?'OCULTAR':'VER'}</button></div><button onClick={login} style={{width:'100%',background:'#111',border:0,padding:15,borderRadius:14,fontWeight:900,marginTop:14,cursor:'pointer',fontSize:16,color:'#FFD700'}}>ENTRAR NO PAINEL →</button></div></div></>)
 
-  const ativos = videos.filter(v=>v.ativo).length
-  const qrPreview = form.whatsapp ? `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent('https://wa.me/55'+soNumero(form.whatsapp))}` : ''
-  const Interruptor = ({label, desc, campo}) => (
-    <div className="sw"><div><b>{label}</b><small>{desc}</small></div><button style={{background:cfg[campo]?'#22c55e':'#333', color:cfg[campo]?'#fff':'#aaa'}} onClick={()=>setCfg({...cfg, [campo]:!cfg[campo]})}>{cfg[campo]?'LIGADO ✅':'DESLIGADO'}</button></div>
-  )
+  const vPreview = videos.find(v=>v.id===editId) || videos[0]
+  const previewTitulo = form.titulo || vPreview?.titulo || 'GRANDES OFERTAS'
+  const previewPreco = form.preco_novo || vPreview?.preco_novo || 'R$ 1.849'
+  const previewAntigo = form.preco_antigo || vPreview?.preco_antigo || ''
+  const previewSelo = form.selo || vPreview?.selo || 'OFERTA'
+  const previewImg = thumb(form.video_url || vPreview?.video_url || '')
+  const qrPreview = qrLink ? `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(qrLink)}` : ''
+  const MenuBtn = ({id, icone, label}) => (<button className={menu===id?'on':''} onClick={()=>setMenu(id)}><span>{icone}</span>{label}</button>)
 
-  return (<><style>{css}</style><div className="wrap"><div className="box">
-    <div className="header"><div className="logo-icon">N</div><div className="logo"><b>NEGRET'S <span>PAINEL</span></b><small>TV • OUTDOOR • OFERTAS</small></div><a href="/outdoor" target="_blank" className="btn-top" style={{background:'#FFD700',color:'#000'}}>Ver na TV</a><button className="btn-top" style={{background:'transparent',color:'#aaa',border:'1px solid #333'}} onClick={sair}>Sair</button></div>
-    <div className="stats"><div className="stat"><b>{videos.length}</b><span>Vídeos</span></div><div className="stat"><b style={{color:'#7CFFB2'}}>{ativos}</b><span>Ativos na TV</span></div><div className="stat"><b style={{color:'#FFD700'}}>{videos.length?Math.round(videos.reduce((s,v)=>s+(v.duracao||60),0)/videos.length):60}s</b><span>Tempo médio</span></div></div>
-    {msg && <div className="msg">{msg}</div>}
-    {editId && <div className="editando"><span>✏️ Editando oferta</span><button onClick={limparForm} style={{background:'#FFD700',border:0,borderRadius:999,padding:'6px 10px',fontWeight:800,fontSize:12,cursor:'pointer'}}>Cancelar edição</button></div>}
-
-    <div className="card"><h2>📱 Contatos da Loja - WhatsApp de cima + Instagram</h2><p>Esse WhatsApp é o que aparece lá em cima na TV, em todas as propagandas</p>
-      <span className="label">WhatsApp lá em cima na TV</span>
-      <input className="input" placeholder="Ex: 31982517147" value={cfg.whatsapp_loja} onChange={e=>setCfg({...cfg, whatsapp_loja:e.target.value})} inputMode="numeric" />
-      {cfg.whatsapp_loja && <div style={{fontSize:13,color:'#7CFFB2',marginTop:8}}>Vai aparecer na TV: WhatsApp {formataWhats(cfg.whatsapp_loja)}</div>}
-      <span className="label">Link do Instagram</span>
-      <input className="input" placeholder="Ex: https://instagram.com/negrets.celulares" value={cfg.instagram_url} onChange={e=>setCfg({...cfg, instagram_url:e.target.value})} />
-      <span className="label">Nome que aparece na TV</span>
-      <input className="input" placeholder="Ex: @negrets.celulares" value={cfg.instagram_nome} onChange={e=>setCfg({...cfg, instagram_nome:e.target.value})} />
-      <Interruptor label="📸 Instagram na TV" desc="Mostra o @ do Instagram embaixo, junto do WhatsApp." campo="mostrar_instagram" />
-      <button className="btn-main" onClick={salvarCfg}>SALVAR CONTATOS ✅</button>
+  return (<><style>{css}</style>{msg && <div className="msg">{msg}</div>}
+  <div className="layout">
+    <div className="side">
+      <div className="brand"><i>N</i> NEGRET'S</div>
+      <MenuBtn id="visao" icone="⊞" label="Visão Geral" />
+      <MenuBtn id="outdoors" icone="📺" label="Outdoors" />
+      <MenuBtn id="campanhas" icone="🎯" label="Campanhas" />
+      <MenuBtn id="midias" icone="🎬" label="Mídias" />
+      <MenuBtn id="financeiro" icone="💰" label="Financeiro" />
+      <MenuBtn id="relatorios" icone="📊" label="Relatórios" />
+      <div className="sep" />
+      <MenuBtn id="suporte" icone="💬" label="Suporte" />
+      <MenuBtn id="config" icone="⚙️" label="Configurações" />
+      <button onClick={sair}><span>↩</span>Sair</button>
     </div>
 
-    <div className="card"><h2>🎨 Personalizar TV - Barra de cima e cores</h2><p>Muda o layout sem mexer em código</p>
-      <span className="label">Texto da barra de cima</span>
-      <input className="input" placeholder="Ex: NEGRET'S CELULARES - OFERTAS" value={cfg.topo_texto} onChange={e=>setCfg({...cfg, topo_texto:e.target.value})} />
-      <span className="label">Cor da barra de cima</span>
-      <div className="cor-row"><input type="color" value={cfg.cor_topo} onChange={e=>setCfg({...cfg, cor_topo:e.target.value})} /><input className="input" value={cfg.cor_topo} onChange={e=>setCfg({...cfg, cor_topo:e.target.value})} /></div>
-      <span className="label">Cor do texto da barra</span>
-      <div className="cor-row"><input type="color" value={cfg.cor_texto_topo} onChange={e=>setCfg({...cfg, cor_texto_topo:e.target.value})} /><input className="input" value={cfg.cor_texto_topo} onChange={e=>setCfg({...cfg, cor_texto_topo:e.target.value})} /></div>
-      <span className="label">Cor do preço</span>
-      <div className="cor-row"><input type="color" value={cfg.cor_preco} onChange={e=>setCfg({...cfg, cor_preco:e.target.value})} /><input className="input" value={cfg.cor_preco} onChange={e=>setCfg({...cfg, cor_preco:e.target.value})} /></div>
-      <span className="label">Cor da barrinha de progresso</span>
-      <div className="cor-row"><input type="color" value={cfg.cor_progresso} onChange={e=>setCfg({...cfg, cor_progresso:e.target.value})} /><input className="input" value={cfg.cor_progresso} onChange={e=>setCfg({...cfg, cor_progresso:e.target.value})} /></div>
-      <span className="label">Texto que passa embaixo</span>
-      <input className="input" placeholder="Ex: TROCA DE TELA R$ 99..." value={cfg.ticker_texto} onChange={e=>setCfg({...cfg, ticker_texto:e.target.value})} />
-      <div className="preview"><div className="preview-topo" style={{background:cfg.cor_topo, color:cfg.cor_texto_topo}}>{cfg.topo_texto || 'BARRA DE CIMA'}</div><div className="preview-baixo"><div className="preview-preco" style={{color:cfg.cor_preco}}>R$ 1.849</div><div className="preview-barra" style={{background:cfg.cor_progresso}}></div><div style={{color:cfg.cor_preco, fontSize:11, marginTop:8, fontWeight:800}}>{cfg.ticker_texto}</div></div></div>
-      <h2 style={{marginTop:22}}>👁️ O que aparece na TV</h2><p>Desliga o que você não quer, sem apagar o WhatsApp</p>
-      <Interruptor label="📱 WhatsApp lá em cima" desc="A pílula branca no canto. Desliga e o número some da TV, mas continua salvo." campo="mostrar_whatsapp" />
-      <Interruptor label="🔲 QR Code" desc="O quadradinho no canto de baixo." campo="mostrar_qr" />
-      <Interruptor label="🏷️ Selo - Compre agora / OFERTA" desc="O botão vermelho no canto." campo="mostrar_selo" />
-      <Interruptor label="🔤 Título do celular" desc="GALAXY E16 5G embaixo." campo="mostrar_titulo" />
-      <Interruptor label="⏱️ Contador - 1/3 • 60s" desc="O contador embaixo do título." campo="mostrar_contador" />
-      <Interruptor label="📰 Texto que passa embaixo" desc="A faixa preta que passa embaixo." campo="mostrar_ticker" />
-      <button className="btn-main" onClick={salvarCfg}>SALVAR LAYOUT DA TV ✅</button>
-    </div>
+    <div className="main">
+      <div className="topo-main"><h1>Personalização e Conteúdo de Tela</h1><div className="user"><span style={{fontSize:16}}>🔔</span><div className="avatar">N</div> Negret's Celulares</div></div>
 
-    <div className="card"><h2>🎛️ Controle da TV</h2><p>Troca, pausa ou toca na hora</p>
-      <div className="ctrl"><button style={{background:'#22c55e',color:'#fff'}} onClick={()=>comando('play')}>▶ Play</button><button style={{background:'#ef4444',color:'#fff'}} onClick={()=>comando('pause')}>⏸ Pausar</button><button style={{background:'#fff',color:'#000'}} onClick={()=>comando('next')}>⏭ Próximo</button></div>
-      <div className="ctrl2"><button style={{background:'#FFD700',color:'#000'}} onClick={()=>comando('desbloquear_tela')}>🔓 DESBLOQUEAR TELA</button><button style={{background:'#333',color:'#fff',border:'1px solid #555'}} onClick={()=>comando('travar_tela')}>🔒 TRAVAR TELA</button></div>
-      <p style={{fontSize:11,marginTop:8}}>Só o painel destrava. Na TV, tocar na tela não destrava mais. O botão transparente ⛶ TELA CHEIA continua sempre na TV.</p>
-    </div>
+      {(menu==='financeiro' || menu==='relatorios' || menu==='suporte') && (
+        <div className="card"><h3>Em breve</h3><p style={{color:'#888',fontSize:13}}>Essa parte ainda não está ligada. Por enquanto usa Visão Geral, Outdoors e Configurações que já funcionam na TV.</p><button className="btn btn-blue" onClick={()=>setMenu('visao')}>← Voltar pra Visão Geral</button></div>
+      )}
 
-    <div className="card"><h2>{editId ? '✏️ Editar Oferta' : '➕ Nova Oferta'}</h2><p>{editId ? 'Altera só o que precisa e salva' : 'Publica na TV em até 7 segundos'}</p>
-      <input className="input" placeholder="Ex: Galaxy E16 5G" value={form.titulo} onChange={e=>setForm({...form,titulo:e.target.value})} />
-      <div className="row2"><input className="input" placeholder="De: R$ 4.999" value={form.preco_antigo} onChange={e=>setForm({...form,preco_antigo:e.target.value})} /><input className="input" placeholder="Por: R$ 1.849" value={form.preco_novo} onChange={e=>setForm({...form,preco_novo:e.target.value})} /></div>
-      <input className="input" placeholder="Link do vídeo - MP4 / YouTube / Drive" value={form.video_url} onChange={e=>setForm({...form,video_url:e.target.value})} />
-      <span className="label">⏱️ Tempo na TV</span>
-      <div className="tempo-btns">{[15,30,45,60,90,120].map(t=>(<button key={t} className={Number(form.duracao)===t?'on':''} onClick={()=>setForm({...form,duracao:t})}>{t}s</button>))}</div>
-      <div className="row2"><input className="input" type="number" min="5" max="600" value={form.duracao} onChange={e=>setForm({...form,duracao:e.target.value})} /></div>
-      <span className="label">📱 WhatsApp dessa propaganda - QR</span>
-      <input className="input" placeholder="Ex: 31982517147" value={form.whatsapp} onChange={e=>setForm({...form,whatsapp:e.target.value})} inputMode="numeric" />
-      {qrPreview && <div className="qr-preview"><img src={qrPreview} alt="QR" /><div><b style={{fontSize:13}}>QR vai abrir: {formataWhats(form.whatsapp)}</b></div></div>}
-      <div className="row2"><div><span className="label">🏷️ Selo - vazio pra sumir</span><input className="input" placeholder="Ex: OFERTA ou vazio" value={form.selo} onChange={e=>setForm({...form,selo:e.target.value})} /><button className="limpar" onClick={()=>setForm({...form,selo:''})}>✖ Tirar selo</button></div><div><span className="label">💳 Pagamento - vazio pra sumir</span><input className="input" placeholder="Ex: PAGUE NO PIX ou vazio" value={form.pagamento} onChange={e=>setForm({...form,pagamento:e.target.value})} /><button className="limpar" onClick={()=>setForm({...form,pagamento:''})}>✖ Tirar pagamento</button></div></div>
-      <button className="btn-main" onClick={salvar}>{editId ? 'SALVAR ALTERAÇÃO ✅' : 'PUBLICAR NA TV 🚀'}</button>
-      {editId && <button onClick={limparForm} style={{width:'100%',background:'transparent',border:'1px solid #333',color:'#aaa',padding:12,borderRadius:13,marginTop:8,cursor:'pointer',fontWeight:700}}>Cancelar e criar nova</button>}
-    </div>
-    <h2 style={{margin:'20px 0 0',fontSize:17}}>📺 Ofertas na TV ({videos.length})</h2>
-    {videos.map(v=>(
-      <div key={v.id} className="video">
-        <img src={thumb(v.video_url)} className="thumb" alt="" onError={e=>e.target.style.display='none'} />
-        <div className="v-info"><b>{v.titulo}</b><div className="v-preco"><s>{v.preco_antigo}</s> <b style={{color:'#FFD700'}}>{v.preco_novo}</b></div><div className="v-whats">📱 {v.whatsapp ? formataWhats(v.whatsapp) : 'Sem WhatsApp'} • ⏱️ {v.duracao||60}s</div>{v.selo && <span className="chip chip-red">{v.selo}</span>}{v.pagamento && <span className="chip chip-green">{v.pagamento}</span>}{!v.selo && !v.pagamento && <span className="chip chip-yellow">Sem selo / sem pagamento</span>}<br/><span className={`badge ${v.ativo?'b-ativo':'b-pausado'}`}>{v.ativo?'● ATIVO':'○ PAUSADO'}</span></div>
-        <div className="v-btns"><button className="mini" style={{background:'#FFD700',color:'#000'}} onClick={()=>editar(v)}>✏️ Editar</button><button className="mini" style={{background:v.ativo?'#3f1d1d':'#123322',color:v.ativo?'#ff8a8a':'#7CFFB2'}} onClick={()=>toggle(v)}>{v.ativo?'Pausar':'Ativar'}</button><button className="mini" style={{background:'#ef4444',color:'#fff'}} onClick={()=>excluir(v.id)}>Excluir</button></div>
+      {(menu==='visao' || menu==='outdoors' || menu==='campanhas' || menu==='midias' || menu==='config') && (
+      <div className="grid">
+        <div className="col">
+          {(menu==='visao' || menu==='outdoors' || menu==='campanhas' || menu==='midias') && (<>
+            <div className="card"><h3>1) Upload e Gerenciamento de Vídeos</h3>
+              <div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button className="btn btn-blue" onClick={()=>{limparForm(); window.scrollTo({top:0,behavior:'smooth'})}}>+ Upload de Vídeo</button><button className="btn btn-dark" onClick={()=>comando('play')}>▶ Play</button><button className="btn btn-dark" onClick={()=>comando('pause')}>⏸ Pausar</button><button className="btn btn-dark" onClick={()=>comando('next')}>⏭ Próximo</button><button className="btn btn-dark" onClick={()=>comando('desbloquear_tela')}>🔓 Desbloquear</button><button className="btn btn-dark" onClick={()=>comando('travar_tela')}>🔒 Travar</button></div>
+              {editId && <div style={{background:'#2a2200',border:'1px solid #FFD700',color:'#FFD700',padding:'8px 10px',borderRadius:10,fontSize:12,marginTop:10,display:'flex',justifyContent:'space-between'}}>✏️ Editando: {form.titulo} <button onClick={limparForm} style={{background:'#FFD700',border:0,borderRadius:999,padding:'4px 8px',fontWeight:800,fontSize:11,cursor:'pointer'}}>Cancelar</button></div>}
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginTop:10}}>
+                <input className="input" placeholder="Título - Ex: Galaxy E16 5G" value={form.titulo} onChange={e=>setForm({...form,titulo:e.target.value})} />
+                <input className="input" placeholder="Link do vídeo - MP4 / YouTube / Drive" value={form.video_url} onChange={e=>setForm({...form,video_url:e.target.value})} />
+                <input className="input" placeholder="De: R$ 4.999" value={form.preco_antigo} onChange={e=>setForm({...form,preco_antigo:e.target.value})} />
+                <input className="input" placeholder="Por: R$ 1.849" value={form.preco_novo} onChange={e=>setForm({...form,preco_novo:e.target.value})} />
+                <input className="input" placeholder="Selo - Ex: OFERTA" value={form.selo} onChange={e=>setForm({...form,selo:e.target.value})} />
+                <input className="input" placeholder="Pagamento - Ex: PAGUE NO PIX" value={form.pagamento} onChange={e=>setForm({...form,pagamento:e.target.value})} />
+              </div>
+              <div className="row2"><input className="input" placeholder="WhatsApp do QR - Ex: 31982517147" value={form.whatsapp} onChange={e=>setForm({...form,whatsapp:e.target.value})} inputMode="numeric" /><input className="input" type="number" placeholder="Tempo (s)" value={form.duracao} onChange={e=>setForm({...form,duracao:e.target.value})} /></div>
+              <div style={{display:'flex',gap:8,marginTop:10}}><button className="btn btn-green" style={{flex:1}} onClick={salvar}>{editId?'SALVAR ALTERAÇÃO ✅':'PUBLICAR NA TV 🚀'}</button></div>
+              {videos.map(v=>(
+                <div key={v.id} className="video-row">
+                  <img src={thumb(v.video_url)} alt="" onError={e=>e.target.style.display='none'} />
+                  <div style={{flex:1,minWidth:0}}><b>{v.titulo}</b><small>{v.preco_novo} • {v.duracao||60}s • {v.ativo?'● Ativo':'○ Pausado'}</small></div>
+                  <button className="icon-btn" onClick={()=>editar(v)}>✎ Editar</button>
+                  <button className="icon-btn" style={{color:v.ativo?'#ff8a8a':'#7CFFB2'}} onClick={()=>toggle(v)}>{v.ativo?'Pausar':'Ativar'}</button>
+                  <button className="icon-del" onClick={()=>excluir(v.id)}>🗑</button>
+                </div>
+              ))}
+              <div className="drop">Arraste e Solte Vídeos Aqui ou Clique - cole o link acima e clique em Publicar</div>
+            </div>
+
+            <div className="card"><h3>2) Letreiro de Promoção (Ticker)</h3>
+              <input className="input" value={cfg.ticker_texto} onChange={e=>setCfg({...cfg, ticker_texto:e.target.value})} />
+              <div className="row2"><div><span className="label">Velocidade do Letreiro</span><input className="range" type="range" min="6" max="30" value={velocidade} onChange={e=>setVelocidade(e.target.value)} /><div style={{display:'flex',justifyContent:'space-between',fontSize:10,color:'#888'}}><span>Lenta</span><span>Rápida</span></div></div><div><span className="label">Direção</span><div style={{display:'flex',gap:6,marginTop:6}}><button className="btn" style={{background:direcao==='esq'?'#8ED8FF':'#333',color:direcao==='esq'?'#000':'#fff',flex:1}} onClick={()=>setDirecao('esq')}>Esquerda → Direita</button><button className="btn" style={{background:direcao==='dir'?'#8ED8FF':'#333',color:direcao==='dir'?'#000':'#fff',flex:1}} onClick={()=>setDirecao('dir')}>Direita ← Esquerda</button></div></div></div>
+              <div className="sw"><div><b>Mostrar letreiro na TV</b></div><button style={{background:cfg.mostrar_ticker?'#22c55e':'#333',color:'#fff'}} onClick={()=>setCfg({...cfg, mostrar_ticker:!cfg.mostrar_ticker})}>{cfg.mostrar_ticker?'LIGADO':'DESLIGADO'}</button></div>
+            </div>
+
+            <div className="card"><h3>3) QR Code e Redes Sociais</h3>
+              <div className="row2"><div><span className="label">Link para QR Code</span><input className="input" placeholder="https://wa.me/5531982517147" value={qrLink} onChange={e=>setQrLink(e.target.value)} /></div><div><span className="label">Selecionar Ícones</span><div style={{display:'flex',gap:8,marginTop:6}}><button className="btn btn-dark" onClick={()=>setQrLink('https://wa.me/55'+soNumero(cfg.whatsapp_loja))}>💬 WhatsApp</button><button className="btn btn-dark" onClick={()=>setQrLink(cfg.instagram_url)}>📸 Instagram</button><button className="btn btn-blue" onClick={()=>setQrLink('https://wa.me/55'+soNumero(cfg.whatsapp_loja))}>Gerar QR Code</button></div></div></div>
+              <label style={{display:'flex',gap:8,alignItems:'center',fontSize:12,marginTop:12}}><input type="checkbox" checked={cfg.mostrar_instagram} onChange={e=>setCfg({...cfg, mostrar_instagram:e.target.checked})} /> Exibir Ícones de Redes Sociais no Rodapé.</label>
+              <div className="row2"><input className="input" placeholder="Instagram - link" value={cfg.instagram_url} onChange={e=>setCfg({...cfg, instagram_url:e.target.value})} /><input className="input" placeholder="@negrets.celulares" value={cfg.instagram_nome} onChange={e=>setCfg({...cfg, instagram_nome:e.target.value})} /></div>
+              <span className="label">WhatsApp lá em cima na TV</span>
+              <input className="input" value={cfg.whatsapp_loja} onChange={e=>setCfg({...cfg, whatsapp_loja:e.target.value})} inputMode="numeric" />
+              {cfg.whatsapp_loja && <div style={{fontSize:12,color:'#7CFFB2',marginTop:6}}>Vai aparecer: WhatsApp {formataWhats(cfg.whatsapp_loja)}</div>}
+            </div>
+          </>)}
+
+          {(menu==='visao' || menu==='config') && (<>
+            <div className="card"><h3>4) Cores do Layout</h3><span className="label" style={{marginTop:0}}>Esquema de Cores</span>
+              <div className="presets">{PRESETS.map(p=>(
+                <div key={p.nome} className={`preset ${cfg.cor_topo===p.topo?'on':''}`} onClick={()=>setCfg({...cfg, cor_topo:p.topo, cor_texto_topo:p.textoTopo, cor_preco:p.preco, cor_progresso:p.barra})}><div className="faixa" style={{background:p.topo}} /><small>{p.nome}</small></div>
+              ))}</div>
+              <div className="row2"><div><span className="label">Cor da barra</span><input className="input" type="color" value={cfg.cor_topo} onChange={e=>setCfg({...cfg, cor_topo:e.target.value})} /></div><div><span className="label">Cor do texto</span><input className="input" type="color" value={cfg.cor_texto_topo} onChange={e=>setCfg({...cfg, cor_texto_topo:e.target.value})} /></div></div>
+              <div className="row2"><div><span className="label">Cor do preço</span><input className="input" type="color" value={cfg.cor_preco} onChange={e=>setCfg({...cfg, cor_preco:e.target.value})} /></div><div><span className="label">Cor da barrinha</span><input className="input" type="color" value={cfg.cor_progresso} onChange={e=>setCfg({...cfg, cor_progresso:e.target.value})} /></div></div>
+              <div className="sw"><div><b>WhatsApp no topo</b></div><button style={{background:cfg.mostrar_whatsapp?'#22c55e':'#333',color:'#fff'}} onClick={()=>setCfg({...cfg, mostrar_whatsapp:!cfg.mostrar_whatsapp})}>{cfg.mostrar_whatsapp?'LIGADO':'DESLIGADO'}</button></div>
+              <div className="sw"><div><b>QR Code</b></div><button style={{background:cfg.mostrar_qr?'#22c55e':'#333',color:'#fff'}} onClick={()=>setCfg({...cfg, mostrar_qr:!cfg.mostrar_qr})}>{cfg.mostrar_qr?'LIGADO':'DESLIGADO'}</button></div>
+              <div className="sw"><div><b>Selo</b></div><button style={{background:cfg.mostrar_selo?'#22c55e':'#333',color:'#fff'}} onClick={()=>setCfg({...cfg, mostrar_selo:!cfg.mostrar_selo})}>{cfg.mostrar_selo?'LIGADO':'DESLIGADO'}</button></div>
+              <div className="sw"><div><b>Título / Contador</b></div><button style={{background:cfg.mostrar_titulo?'#22c55e':'#333',color:'#fff'}} onClick={()=>setCfg({...cfg, mostrar_titulo:!cfg.mostrar_titulo, mostrar_contador:!cfg.mostrar_titulo})}>{cfg.mostrar_titulo?'LIGADO':'DESLIGADO'}</button></div>
+            </div>
+
+            <div className="card"><h3>5) Edição de Texto</h3>
+              <span className="label">Texto do Cabeçalho:</span><input className="input" value={cfg.topo_texto} onChange={e=>setCfg({...cfg, topo_texto:e.target.value})} />
+              <span className="label">Texto de Promoção:</span><input className="input" value={form.titulo || previewTitulo} onChange={e=>setForm({...form, titulo:e.target.value})} />
+              <span className="label">Texto de Rodapé:</span><input className="input" value={`Siga-nos: ${cfg.instagram_nome} | Acesse nosso site!`} onChange={e=>setCfg({...cfg, instagram_nome:e.target.value})} />
+            </div>
+          </>)}
+        </div>
+
+        <div className="preview-card">
+          <h3>Pré-visualização em tempo real</h3>
+          <div className="tv-mock">
+            <div className="tv-topo" style={{background:cfg.cor_topo, color:cfg.cor_texto_topo}}>{cfg.topo_texto}</div>
+            <div className="tv-meio" style={{backgroundImage:`linear-gradient(to bottom, transparent 30%, rgba(0,0,0,.85)), url(${previewImg})`, backgroundColor:'#222'}}>
+              {cfg.mostrar_qr && qrPreview && <div className="tv-qr"><img src={qrPreview} alt="QR" /></div>}
+              {cfg.mostrar_selo && previewSelo && <div className="tv-selo">{previewSelo}</div>}
+              {cfg.mostrar_titulo && <div className="tv-titulo">{previewTitulo}</div>}
+              <div style={{display:'flex',gap:8,alignItems:'center',marginTop:6}}>{previewAntigo && <span style={{textDecoration:'line-through',color:'#ddd',fontSize:14}}>{previewAntigo}</span>}<span className="tv-preco" style={{color:cfg.cor_preco}}>{previewPreco}</span></div>
+              {cfg.mostrar_instagram && cfg.instagram_nome && <div style={{fontSize:11,marginTop:6}}>📸 {cfg.instagram_nome} {cfg.mostrar_whatsapp && cfg.whatsapp_loja ? ` • 📱 ${formataWhats(cfg.whatsapp_loja)}` : ''}</div>}
+            </div>
+            {cfg.mostrar_ticker && <div className="tv-ticker" style={{background:'#000', color:cfg.cor_preco, borderTop:`3px solid ${cfg.cor_topo}`}}><span>{cfg.ticker_texto}</span></div>}
+          </div>
+          <div style={{display:'flex',gap:8,marginTop:12}}><a href="/outdoor" target="_blank" className="btn btn-blue" style={{flex:1,textAlign:'center',textDecoration:'none'}}>Ver na TV ↗</a><button className="btn btn-dark" onClick={()=>comando('tela_cheia')}>⛶ Tela Cheia</button></div>
+          <p style={{fontSize:11,color:'#888',marginTop:8}}>O que você digita aqui aparece na hora na prévia. Clica em Salvar pra ir pra TV de verdade.</p>
+        </div>
       </div>
-    ))}
-  </div></div></>)
+      )}
+    </div>
+  </div>
+  <div className="barra-fixa"><button className="btn btn-dark" onClick={()=>setMenu('visao')}>Salvar Alterações</button><button className="btn btn-blue" onClick={salvarTudo}>Salvar Alterações</button></div>
+  </>)
 }
