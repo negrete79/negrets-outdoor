@@ -3,24 +3,24 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 
 const FONTES = [
-  { nome: '🔥 Anton - Forte Loja', valor: 'Anton' },
-  { nome: '💥 Bebas Neue - Promoção', valor: 'Bebas Neue' },
-  { nome: '💣 Archivo Black - Impacto', valor: 'Archivo Black' },
-  { nome: '🎯 Alfa Slab One - Retrô Forte', valor: 'Alfa Slab One' },
-  { nome: '🍭 Luckiest Guy - Divertido', valor: 'Luckiest Guy' },
-  { nome: '🧸 Titan One - Gordinha', valor: 'Titan One' },
-  { nome: '🎨 Fredoka - Moderna Redonda', valor: 'Fredoka' },
-  { nome: '⚡ Lilita One - Pop', valor: 'Lilita One' },
-  { nome: '💎 Righteous - Estilosa', valor: 'Righteous' },
-  { nome: '🚀 Russo One - Tech', valor: 'Russo One' },
-  { nome: '🎬 Bangers - Quadrinhos', valor: 'Bangers' },
-  { nome: '👑 Oswald - Elegante', valor: 'Oswald' },
-  { nome: '✨ Montserrat - Moderna', valor: 'Montserrat' },
-  { nome: '🟢 Poppins - Redonda', valor: 'Poppins' },
-  { nome: '🧼 Inter - Limpa', valor: 'Inter' },
-  { nome: '📺 Roboto Condensed - TV', valor: 'Roboto Condensed' },
-  { nome: '🖤 Barlow Condensed - Jornal', valor: 'Barlow Condensed' },
-  { nome: '⭐ Archivo - Profissional', valor: 'Archivo' },
+  { nome: 'Anton - Forte Loja', valor: 'Anton' },
+  { nome: 'Bebas Neue - Promocao', valor: 'Bebas Neue' },
+  { nome: 'Archivo Black - Impacto', valor: 'Archivo Black' },
+  { nome: 'Alfa Slab One - Retro Forte', valor: 'Alfa Slab One' },
+  { nome: 'Luckiest Guy - Divertido', valor: 'Luckiest Guy' },
+  { nome: 'Titan One - Arredondada', valor: 'Titan One' },
+  { nome: 'Fredoka - Moderna Redonda', valor: 'Fredoka' },
+  { nome: 'Lilita One - Pop', valor: 'Lilita One' },
+  { nome: 'Righteous - Estilosa', valor: 'Righteous' },
+  { nome: 'Russo One - Tech', valor: 'Russo One' },
+  { nome: 'Bangers - Quadrinhos', valor: 'Bangers' },
+  { nome: 'Oswald - Elegante', valor: 'Oswald' },
+  { nome: 'Montserrat - Moderna', valor: 'Montserrat' },
+  { nome: 'Poppins - Redonda', valor: 'Poppins' },
+  { nome: 'Inter - Limpa', valor: 'Inter' },
+  { nome: 'Roboto Condensed - TV', valor: 'Roboto Condensed' },
+  { nome: 'Barlow Condensed - Jornal', valor: 'Barlow Condensed' },
+  { nome: 'Archivo - Profissional', valor: 'Archivo' },
 ]
 
 export default function Painel() {
@@ -76,11 +76,11 @@ export default function Painel() {
     if (senha === 'negrets123') {
       localStorage.setItem('negrets_logado', 'true')
       setLogado(true)
-    } else alert('Senha incorreta! É negrets123')
+    } else alert('Senha incorreta! E negrets123')
   }
 
   async function salvarVideo() {
-    if (!form.titulo || !form.video_url) return alert('Preencha título e link do vídeo')
+    if (!form.titulo || !form.video_url) return alert('Preencha titulo e link do video')
     const dados = {
       titulo: form.titulo,
       video_url: form.video_url,
@@ -98,7 +98,7 @@ export default function Painel() {
       error = r.error
     }
     if (error) return alert('ERRO: ' + error.message)
-    setMsg('✅ Vídeo salvo! TV atualiza em 7s')
+    setMsg('Video salvo! TV atualiza em 7s')
     setForm({ titulo: '', video_url: '', preco_antigo: '', preco_novo: '', whatsapp: '31982517147' })
     setEditId(null)
     carregarVideos()
@@ -132,13 +132,13 @@ export default function Painel() {
       velocidade_letreiro: cfg.velocidade_letreiro || 18,
     }
     const { error } = await supabase.from('config').upsert(dados, { onConflict: 'id' })
-    if (error) return alert('ERRO AO SALVAR: ' + error.message + '\nRoda o SQL do Passo 1 no Supabase!')
-    setMsg('✅ Salvo! Textos, cores, fontes e velocidade gravados. TV atualiza em 7s')
+    if (error) return alert('ERRO AO SALVAR: ' + error.message)
+    setMsg('Salvo! Textos, cores, fontes e velocidade gravados. TV atualiza em 7s')
     setTimeout(() => setMsg(''), 3000)
   }
 
   async function excluir(id) {
-    if (!confirm('Excluir esse vídeo?')) return
+    if (!confirm('Excluir esse video?')) return
     await supabase.from('videos').delete().eq('id', id)
     carregarVideos()
   }
@@ -164,9 +164,9 @@ export default function Painel() {
     .card h3:first-of-type{border-top:0;padding-top:0}
     .input{width:100%;padding:12px;border:1px solid #ddd;border-radius:12px;margin-top:6px;font-size:15px;background:#fff}
     select.input{appearance:auto}
-    input[type=range]{width:100%;accent-color:#FFD700}
-    .btn{width:100%;padding:14px;border:0;border-radius:12px;font-weight:900;font-size:15px;cursor:pointer;margin-top:10px}
-    .btn-gold{background:#FFD700;color:#000} .btn-black{background:#111;color:#FFD700} .btn-green{background:#22c55e;color:#fff}
+    input[type=range]{width:100%;accent-color:#111}
+    .btn{width:100%;padding:14px;border:0;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer;margin-top:10px}
+    .btn-gold{background:#FFD700;color:#000} .btn-black{background:#111;color:#FFD700} .btn-green{background:#111;color:#fff}
     .btn-small{width:auto;padding:8px 12px;font-size:12px;margin:4px 4px 0 0}
     .row{display:flex;gap:8px} .row>*{flex:1}
     .msg{background:#dcfce7;color:#166534;padding:12px;border-radius:12px;text-align:center;font-weight:700;margin-bottom:12px}
@@ -188,9 +188,9 @@ export default function Painel() {
       <h1>NEGRET'S <span style={{ color: '#EAB308' }}>PAINEL</span></h1>
       <p style={{ color: '#888' }}>Controle da TV da loja</p>
       <input className="input" type="password" placeholder="Senha" value={senha} onChange={e => setSenha(e.target.value)} onKeyDown={e => e.key === 'Enter' && login()} />
-      <button className="btn btn-black" onClick={login}>ENTRAR NO PAINEL →</button>
+      <button className="btn btn-black" onClick={login}>ENTRAR NO PAINEL</button>
       <p style={{ fontSize: 12, color: '#aaa' }}>Senha: negrets123</p>
-      <a href="/outdoor" style={{ display: 'block', marginTop: 10, color: '#111', fontWeight: 700 }}>Ver TV ↗</a>
+      <a href="/outdoor" style={{ display: 'block', marginTop: 10, color: '#111', fontWeight: 700 }}>Ver TV</a>
     </div>
   </>)
 
@@ -201,24 +201,24 @@ export default function Painel() {
         <h1 style={{ fontSize: 20, margin: 0 }}>NEGRET'S PAINEL</h1>
         <button onClick={() => { localStorage.removeItem('negrets_logado'); setLogado(false) }} style={{ border: 0, background: '#eee', padding: '8px 12px', borderRadius: 10, fontWeight: 700 }}>Sair</button>
       </div>
-      <p style={{ color: '#666', fontSize: 13 }}>TV atualiza sozinha em 7 segundos após salvar.</p>
+      <p style={{ color: '#666', fontSize: 13 }}>TV atualiza sozinha em 7 segundos apos salvar.</p>
 
       <div className="card">
-        <h2>🎬 {editId ? 'Editando vídeo' : 'Novo Vídeo'}</h2>
-        <input className="input" placeholder="Título - Ex: Galaxy Z Fold8" value={form.titulo} onChange={e => setForm({ ...form, titulo: e.target.value })} />
-        <input className="input" placeholder="Link do vídeo - YouTube / MP4 / Drive" value={form.video_url} onChange={e => setForm({ ...form, video_url: e.target.value })} />
+        <h2>{editId ? 'Editando video' : 'Novo Video'}</h2>
+        <input className="input" placeholder="Titulo - Ex: Galaxy Z Fold8" value={form.titulo} onChange={e => setForm({ ...form, titulo: e.target.value })} />
+        <input className="input" placeholder="Link do video - YouTube / MP4 / Drive" value={form.video_url} onChange={e => setForm({ ...form, video_url: e.target.value })} />
         <div className="row">
           <input className="input" placeholder="De: R$ 4.999" value={form.preco_antigo} onChange={e => setForm({ ...form, preco_antigo: e.target.value })} />
           <input className="input" placeholder="Por: R$ 1.849" value={form.preco_novo} onChange={e => setForm({ ...form, preco_novo: e.target.value })} />
         </div>
-        <input className="input" placeholder="WhatsApp desse vídeo - 31982517147" value={form.whatsapp} onChange={e => setForm({ ...form, whatsapp: e.target.value })} inputMode="numeric" />
-        <button className="btn btn-gold" onClick={salvarVideo}>{editId ? '✅ Salvar Alteração' : '🚀 Publicar na TV'}</button>
-        {editId && <button className="btn" style={{ background: '#eee' }} onClick={() => { setEditId(null); setForm({ titulo: '', video_url: '', preco_antigo: '', preco_novo: '', whatsapp: '31982517147' }) }}>Cancelar edição</button>}
+        <input className="input" placeholder="WhatsApp desse video - 31982517147" value={form.whatsapp} onChange={e => setForm({ ...form, whatsapp: e.target.value })} inputMode="numeric" />
+        <button className="btn btn-gold" onClick={salvarVideo}>{editId ? 'Salvar Alteracao' : 'Publicar na TV'}</button>
+        {editId && <button className="btn" style={{ background: '#eee' }} onClick={() => { setEditId(null); setForm({ titulo: '', video_url: '', preco_antigo: '', preco_novo: '', whatsapp: '31982517147' }) }}>Cancelar edicao</button>}
       </div>
 
       <div className="card">
-        <h2>📺 Textos, Cores e Fontes - GERAL</h2>
-        <p style={{ fontSize: 12, color: '#666', margin: '0 0 10px' }}>Vale para TODOS os vídeos da TV.</p>
+        <h2>Textos, Cores e Fontes - GERAL</h2>
+        <p style={{ fontSize: 12, color: '#666', margin: '0 0 10px' }}>Vale para TODOS os videos da TV.</p>
 
         <h3>1. Texto do topo</h3>
         <input className="input" style={{ marginTop: 0 }} value={cfg.topo_texto || ''} onChange={e => setCfg({ ...cfg, topo_texto: e.target.value })} />
@@ -237,31 +237,31 @@ export default function Painel() {
           <div><label>Cor do texto do topo</label><input type="color" value={cfg.cor_topo_texto || '#000000'} onChange={e => setCfg({ ...cfg, cor_topo_texto: e.target.value })} style={{ width: '100%', height: 44, border: '1px solid #ddd', borderRadius: 10 }} /></div>
         </div>
 
-        <h3>2. Título e Preço do vídeo</h3>
+        <h3>2. Titulo e Preco do video</h3>
         <div className="row">
-          <div><label>Fonte do título</label>
+          <div><label>Fonte do titulo</label>
             <select className="input" value={cfg.fonte_titulo || 'Anton'} onChange={e => setCfg({ ...cfg, fonte_titulo: e.target.value })}>
               {FONTES.map(f => <option key={f.valor} value={f.valor}>{f.nome}</option>)}
             </select>
           </div>
-          <div><label>Tamanho título: {cfg.tamanho_titulo || 68}px</label>
+          <div><label>Tamanho titulo: {cfg.tamanho_titulo || 68}px</label>
             <input type="range" min="30" max="110" value={cfg.tamanho_titulo || 68} onChange={e => setCfg({ ...cfg, tamanho_titulo: Number(e.target.value) })} />
           </div>
         </div>
         <div className="row">
-          <div><label>Fonte do preço</label>
+          <div><label>Fonte do preco</label>
             <select className="input" value={cfg.fonte_preco || 'Anton'} onChange={e => setCfg({ ...cfg, fonte_preco: e.target.value })}>
               {FONTES.map(f => <option key={f.valor} value={f.valor}>{f.nome}</option>)}
             </select>
           </div>
-          <div><label>Tamanho preço: {cfg.tamanho_preco || 84}px</label>
+          <div><label>Tamanho preco: {cfg.tamanho_preco || 84}px</label>
             <input type="range" min="40" max="140" value={cfg.tamanho_preco || 84} onChange={e => setCfg({ ...cfg, tamanho_preco: Number(e.target.value) })} />
           </div>
         </div>
         <div className="row">
-          <div><label>Cor do título</label><input type="color" value={cfg.cor_titulo || '#FFFFFF'} onChange={e => setCfg({ ...cfg, cor_titulo: e.target.value })} style={{ width: '100%', height: 44, border: '1px solid #ddd', borderRadius: 10 }} /></div>
-          <div><label>Cor do preço</label><input type="color" value={cfg.cor_preco || '#FFD700'} onChange={e => setCfg({ ...cfg, cor_preco: e.target.value })} style={{ width: '100%', height: 44, border: '1px solid #ddd', borderRadius: 10 }} /></div>
-          <div><label>Cor preço antigo</label><input type="color" value={cfg.cor_preco_antigo || '#E5E5E5'} onChange={e => setCfg({ ...cfg, cor_preco_antigo: e.target.value })} style={{ width: '100%', height: 44, border: '1px solid #ddd', borderRadius: 10 }} /></div>
+          <div><label>Cor do titulo</label><input type="color" value={cfg.cor_titulo || '#FFFFFF'} onChange={e => setCfg({ ...cfg, cor_titulo: e.target.value })} style={{ width: '100%', height: 44, border: '1px solid #ddd', borderRadius: 10 }} /></div>
+          <div><label>Cor do preco</label><input type="color" value={cfg.cor_preco || '#FFD700'} onChange={e => setCfg({ ...cfg, cor_preco: e.target.value })} style={{ width: '100%', height: 44, border: '1px solid #ddd', borderRadius: 10 }} /></div>
+          <div><label>Cor preco antigo</label><input type="color" value={cfg.cor_preco_antigo || '#E5E5E5'} onChange={e => setCfg({ ...cfg, cor_preco_antigo: e.target.value })} style={{ width: '100%', height: 44, border: '1px solid #ddd', borderRadius: 10 }} /></div>
         </div>
 
         <h3>3. Letreiro que passa embaixo</h3>
@@ -277,9 +277,9 @@ export default function Painel() {
           </div>
         </div>
         <div style={{ marginTop: 10 }}>
-          <label>Velocidade do letreiro: {cfg.velocidade_letreiro || 18}s - {(cfg.velocidade_letreiro || 18) <= 10 ? '⚡ Muito rápido' : (cfg.velocidade_letreiro || 18) <= 18 ? '▶ Normal' : (cfg.velocidade_letreiro || 18) <= 30 ? '🐢 Devagar' : '🐌 Bem devagar'}</label>
+          <label>Velocidade do letreiro: {cfg.velocidade_letreiro || 18}s - {(cfg.velocidade_letreiro || 18) <= 10 ? 'Muito rapido' : (cfg.velocidade_letreiro || 18) <= 18 ? 'Normal' : (cfg.velocidade_letreiro || 18) <= 30 ? 'Devagar' : 'Bem devagar'}</label>
           <input type="range" min="6" max="60" value={cfg.velocidade_letreiro || 18} onChange={e => setCfg({ ...cfg, velocidade_letreiro: Number(e.target.value) })} />
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#888' }}><span>⚡ Rápido 6s</span><span>Normal 18s</span><span>Devagar 60s</span></div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#888' }}><span>Rapido 6s</span><span>Normal 18s</span><span>Devagar 60s</span></div>
         </div>
         <div className="row" style={{ marginTop: 10 }}>
           <div><label>Cor do letreiro</label><input type="color" value={cfg.cor_letreiro_texto || '#FFFFFF'} onChange={e => setCfg({ ...cfg, cor_letreiro_texto: e.target.value })} style={{ width: '100%', height: 44, border: '1px solid #ddd', borderRadius: 10 }} /></div>
@@ -288,9 +288,9 @@ export default function Painel() {
         </div>
 
         <h3>4. Propaganda e WhatsApp</h3>
-        <label>Título da propaganda</label>
+        <label>Titulo da propaganda</label>
         <input className="input" style={{ marginTop: 4 }} value={cfg.propaganda_titulo || ''} onChange={e => setCfg({ ...cfg, propaganda_titulo: e.target.value })} />
-        <label style={{ display: 'block', marginTop: 10 }}>Subtítulo da propaganda</label>
+        <label style={{ display: 'block', marginTop: 10 }}>Subtitulo da propaganda</label>
         <input className="input" style={{ marginTop: 4 }} value={cfg.propaganda_subtitulo || ''} onChange={e => setCfg({ ...cfg, propaganda_subtitulo: e.target.value })} />
         <label style={{ display: 'block', marginTop: 10 }}>WhatsApp da loja</label>
         <input className="input" style={{ marginTop: 4 }} value={cfg.whatsapp_loja || ''} onChange={e => setCfg({ ...cfg, whatsapp_loja: e.target.value })} inputMode="numeric" />
@@ -304,33 +304,33 @@ export default function Painel() {
           <div className="previa-letreiro" style={{ background: cfg.cor_letreiro_fundo, color: cfg.cor_letreiro_texto, fontFamily: cfg.fonte_letreiro, fontSize: Math.min(16, (cfg.tamanho_letreiro || 20) * 0.7) }}>{cfg.ticker_texto}</div>
           <div style={{ height: 5, background: cfg.cor_barra_progresso, width: '60%' }}></div>
         </div>
-        <p style={{ fontSize: 11, color: '#888', textAlign: 'center' }}>👆 Prévia de como vai ficar na TV</p>
+        <p style={{ fontSize: 11, color: '#888', textAlign: 'center' }}>Previa de como vai ficar na TV</p>
 
         <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
-          <button type="button" className="btn btn-small" style={{ background: '#FFD700', color: '#000', flex: 1 }} onClick={() => setCfg({ ...cfg, cor_topo_fundo: '#FFD700', cor_topo_texto: '#000000', cor_titulo: '#FFFFFF', cor_preco: '#FFD700', cor_letreiro_fundo: '#000000', cor_letreiro_texto: '#FFFFFF', cor_barra_progresso: '#FFD700' })}>🟡 Amarelo Profissional</button>
-          <button type="button" className="btn btn-small" style={{ background: '#FF0000', color: '#fff', flex: 1 }} onClick={() => setCfg({ ...cfg, cor_topo_fundo: '#FF0000', cor_topo_texto: '#FFFFFF', cor_titulo: '#FFFFFF', cor_preco: '#FF0000', cor_letreiro_fundo: '#111111', cor_letreiro_texto: '#FFD700', cor_barra_progresso: '#FF0000' })}>🔴 Vermelho Oferta</button>
-          <button type="button" className="btn btn-small" style={{ background: '#111', color: '#fff', flex: 1 }} onClick={() => setCfg({ ...cfg, cor_topo_fundo: '#111111', cor_topo_texto: '#FFD700', cor_titulo: '#FFFFFF', cor_preco: '#FFD700', cor_letreiro_fundo: '#111111', cor_letreiro_texto: '#FFFFFF', cor_barra_progresso: '#FFD700' })}>⚫ Premium Preto</button>
+          <button type="button" className="btn btn-small" style={{ background: '#FFD700', color: '#000', flex: 1 }} onClick={() => setCfg({ ...cfg, cor_topo_fundo: '#FFD700', cor_topo_texto: '#000000', cor_titulo: '#FFFFFF', cor_preco: '#FFD700', cor_letreiro_fundo: '#000000', cor_letreiro_texto: '#FFFFFF', cor_barra_progresso: '#FFD700' })}>Amarelo Profissional</button>
+          <button type="button" className="btn btn-small" style={{ background: '#FF0000', color: '#fff', flex: 1 }} onClick={() => setCfg({ ...cfg, cor_topo_fundo: '#FF0000', cor_topo_texto: '#FFFFFF', cor_titulo: '#FFFFFF', cor_preco: '#FF0000', cor_letreiro_fundo: '#111111', cor_letreiro_texto: '#FFD700', cor_barra_progresso: '#FF0000' })}>Vermelho Oferta</button>
+          <button type="button" className="btn btn-small" style={{ background: '#111', color: '#fff', flex: 1 }} onClick={() => setCfg({ ...cfg, cor_topo_fundo: '#111111', cor_topo_texto: '#FFD700', cor_titulo: '#FFFFFF', cor_preco: '#FFD700', cor_letreiro_fundo: '#111111', cor_letreiro_texto: '#FFFFFF', cor_barra_progresso: '#FFD700' })}>Premium Preto</button>
         </div>
 
-        <button className="btn btn-green" onClick={salvarCfg}>💾 Salvar Tudo - GERAL</button>
+        <button className="btn btn-green" onClick={salvarCfg}>Salvar Tudo - GERAL</button>
       </div>
 
       <div className="card">
-        <h2>📋 Vídeos na TV ({videos.length})</h2>
-        {videos.length === 0 && <p style={{ color: '#888' }}>Nenhum vídeo. Adiciona um acima.</p>}
+        <h2>Videos na TV ({videos.length})</h2>
+        {videos.length === 0 && <p style={{ color: '#888' }}>Nenhum video. Adiciona um acima.</p>}
         {videos.map(v => (
           <div key={v.id} className="vrow">
-            <b>{v.titulo}</b><br /><small>{v.preco_novo} • {v.ativo ? '● Ativo' : '○ Pausado'} • {v.whatsapp}</small>
+            <b>{v.titulo}</b><br /><small>{v.preco_novo} | {v.ativo ? 'Ativo' : 'Pausado'} | {v.whatsapp}</small>
             <div>
-              <button className="btn btn-small btn-black" onClick={() => editar(v)}>✎ Editar</button>
+              <button className="btn btn-small btn-black" onClick={() => editar(v)}>Editar</button>
               <button className="btn btn-small" style={{ background: v.ativo ? '#fee2e2' : '#dcfce7' }} onClick={() => toggle(v)}>{v.ativo ? 'Pausar' : 'Ativar'}</button>
-              <button className="btn btn-small" style={{ background: '#fee2e2', color: '#b91c1c' }} onClick={() => excluir(v.id)}>🗑 Excluir</button>
+              <button className="btn btn-small" style={{ background: '#fee2e2', color: '#b91c1c' }} onClick={() => excluir(v.id)}>Excluir</button>
             </div>
           </div>
         ))}
       </div>
 
-      <a href="/outdoor" target="_blank" className="btn btn-black" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>📺 Ver na TV ↗</a>
+      <a href="/outdoor" target="_blank" className="btn btn-black" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}>Ver na TV</a>
     </div>
   </>)
 }
