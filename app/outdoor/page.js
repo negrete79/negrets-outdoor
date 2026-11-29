@@ -33,7 +33,7 @@ function normalizaInsta(s){
 }
 function qrUrl(link){
   if(!link) return ''
-  return `https://api.qrserver.com/v1/create-qr-code/?size=500x500&margin=10&ecc=M&data=${encodeURIComponent(link)}`
+  return `https://api.qrserver.com/v1/create-qr-code/?size=800x800&margin=4&ecc=L&data=${encodeURIComponent(link)}`
 }
 function linkDoQR(cfg){
   if(cfg.qr_tipo==='instagram') return normalizaInsta(cfg.instagram_url)
@@ -49,7 +49,7 @@ export default function Outdoor(){
   const [videos, setVideos] = useState([])
   const [index, setIndex] = useState(0)
   const videoRef = useRef(null)
-  const [cfg, setCfg] = useState({ topo_texto:'NEGRET\'S CELULARES - OFERTAS', cor_topo:'#FFD700', cor_texto_topo:'#000000', cor_preco:'#FFD700', cor_progresso:'#FFD700', cor_rodape_inicio:'#FFD700', cor_rodape_fim:'#FF0000', qr_tipo:'whatsapp', ticker_texto:'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola', mostrar_qr:true, mostrar_selo:true, mostrar_ticker:true, mostrar_titulo:true, whatsapp_loja:'31982517147', whatsapp_mensagem:'Olá! Gostaria de saber mais sobre o produto.', instagram_url:'https://instagram.com/negrets.celulares', instagram_nome:'@negrets.celulares', mostrar_instagram:true })
+  const [cfg, setCfg] = useState({ topo_texto:'NEGRET\'S CELULARES - OFERTAS', cor_topo:'#FFD700', cor_texto_topo:'#000000', cor_preco:'#FFD700', cor_progresso:'#FFD700', cor_rodape_inicio:'#FFD700', cor_rodape_fim:'#FF0000', qr_tipo:'whatsapp', ticker_texto:'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola', mostrar_qr:true, mostrar_selo:true, mostrar_ticker:true, mostrar_titulo:true, whatsapp_loja:'31982517147', whatsapp_mensagem:'Olá! Vim pela TV', instagram_url:'https://instagram.com/negrets.celulares', instagram_nome:'@negrets.celulares', mostrar_instagram:true })
   const [travado, setTravado] = useState(true)
   const [emTelaCheia, setEmTelaCheia] = useState(false)
   const carregar = async () => {
@@ -74,7 +74,7 @@ export default function Outdoor(){
     return ()=> clearTimeout(t)
   },[index, videos.length, duracao, vAtual?.id])
   useEffect(()=>{
-    const canal = supabase.channel('outdoor-final-v11').on('postgres_changes',{event:'*',schema:'public',table:'comando'},(p)=>{
+    const canal = supabase.channel('outdoor-final-v12').on('postgres_changes',{event:'*',schema:'public',table:'comando'},(p)=>{
       const acao = p.new?.acao
       if(acao==='next') setIndex(i => (i+1) % videos.length)
       if(acao==='play') videoRef.current?.play()
@@ -104,8 +104,8 @@ export default function Outdoor(){
     .contatos{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap} .contatos span{background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);padding:6px 10px;border-radius:999px;font-size:13px;font-weight:700;display:flex;gap:5px;align-items:center}
     .barra{height:4px;background:rgba(255,255,255,.25);border-radius:99px;overflow:hidden;margin:8px 0} .barra div{height:100%;background:${cfg.cor_progresso};animation:prog linear forwards} @keyframes prog{from{width:0}to{width:100%}}
     .ticker{position:absolute;left:0;right:0;bottom:0;width:100%;background:${degrade};padding:14px 0 12px;white-space:nowrap;overflow:hidden;font-weight:800;font-size:18px;color:#fff;z-index:15} .ticker span{display:inline-block;animation:marquee 16s linear infinite;padding-left:100%} @keyframes marquee{to{transform:translateX(-100%)}}
-    .qr-box{flex-shrink:0;text-align:center;z-index:20} .qr{background:#fff;border-radius:12px;padding:10px;box-shadow:0 4px 20px rgba(0,0,0,.6)} .qr img{width:110px;height:110px;display:block} .qr-label{margin-top:6px;background:#fff;color:#000;font-weight:900;font-size:12px;border-radius:999px;padding:4px 8px;display:flex;gap:4px;align-items:center;justify-content:center}
-    @media (orientation: portrait){ .topo{font-size:15px;padding:10px 4px} .badge{font-size:11px;padding:6px 10px;top:52px} .bottom{flex-direction:column;align-items:flex-start;gap:10px;padding:0 14px 68px} .titulo{font-size:32px} .novo{font-size:38px} .antigo{font-size:16px} .pix{font-size:12px;padding:6px 10px} .ticker{font-size:13px} .qr-box{position:absolute;right:14px;bottom:110px} .qr img{width:80px;height:80px} }
+    .qr-box{flex-shrink:0;text-align:center;z-index:20} .qr{background:#fff;border-radius:16px;padding:14px;box-shadow:0 4px 20px rgba(0,0,0,.6)} .qr img{width:180px;height:180px;display:block;image-rendering:pixelated} .qr-label{margin-top:8px;background:#fff;color:#000;font-weight:900;font-size:16px;border-radius:999px;padding:8px 12px;display:flex;gap:6px;align-items:center;justify-content:center}
+    @media (orientation: portrait){ .topo{font-size:15px;padding:10px 4px} .badge{font-size:11px;padding:6px 10px;top:52px} .bottom{flex-direction:column;align-items:flex-start;gap:10px;padding:0 14px 68px} .titulo{font-size:32px} .novo{font-size:38px} .antigo{font-size:16px} .pix{font-size:12px;padding:6px 10px} .ticker{font-size:13px} .qr-box{position:absolute;right:14px;bottom:110px} .qr{padding:10px} .qr img{width:110px;height:110px} .qr-label{font-size:12px} }
   `
   if(!vAtual) return (<><style>{css}</style><div style={{width:'100vw',height:'100vh',background:'#000',color:'#FFD700',display:'flex',alignItems:'center',justifyContent:'center',fontSize:24,fontWeight:900,textAlign:'center'}}>NEGRET'S CELULARES<br/>AGUARDANDO VÍDEO...</div>{!emTelaCheia && <button className="btn-expandir" onClick={expandir}>⛶</button>}</>)
   const v = vAtual
@@ -121,7 +121,7 @@ export default function Outdoor(){
     {cfg.mostrar_selo && selo && <div className="badge">{selo}</div>}
     {!emTelaCheia && <button className="btn-expandir" onClick={expandir}>⛶ TELA CHEIA</button>}
     <div className="bottom"><div className="left">{cfg.mostrar_titulo && <div className="titulo">{v.titulo}</div>}<div className="precos">{v.preco_antigo && <span className="antigo">{v.preco_antigo}</span>}{v.preco_novo && <span className="novo">{v.preco_novo}</span>}{pagamento && <span className="pix">{pagamento}</span>}</div>{(cfg.mostrar_instagram && cfg.instagram_nome) && <div className="contatos"><span><InstaIcon size={14} /> {cfg.instagram_nome}</span>{whatsLoja && <span><WhatsIcon size={14} /> {whatsLoja}</span>}</div>}<div className="barra"><div key={v.id+'-'+index} style={{animationDuration: duracao+'s'}} /></div></div>
-    {cfg.mostrar_qr && qr && <div className="qr-box"><div className="qr"><img src={qr} alt="QR Code - escaneie" /></div><div className="qr-label">{cfg.qr_tipo==='instagram' ? <><InstaIcon size={14} /> Instagram</> : <><WhatsIcon size={14} /> WhatsApp</>}</div></div>}</div>
+    {cfg.mostrar_qr && qr && <div className="qr-box"><div className="qr"><img src={qr} alt="QR Code - escaneie" /></div><div className="qr-label">{cfg.qr_tipo==='instagram' ? <><InstaIcon size={18} /> Instagram</> : <><WhatsIcon size={18} /> WhatsApp</>}</div></div>}</div>
     {cfg.mostrar_ticker && <div className="ticker"><span>{cfg.mostrar_titulo ? v.titulo+' por '+v.preco_novo+' - ' : ''}{cfg.ticker_texto} {pagamento ? ' - '+pagamento : ''} {cfg.mostrar_instagram && cfg.instagram_nome ? ' - '+cfg.instagram_nome : ''} -&nbsp;</span></div>}
   </div></>)
 }
