@@ -44,7 +44,7 @@ export default function Outdoor(){
   const [cfg, setCfg] = useState({
     topo_texto: "NEGRET'S ASSISTÊNCIA CELL",
     ticker_texto: 'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola',
-    propaganda_titulo: 'GRANDES OFERTAS',
+    propaganda_titulo: 'GRANDES OFERTAS DE VERÃO',
     propaganda_subtitulo: "Só hoje na Negret's",
     whatsapp_loja: '31982517147',
     whatsapp_mensagem: 'Olá! Vim pela TV',
@@ -53,15 +53,15 @@ export default function Outdoor(){
     qr_tipo: 'whatsapp',
     fonte_topo: 'Anton', fonte_titulo: 'Anton', fonte_letreiro: 'Inter', fonte_preco: 'Anton',
     tamanho_topo: 28, tamanho_titulo: 68, tamanho_letreiro: 20, tamanho_preco: 84,
-    cor_topo_fundo: '#FFD700', cor_topo_texto: '#000000', cor_titulo: '#FFFFFF', cor_preco: '#FFD700', cor_preco_antigo: '#E5E5E5',
-    cor_letreiro_fundo: '#000000', cor_letreiro_texto: '#FFFFFF', cor_barra_progresso: '#FFD700',
+    cor_topo_fundo: '#FFC98A', cor_topo_texto: '#0A1E3C', cor_titulo: '#FFC98A', cor_preco: '#FFC98A', cor_preco_antigo: '#E5E5E5',
+    cor_letreiro_fundo: '#000000', cor_letreiro_texto: '#FFFFFF', cor_barra_progresso: '#FFC98A',
     velocidade_letreiro: 18,
     usar_propaganda: false, propaganda_imagem_url: '', propaganda_letreiro: 'OFERTA IMPERDIVEL: ATE 50% DE DESCONTO EM TODA A LOJA',
     slider_imagens: [], slider_intervalo: 4,
     mostrar_titulo: true,
     cor_painel_esquerdo: '#0A1E3C',
-    cor_faixa_oferta_fundo: '#FFD700',
-    cor_faixa_oferta_texto: '#000000',
+    cor_faixa_oferta_fundo: '#FFC98A',
+    cor_faixa_oferta_texto: '#0A1E3C',
     cor_rodape_fundo: '#0A1E3C',
     cor_rodape_texto: '#FFFFFF',
   })
@@ -196,54 +196,49 @@ export default function Outdoor(){
   const tituloExibir = usarPropaganda ? cfg.propaganda_titulo : videoAtual?.titulo
   const textoLetreiro = usarPropaganda ? (cfg.propaganda_letreiro || cfg.ticker_texto) : cfg.ticker_texto
   const corPainel = cfg.cor_painel_esquerdo || '#0A1E3C'
-  const corFaixaFundo = cfg.cor_faixa_oferta_fundo || cfg.cor_topo_fundo || '#FFD700'
-  const corFaixaTexto = cfg.cor_faixa_oferta_texto || cfg.cor_topo_texto || '#000000'
+  const corFaixaFundo = cfg.cor_faixa_oferta_fundo || '#FFC98A'
+  const corFaixaTexto = cfg.cor_faixa_oferta_texto || '#0A1E3C'
   const corRodapeFundo = cfg.cor_rodape_fundo || corPainel
   const corRodapeTexto = cfg.cor_rodape_texto || '#FFFFFF'
+  const textoLetreiroLoop = `${textoLetreiro}   •   ${textoLetreiro}   •   `
 
   const css = `
     @import url('https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Archivo:wght@700;800;900&family=Alfa+Slab+One&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Fredoka:wght@600;700&family=Inter:wght@400;700;800;900&family=Lilita+One&family=Luckiest+Guy&family=Montserrat:wght@700;800;900&family=Oswald:wght@600;700&family=Poppins:wght@700;800;900&family=Righteous&family=Roboto+Condensed:wght@700&family=Russo+One&family=Titan+One&display=swap');
-    *{box-sizing:border-box;user-select:none} body{margin:0;background:#000;overflow:hidden}
-    @keyframes marq{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
-    .tv{width:100vw;height:100vh;height:100dvh;background:#000;color:#fff;position:relative;overflow:hidden;cursor:none}
-    /* 1 - VIDEO É O FUNDO INTEIRO - IGUAL AO PRINT */
+    *{box-sizing:border-box;user-select:none} html,body{margin:0;background:#000;overflow:hidden;height:100%}
+    @keyframes marq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+    .tv{width:100vw;height:100vh;height:100dvh;background:#000;color:#fff;position:relative;overflow:hidden;cursor:pointer}
     .video-bg{position:absolute;inset:0;z-index:1;background:#000;overflow:hidden}
     .video-bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-    .video-bg iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(1.18);width:177.78vh;height:100vh;min-width:100vw;min-height:56.25vw;border:0;pointer-events:none}
+    .video-bg iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(1.25);width:177.78vh;height:100vh;min-width:100vw;min-height:56.25vw;border:0;pointer-events:none}
     .video-bg .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     .slider-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-    /* 2 - FAIXA DE CIMA - POR CIMA DO VIDEO */
-    .topo{position:absolute;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:14px 16px;text-align:center;line-height:1;font-weight:900}
-    /* 3 - PAINEL AZUL DA ESQUERDA - POR CIMA DO VIDEO, IGUAL AO PRINT */
-    .painel{position:absolute;left:0;top:0;bottom:0;z-index:10;width:36%;display:flex;flex-direction:column;justify-content:center;padding:90px 2vw 130px 2vw}
-    .titulo{font-weight:900;line-height:.92;text-transform:uppercase}
+    .topo{position:absolute;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px 16px;text-align:center;line-height:1;font-weight:900}
+    .painel{position:absolute;left:0;top:0;bottom:0;z-index:10;width:36%;display:flex;flex-direction:column;justify-content:flex-start;padding:95px 2vw 0 2vw}
+    .titulo{font-weight:900;line-height:.95;text-transform:uppercase;word-break:break-word}
     .preco-row{display:flex;gap:.8vw;align-items:baseline;margin-top:.9vw;flex-wrap:wrap}
     .antigo{font-size:1.5vw;text-decoration:line-through;opacity:.85}
     .preco{font-weight:900;line-height:.9}
     .pagamento{font-size:1.15vw;font-weight:800;margin-top:.5vw;background:rgba(255,255,255,.14);display:inline-block;padding:.35vw .8vw;border-radius:999px}
-    .qr-area{position:absolute;left:2vw;right:2vw;bottom:118px;display:flex;align-items:center;gap:.9vw;padding-top:1vw;border-top:1px solid rgba(255,255,255,.18)}
-    .qr-box{background:#fff;padding:6px;border-radius:8px;flex-shrink:0;line-height:0}
-    .qr-box img{width:96px;height:96px;display:block}
-    .qr-lado{display:flex;flex-direction:column;gap:.45vw}
-    .icones{display:flex;gap:.4vw}
-    .icone{width:26px;height:26px;border-radius:6px;overflow:hidden}
-    .qr-texto{font-size:.95vw;font-weight:700;line-height:1.25}
+    /* QR IGUAL AO PRINT - QR GRANDE NA ESQUERDA + ICONES NA DIREITA DO QR */
+    .qr-area{margin-top:1.2vw;display:flex;flex-direction:row;align-items:center;gap:10px}
+    .qr-box{background:#fff;padding:6px;border-radius:6px;flex-shrink:0;line-height:0}
+    .qr-box img{width:132px;height:132px;display:block}
+    .icones{display:flex;flex-direction:row;gap:6px;align-items:center}
+    .icone{width:28px;height:28px;border-radius:7px;overflow:hidden;flex-shrink:0}
     .selos{position:absolute;top:80px;right:14px;z-index:15;display:flex;gap:6px}
     .selo{background:#FF0000;color:#fff;font-weight:900;font-size:11px;padding:5px 10px;border-radius:999px}
-    /* 4 - FAIXA AMARELA DE OFERTA - POR CIMA DO VIDEO, EMBAIXO - IGUAL AO PRINT */
-    .faixa{position:absolute;left:0;right:0;bottom:38px;z-index:11;height:50px;display:flex;align-items:center;overflow:hidden;white-space:nowrap;padding:0 16px}
-    .faixa span{display:inline-block;font-weight:900;white-space:nowrap}
-    /* 5 - RODAPE AZUL - POR CIMA DO VIDEO, BEM EMBAIXO - IGUAL AO PRINT */
+    .faixa{position:absolute;left:0;right:0;bottom:38px;z-index:11;height:54px;display:flex;align-items:center;overflow:hidden;white-space:nowrap;padding:0}
+    .faixa-track{display:flex;white-space:nowrap;will-change:transform}
+    .faixa-track span{font-weight:900;white-space:nowrap;padding-right:20px}
     .rodape{position:absolute;left:0;right:0;bottom:0;z-index:11;height:38px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1vw;padding:0 16px;text-align:center}
-    .progress{position:absolute;left:0;right:0;bottom:88px;z-index:12;height:4px;background:rgba(255,255,255,.25)}
+    .progress{position:absolute;left:0;right:0;bottom:92px;z-index:12;height:4px;background:rgba(255,255,255,.25)}
     .progress i{display:block;height:100%;transition:width .1s linear}
     .play-btn{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;border:0;width:100%;color:#fff}
-    .play-btn b{font-size:3vw;background:#FFD700;color:#000;padding:1vw 2vw;border-radius:999px}
+    .play-btn b{font-size:3vw;background:#FFC98A;color:#000;padding:1vw 2vw;border-radius:999px}
   `
 
   return (<><style>{css}</style>
   <div className="tv" onClick={destravar}>
-    {/* VIDEO FUNDO INTEIRO */}
     <div className="video-bg">
       {videoAtual && !falhou && vInfo.tipo==='youtube' && (<iframe id="yt-player" key={videoAtual.id+'-'+indice} src={vInfo.embed} allow="autoplay; encrypted-media" title="video" />)}
       {videoAtual && !falhou && vInfo.tipo==='mp4' && (<video ref={videoRef} key={videoAtual.id+'-'+indice} src={vInfo.src} autoPlay muted playsInline preload="auto" onEnded={()=>setIndice(i=>i+1)} onError={()=>setFalhou(true)} />)}
@@ -251,49 +246,45 @@ export default function Outdoor(){
       {!videoAtual && imagensSlider.length>0 && (<img key={idxSlider} className="slider-img" src={imagensSlider[idxSlider]} alt="" />)}
     </div>
 
-    {/* FAIXA CIMA */}
-    <div className="topo" style={{ background: cfg.cor_topo_fundo || '#FFD700', color: cfg.cor_topo_texto || '#000', fontFamily: fonteTopo, fontSize: tamTopo }}>
+    <div className="topo" style={{ background: cfg.cor_topo_fundo || '#FFC98A', color: cfg.cor_topo_texto || '#0A1E3C', fontFamily: fonteTopo, fontSize: tamTopo }}>
       <span>{cfg.topo_texto}</span>
     </div>
 
-    {/* PAINEL AZUL ESQUERDA - POR CIMA DO VIDEO */}
     <div className="painel" style={{ background: corPainel }}>
       <div>
-        {cfg.mostrar_titulo && <div className="titulo" style={{ fontFamily: fonteTitulo, fontSize: tamTitulo, color: cfg.cor_titulo || '#FFFFFF' }}>{tituloExibir}</div>}
+        {cfg.mostrar_titulo && <div className="titulo" style={{ fontFamily: fonteTitulo, fontSize: tamTitulo, color: cfg.cor_titulo || '#FFC98A' }}>{tituloExibir}</div>}
         {usarPropaganda ? (
           <div style={{ fontFamily: fonteLetreiro, fontSize: '1.4vw', marginTop: '0.7vw', lineHeight: 1.3 }}>{cfg.propaganda_subtitulo}</div>
         ) : videoAtual ? (<>
           <div className="preco-row">
             {videoAtual.preco_antigo && <span className="antigo" style={{ fontFamily: fonteLetreiro, color: cfg.cor_preco_antigo || '#E5E5E5' }}>{videoAtual.preco_antigo}</span>}
-            {videoAtual.preco_novo && <span className="preco" style={{ color: cfg.cor_preco || '#FFD700', fontFamily: fontePreco, fontSize: tamPreco }}>{videoAtual.preco_novo}</span>}
+            {videoAtual.preco_novo && <span className="preco" style={{ color: cfg.cor_preco || '#FFC98A', fontFamily: fontePreco, fontSize: tamPreco }}>{videoAtual.preco_novo}</span>}
           </div>
           {videoAtual.pagamento && <div className="pagamento" style={{ fontFamily: fonteLetreiro }}>{videoAtual.pagamento}</div>}
         </>) : null}
       </div>
 
-      {/* QR DENTRO DO PAINEL AZUL, IGUAL AO PRINT */}
+      {/* QR IGUAL AO PRINT: QR NA ESQUERDA + ICONES NA DIREITA DO QR */}
       <div className="qr-area">
         <div className="qr-box"><img src={qrUrl(linkQR)} alt="QR" /></div>
-        <div className="qr-lado">
-          <div className="icones">
-            <div className="icone"><IconeWhatsApp /></div>
-            <div className="icone"><IconeInstagram /></div>
-          </div>
-          <div className="qr-texto" style={{ fontFamily: fonteLetreiro }}>Escaneie e chame<br />no WhatsApp</div>
+        <div className="icones">
+          <div className="icone"><IconeWhatsApp /></div>
+          <div className="icone"><IconeInstagram /></div>
         </div>
       </div>
     </div>
 
     {selosAtual.length>0 && !usarPropaganda && (<div className="selos">{selosAtual.map((s,i)=><div key={i} className="selo" style={{fontFamily:fonteTitulo}}>{s}</div>)}</div>)}
 
-    {/* FAIXA AMARELA - POR CIMA DO VIDEO */}
     <div className="faixa" style={{ background: corFaixaFundo }}>
-      <span style={{ fontFamily: fonteLetreiro, fontSize: tamLetreiro, color: corFaixaTexto, animation: `marq ${velocidadeLetreiro}s linear infinite` }}>{textoLetreiro}</span>
+      <div className="faixa-track" style={{ animation: `marq ${velocidadeLetreiro}s linear infinite` }}>
+        <span style={{ fontFamily: fonteLetreiro, fontSize: tamLetreiro, color: corFaixaTexto }}>{textoLetreiroLoop}</span>
+        <span style={{ fontFamily: fonteLetreiro, fontSize: tamLetreiro, color: corFaixaTexto }}>{textoLetreiroLoop}</span>
+      </div>
     </div>
 
-    <div className="progress"><i style={{ width: `${progresso}%`, background: cfg.cor_barra_progresso || '#FFD700' }} /></div>
+    <div className="progress"><i style={{ width: `${progresso}%`, background: cfg.cor_barra_progresso || '#FFC98A' }} /></div>
 
-    {/* RODAPE AZUL - POR CIMA DO VIDEO */}
     <div className="rodape" style={{ background: corRodapeFundo, color: corRodapeTexto, fontFamily: fonteLetreiro }}>
       <span>Siga-nos: {cfg.instagram_nome} | Acesse nosso site!</span>
     </div>
