@@ -55,6 +55,7 @@ export default function Outdoor(){
     tamanho_topo: 28, tamanho_titulo: 68, tamanho_letreiro: 20, tamanho_preco: 84,
     cor_topo_fundo: '#FFD700', cor_topo_texto: '#000000', cor_titulo: '#FFFFFF', cor_preco: '#FFD700', cor_preco_antigo: '#E5E5E5',
     cor_letreiro_fundo: '#000000', cor_letreiro_texto: '#FFFFFF', cor_barra_progresso: '#FFD700',
+    velocidade_letreiro: 18,
     usar_propaganda: false, propaganda_imagem_url: '', propaganda_letreiro: 'PROMOÇÃO IMPERDÍVEL',
     slider_imagens: [], slider_intervalo: 4,
     mostrar_titulo: true,
@@ -174,7 +175,6 @@ export default function Outdoor(){
     if(!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(()=>{})
   }
 
-  // ===== OBEDECE O PAINEL - FONTE / TAMANHO / COR =====
   const fonteTopo = cfg.fonte_topo || 'Anton'
   const fonteTitulo = cfg.fonte_titulo || 'Anton'
   const fonteLetreiro = cfg.fonte_letreiro || 'Inter'
@@ -183,6 +183,7 @@ export default function Outdoor(){
   const tamTitulo = (Number(cfg.tamanho_titulo) || 68) * 1.15
   const tamLetreiro = (Number(cfg.tamanho_letreiro) || 20) * 1.35
   const tamPreco = (Number(cfg.tamanho_preco) || 84) * 1.15
+  const velocidadeLetreiro = Number(cfg.velocidade_letreiro) || 18
 
   const selosAtual = videoAtual ? (videoAtual.selo||'').split(',').map(s=>s.trim()).filter(Boolean) : []
   const whatsLink = normalizaWhats(videoAtual?.whatsapp || cfg.whatsapp_loja || '31982517147', cfg.whatsapp_mensagem)
@@ -191,7 +192,7 @@ export default function Outdoor(){
   const textoLetreiro = usarPropaganda ? (cfg.propaganda_letreiro || cfg.ticker_texto) : cfg.ticker_texto
 
   const css = `
-    @import url('https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;700;800;900&family=Montserrat:wght@700;800;900&family=Oswald:wght@600;700&family=Poppins:wght@700;800;900&family=Roboto+Condensed:wght@700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Archivo:wght@700;800;900&family=Alfa+Slab+One&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Fredoka:wght@600;700&family=Inter:wght@400;700;800;900&family=Lilita+One&family=Luckiest+Guy&family=Montserrat:wght@700;800;900&family=Oswald:wght@600;700&family=Poppins:wght@700;800;900&family=Righteous&family=Roboto+Condensed:wght@700&family=Russo+One&family=Titan+One&display=swap');
     *{box-sizing:border-box;user-select:none} body{margin:0;background:#000;overflow:hidden}
     @keyframes marq{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
     @keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.75)}}
@@ -224,7 +225,7 @@ export default function Outdoor(){
     .live{color:#9CA3AF;font-size:.75vw;flex-shrink:0;display:flex;align-items:center;gap:6px;letter-spacing:.5px;text-transform:lowercase}
     .live i{width:8px;height:8px;background:#22C55E;border-radius:50%;display:inline-block;animation:pulseDot 1.4s infinite;box-shadow:0 0 8px rgba(34,197,94,.8)}
     .ticker{flex:1;overflow:hidden;white-space:nowrap}
-    .ticker span{display:inline-block;animation:marq 18s linear infinite;font-weight:800}
+    .ticker span{display:inline-block;font-weight:800;will-change:transform}
     .play-btn{position:absolute;inset:0;z-index:200;background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;border:0;width:100%;color:#fff}
     .play-btn b{font-size:4vw;background:#FFD700;color:#000;padding:1.2vw 2.5vw;border-radius:999px}
     .slider-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -253,7 +254,7 @@ export default function Outdoor(){
     </div>
     <div className="rodape" style={{fontFamily:fonteLetreiro, background: cfg.cor_letreiro_fundo || '#000'}}>
       <div className="progress"><i style={{width:`${progresso}%`, background: cfg.cor_barra_progresso || '#FFD700'}} /></div>
-      <div className="ticker-row"><span className="live"><i /> online</span><div className="ticker"><span style={{fontFamily:fonteLetreiro, fontSize: tamLetreiro, color: cfg.cor_letreiro_texto || '#FFFFFF'}}>{textoLetreiro}</span></div></div>
+      <div className="ticker-row"><span className="live"><i /> online</span><div className="ticker"><span style={{fontFamily:fonteLetreiro, fontSize: tamLetreiro, color: cfg.cor_letreiro_texto || '#FFFFFF', animation:`marq ${velocidadeLetreiro}s linear infinite`}}>{textoLetreiro}</span></div></div>
     </div>
     <div className="qr-card">
       <div className="qr-wrap">
