@@ -90,10 +90,6 @@ export default function Outdoor(){
     return []
   },[cfg.slider_imagens, cfg.propaganda_imagem_url])
 
-  // CORTE SIMPLES: usa o tempo do painel, seja duracao_segundos ou duracao. Se for 0, usa 30s.
-  // Se quiser vídeo inteiro de 2h, coloca 7200 no painel.
-  const tempoMs = videoAtual ? (Number(videoAtual.duracao_segundos) || Number(videoAtual.duracao) || 30)*1000 : 30000
-
   useEffect(()=>{
     if(vInfo.tipo !== 'youtube' || usarPropaganda) return
     const criarPlayer = () => {
@@ -144,14 +140,33 @@ export default function Outdoor(){
   },[videoAtual?.id, indice, vInfo.tipo, usarPropaganda])
   useEffect(()=>{ if(!falhou) return; const t=setTimeout(()=>{ setIndice(i=>i+1); setFalhou(false) },2500); return ()=>clearTimeout(t) },[falhou])
 
-  // RELÓGIO ÚNICO: só o painel manda. Não deixa o YouTube mostrar cards.
+  // SEM CORTE: barrinha = tempo real do vídeo
   useEffect(()=>{
     if(!videoAtual || usarPropaganda) return
-    const inicio = Date.now()
-    const t = setInterval(()=> setProgresso(Math.min(100, ((Date.now()-inicio)/tempoMs)*100)), 80)
-    const fim = setTimeout(()=> setIndice(i=>i+1), tempoMs)
-    return ()=>{ clearInterval(t); clearTimeout(fim) }
-  },[videoAtual?.id, videoAtual?.duracao_segundos, videoAtual?.duracao, indice, usarPropaganda, tempoMs])
+    if(vInfo.tipo === 'youtube'){
+      const t = setInterval(()=>{
+        try{
+          const p = ytPlayerRef.current
+          if(p && p.getDuration && p.getCurrentTime){
+            const dur = p.getDuration() || 0
+            const cur = p.getCurrentTime() || 0
+            if(dur > 0){
+              setProgresso(Math.min(100, (cur/dur)*100))
+              if(dur - cur < 0.5 && dur > 1) setIndice(i=>i+1)
+            }
+          }
+        }catch(e){}
+      }, 100)
+      const fallback = setTimeout(()=> setIndice(i=>i+1), 7200*1000)
+      return ()=>{ clearInterval(t); clearTimeout(fallback) }
+    }
+    if(vInfo.tipo === 'mp4'){
+      const v = videoRef.current
+      const t = setInterval(()=>{ if(v && v.duration) setProgresso(Math.min(100, (v.currentTime / v.duration)*100)) }, 100)
+      return ()=>clearInterval(t)
+    }
+    return
+  },[videoAtual?.id, indice, usarPropaganda, vInfo.tipo])
 
   const destravar = () => {
     setMostraPlay(false)
