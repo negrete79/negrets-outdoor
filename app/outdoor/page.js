@@ -56,31 +56,27 @@ function IconeInstagram(){
   return (<svg viewBox="0 0 48 48" width="100%" height="100%"><defs><radialGradient id="igGrad" cx="30%" cy="107%" r="150%"><stop offset="0%" stopColor="#fdf497" /><stop offset="5%" stopColor="#fdf497" /><stop offset="45%" stopColor="#fd5949" /><stop offset="60%" stopColor="#d6249f" /><stop offset="90%" stopColor="#285AEB" /></radialGradient></defs><rect width="48" height="48" rx="10" fill="url(#igGrad)" /><rect x="11" y="11" width="26" height="26" rx="7" fill="none" stroke="#FFF" strokeWidth="2.8" /><circle cx="24" cy="24" r="6.2" fill="none" stroke="#FFF" strokeWidth="2.8" /><circle cx="32.2" cy="15.8" r="1.7" fill="#FFF" /></svg>)
 }
 
-// TEMAS DE TEMPORADA - só cores, não muda layout
 const TEMAS = {
   nenhum: {},
-  quadrilha: { cor_barra:'#FF6B00', cor_letras_barra:'#FFFFFF', cor_barra_inferior:'#FFD700', cor_preco:'#FFD700', cor_marca:'#FFD700' },
-  final_ano: { cor_barra:'#C8102E', cor_letras_barra:'#FFFFFF', cor_barra_inferior:'#2E9E5B', cor_preco:'#FFD700', cor_marca:'#FFFFFF' },
-  black_friday: { cor_barra:'#000000', cor_letras_barra:'#FFD700', cor_barra_inferior:'#FFD700', cor_preco:'#FFD700', cor_marca:'#FFD700' },
-  halloween: { cor_barra:'#FF6B00', cor_letras_barra:'#000000', cor_barra_inferior:'#7B2CBF', cor_preco:'#FF6B00', cor_marca:'#FF6B00' },
-  dia_trabalhador: { cor_barra:'#0057B8', cor_letras_barra:'#FFFFFF', cor_barra_inferior:'#FFD700', cor_preco:'#FFD700', cor_marca:'#FFFFFF' },
+  quadrilha: { cor_barra:'#FF6B00', cor_letras_barra:'#FFFFFF', cor_barra_inferior:'#FFD700', cor_preco:'#FFD700' },
+  final_ano: { cor_barra:'#C8102E', cor_letras_barra:'#FFFFFF', cor_barra_inferior:'#2E9E5B', cor_preco:'#FFD700' },
+  black_friday: { cor_barra:'#000000', cor_letras_barra:'#FFD700', cor_barra_inferior:'#FFD700', cor_preco:'#FFD700' },
+  halloween: { cor_barra:'#FF6B00', cor_letras_barra:'#000000', cor_barra_inferior:'#7B2CBF', cor_preco:'#FF6B00' },
+  dia_trabalhador: { cor_barra:'#0057B8', cor_letras_barra:'#FFFFFF', cor_barra_inferior:'#FFD700', cor_preco:'#FFD700' },
 }
 function posicaoSelo(pos){
-  // cima / baixo / cima-esquerda / baixo-esquerda / cima-direita / baixo-direita / centro
   if(pos==='baixo') return { bottom:'1.2vw', top:'auto', left:'50%', right:'auto', transform:'translateX(-50%)' }
   if(pos==='cima-esquerda') return { top:'1.2vw', left:'1.5vw', right:'auto' }
   if(pos==='baixo-esquerda') return { bottom:'1.2vw', top:'auto', left:'1.5vw', right:'auto' }
   if(pos==='baixo-direita') return { bottom:'1.2vw', top:'auto', right:'1.5vw' }
   if(pos==='centro') return { top:'50%', left:'50%', right:'auto', transform:'translate(-50%,-50%)' }
   if(pos==='cima') return { top:'1.2vw', left:'50%', right:'auto', transform:'translateX(-50%)' }
-  return { top:'1.2vw', right:'1.5vw' } // padrão: cima-direita, igual antes
+  return { top:'1.2vw', right:'1.5vw' }
 }
 
 export default function Outdoor(){
   const [videos, setVideos] = useState([])
-  const [cfg, setCfg] = useState({ topo_texto:"NEGRET'S ASSISTÊNCIA CELL", cor_preco:'#FFD700', qr_tipo:'whatsapp', ticker_texto:'TROCA DE TELA R$ 99 • APPLE • SAMSUNG • MOTOROLA', mostrar_titulo:true, whatsapp_loja:'31982517147', whatsapp_mensagem:'Olá! Vim pela TV', instagram_url:'https://instagram.com/negrets.celulares', instagram_nome:'@negrets.celulares', fonte_titulo:"'Anton', sans-serif", fonte_texto:"'Inter', sans-serif", fonte_global:"'Anton', sans-serif", aplicar_fonte_tudo:true, cor_barra:'#FFD700', cor_letras_barra:'#000', cor_barra_inferior:'#FFD700', propaganda_titulo:'GRANDES OFERTAS', propaganda_subtitulo:"Só hoje na Negret's", usar_propaganda:false, propaganda_imagem_url:'', propaganda_letreiro:'PROMOÇÃO IMPERDÍVEL', propaganda_whatsapp:'31982517147', slider_imagens:[], slider_intervalo:4,
-  // NOVOS CAMPOS - todos opcionais, se vazio usa o padrão antigo
-  tema:'nenhum', cor_titulo:'', cor_marca:'', cor_topo:'', cor_ticker:'', tamanho_titulo:'', tamanho_preco:'', tamanho_topo:'', tamanho_ticker:'', propaganda_modo:'video', selos_png:[] })
+  const [cfg, setCfg] = useState({ topo_texto:"NEGRET'S ASSISTÊNCIA CELL", cor_preco:'#FFD700', qr_tipo:'whatsapp', ticker_texto:'TROCA DE TELA R$ 99 • APPLE • SAMSUNG • MOTOROLA', mostrar_titulo:true, whatsapp_loja:'31982517147', whatsapp_mensagem:'Olá! Vim pela TV', instagram_url:'https://instagram.com/negrets.celulares', instagram_nome:'@negrets.celulares', fonte_titulo:"'Anton', sans-serif", fonte_texto:"'Inter', sans-serif", fonte_global:"'Anton', sans-serif", aplicar_fonte_tudo:true, cor_barra:'#FFD700', cor_letras_barra:'#000', cor_barra_inferior:'#FFD700', propaganda_titulo:'GRANDES OFERTAS', propaganda_subtitulo:"Só hoje na Negret's", usar_propaganda:false, propaganda_imagem_url:'', propaganda_letreiro:'PROMOÇÃO IMPERDÍVEL', propaganda_whatsapp:'31982517147', slider_imagens:[], slider_intervalo:4, tema:'nenhum', cor_titulo:'', cor_marca:'', cor_topo:'', cor_ticker:'', tamanho_titulo:'', tamanho_preco:'', tamanho_topo:'', tamanho_ticker:'', propaganda_modo:'video', selos_png:[] })
   const [indice, setIndice] = useState(0)
   const [idxSlider, setIdxSlider] = useState(0)
   const [falhou, setFalhou] = useState(false)
@@ -98,19 +94,15 @@ export default function Outdoor(){
       if(c) setCfg(prev=>({...prev, ...c}))
     }catch(err){ console.error(err) }
   },[])
-  useEffect(()=>{ carregar(); const t=setInterval(carregar, 7000); return ()=>clearInterval(t) },[carregar])
+  useEffect(()=>{ carregar(); const t=setInterval(carregar, 5000); return ()=>clearInterval(t) },[carregar])
 
   const videosAtivos = useMemo(()=> videos.filter(v=>v.ativo), [videos])
   const videoAtual = videosAtivos.length ? videosAtivos[indice % videosAtivos.length] : null
-
-  // PROPAGANDA / SLIDER - funciona de verdade
-  const propagandaModo = cfg.propaganda_modo || 'video' // video | slider | letreiro
+  const propagandaModo = cfg.propaganda_modo || 'video'
   const usarPropaganda = cfg.usar_propaganda || !videoAtual
-  // Se propaganda ligada e modo = slider ou letreiro, não mostra vídeo
   const mostrarVideo = usarPropaganda ? (propagandaModo==='video') : true
   const mostrarSlider = usarPropaganda && propagandaModo==='slider'
   const mostrarLetreiroGrande = usarPropaganda && propagandaModo==='letreiro'
-
   const vInfo = useMemo(()=> (videoAtual ? tipoVideo(videoAtual.video_url) : { tipo:'nenhum' }), [videoAtual])
   const imagensSlider = useMemo(()=>{
     const lista = Array.isArray(cfg.slider_imagens) ? cfg.slider_imagens.filter(Boolean) : []
@@ -118,8 +110,6 @@ export default function Outdoor(){
     if(cfg.propaganda_imagem_url) return [cfg.propaganda_imagem_url]
     return []
   },[cfg.slider_imagens, cfg.propaganda_imagem_url])
-
-  // SELOS PNG - criar ou subir, colocar onde quiser
   const selosPng = useMemo(()=>{
     if(!Array.isArray(cfg.selos_png)) return []
     return cfg.selos_png.filter(s=> s && (s.url || typeof s==='string')).map(s=> typeof s==='string' ? { url:s, posicao:'cima' } : { url:s.url, posicao:s.posicao||'cima', largura:s.largura||'9vw' })
@@ -157,12 +147,13 @@ export default function Outdoor(){
     if(!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(()=>{})
   }
 
-  // TEMA + CORES PERSONALIZADAS - tema só entra se não tiver cor manual
-  const temaAtivo = TEMAS[cfg.tema] || TEMAS.nenhum
-  const corBarraFinal = cfg.cor_barra || temaAtivo.cor_barra || '#FFD700'
-  const corLetrasBarraFinal = cfg.cor_letras_barra || temaAtivo.cor_letras_barra || '#000'
-  const corBarraInferiorFinal = cfg.cor_barra_inferior || temaAtivo.cor_barra_inferior || '#FFD700'
-  const corPrecoFinal = cfg.cor_preco || temaAtivo.cor_preco || '#FFD700'
+  // CORREÇÃO: TEMA MANDA MAIS QUE COR VELHA
+  const temTema = cfg.tema && cfg.tema!=='nenhum'
+  const temaAtivo = TEMAS[cfg.tema] || {}
+  const corBarraFinal = temTema && temaAtivo.cor_barra ? temaAtivo.cor_barra : (cfg.cor_barra || '#FFD700')
+  const corLetrasBarraFinal = temTema && temaAtivo.cor_letras_barra ? temaAtivo.cor_letras_barra : (cfg.cor_letras_barra || '#000')
+  const corBarraInferiorFinal = temTema && temaAtivo.cor_barra_inferior ? temaAtivo.cor_barra_inferior : (cfg.cor_barra_inferior || '#FFD700')
+  const corPrecoFinal = temTema && temaAtivo.cor_preco ? temaAtivo.cor_preco : (cfg.cor_preco || '#FFD700')
 
   const fonteTudo = cfg.aplicar_fonte_tudo ? cfg.fonte_global : cfg.fonte_titulo
   const fonteTexto = cfg.aplicar_fonte_tudo ? cfg.fonte_global : cfg.fonte_texto
@@ -170,11 +161,12 @@ export default function Outdoor(){
   const linkQR = linkDoQR(cfg, videoAtual)
   const isInsta = cfg.qr_tipo==='instagram'
   const textoLetreiro = usarPropaganda ? cfg.propaganda_letreiro || cfg.ticker_texto : cfg.ticker_texto
-  const corBarrasInferiores = corBarraInferiorFinal
 
-  // Tamanhos e cores das letras - se vazio, usa o padrão antigo do layout
+  // CORREÇÃO: LETRAS AGORA VALEM DE VERDADE - se você mudou no painel, vale aqui
   const corTituloFinal = cfg.cor_titulo || '#FFFFFF'
-  const corMarcaFinal = cfg.cor_marca || temaAtivo.cor_marca || '#FFD700'
+  const corMarcaFinal = cfg.cor_marca || '#FFD700'
+  const corTopoFinal = cfg.cor_topo || corLetrasBarraFinal
+  const corTickerFinal = cfg.cor_ticker || '#FFFFFF'
   const tamanhoTituloFinal = cfg.tamanho_titulo || '4.2vw'
   const tamanhoPrecoFinal = cfg.tamanho_preco || '5.2vw'
   const tamanhoTopoFinal = cfg.tamanho_topo || '1.45vw'
@@ -205,8 +197,8 @@ export default function Outdoor(){
     .selo{background:#FF0000;color:#fff;font-weight:900;font-size:1.1vw;padding:.45vw 1vw;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
     .selo-png{position:absolute;z-index:70;pointer-events:none;filter:drop-shadow(0 4px 14px rgba(0,0,0,.45))}
     .selo-png img{width:100%;height:auto;display:block}
-    .qr-card{position:absolute;z-index:150;right:14px;bottom:10px;width:132px;background:#fff;border-radius:14px;padding:10px 10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 6px 20px rgba(0,0,0,.35);transform:none;rotate:0deg}
-    .qr-wrap{position:relative;width:88px;height:88px;transform:none}
+    .qr-card{position:absolute;z-index:150;right:14px;bottom:10px;width:132px;background:#fff;border-radius:14px;padding:10px 10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+    .qr-wrap{position:relative;width:88px;height:88px}
     .qr-wrap img{width:88px;height:88px;display:block;border-radius:6px}
     .qr-logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:8px;overflow:hidden;background:#fff;padding:2px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
     .qr-card .cta{font-weight:900;font-size:.75vw;padding:5px 10px;border-radius:999px;white-space:nowrap;color:#fff;display:flex;align-items:center;gap:6px}
@@ -228,7 +220,7 @@ export default function Outdoor(){
 
   return (<><style>{css}</style>
   <div className="tv" onClick={destravar}>
-    <div className="topo" style={{ background: corBarraFinal, color: cfg.cor_topo || corLetrasBarraFinal, fontFamily: fonteTexto, fontSize: tamanhoTopoFinal }}>
+    <div className="topo" style={{ background: corBarraFinal, color: corTopoFinal, fontFamily: fonteTexto, fontSize: tamanhoTopoFinal }}>
       <span>{cfg.topo_texto}</span>
     </div>
     <div className="meio">
@@ -254,9 +246,9 @@ export default function Outdoor(){
       {mostraPlay && videoAtual && mostrarVideo && (<button type="button" className="play-btn" onClick={destravar}><b>▶ CLIQUE PARA DAR PLAY</b><small>Só 1 vez</small></button>)}
     </div>
     <div className="rodape" style={{fontFamily:fonteTexto}}>
-      <div className="progress"><i style={{width:`${progresso}%`, background: corBarrasInferiores}} /></div>
-      <div className="barra-amarela-fixa" style={{ background: corBarrasInferiores }} />
-      <div className="ticker-row"><span className="live"><i /> online</span><div className="ticker"><span style={{color: cfg.cor_ticker || '#FFFFFF', fontSize: tamanhoTickerFinal}}>{textoLetreiro}</span></div></div>
+      <div className="progress"><i style={{width:`${progresso}%`, background: corBarraInferiorFinal}} /></div>
+      <div className="barra-amarela-fixa" style={{ background: corBarraInferiorFinal }} />
+      <div className="ticker-row"><span className="live"><i /> online</span><div className="ticker"><span style={{color: corTickerFinal, fontSize: tamanhoTickerFinal}}>{textoLetreiro}</span></div></div>
     </div>
     <div className="qr-card">
       <div className="qr-wrap">
