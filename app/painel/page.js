@@ -22,8 +22,8 @@ export default function Painel(){
   const [videos, setVideos] = useState([])
   const [msg, setMsg] = useState('')
   const [editId, setEditId] = useState(null)
-  const [form, setForm] = useState({ titulo:'', preco_antigo:'', preco_novo:'', video_url:'', whatsapp:'31982517147', selo:'OFERTA', pagamento:'PAGUE NO PIX', duracao:60 })
-  const [cfg, setCfg] = useState({ topo_texto:'NEGRET\'S CELULARES - BLACK FRIDAY', cor_topo:'#FFD700', cor_texto_topo:'#000000', cor_preco:'#FFD700', cor_progresso:'#FFD700', ticker_texto:'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola' })
+  const [form, setForm] = useState({ titulo:'', preco_antigo:'', preco_novo:'', video_url:'', whatsapp:'31982517147', selo:'', pagamento:'', duracao:60 })
+  const [cfg, setCfg] = useState({ topo_texto:'NEGRET\'S CELULARES - OFERTAS', cor_topo:'#FFD700', cor_texto_topo:'#000000', cor_preco:'#FFD700', cor_progresso:'#FFD700', ticker_texto:'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola' })
 
   useEffect(()=>{ if(localStorage.getItem('negrets_logado')==='true') setLogado(true); setCarregando(false) },[])
   const carregar = async () => { const { data } = await supabase.from('videos').select('*').order('ordem',{ascending:true}); if(data) setVideos(data) }
@@ -32,7 +32,7 @@ export default function Painel(){
 
   const login = () => { if(senha==='negrets123'){ localStorage.setItem('negrets_logado','true'); setLogado(true) } else alert('Senha incorreta!') }
   const sair = () => { localStorage.removeItem('negrets_logado'); setLogado(false); setSenha('') }
-  const limparForm = () => { setEditId(null); setForm({titulo:'', preco_antigo:'', preco_novo:'', video_url:'', whatsapp:'31982517147', selo:'OFERTA', pagamento:'PAGUE NO PIX', duracao:60}) }
+  const limparForm = () => { setEditId(null); setForm({titulo:'', preco_antigo:'', preco_novo:'', video_url:'', whatsapp:'31982517147', selo:'', pagamento:'', duracao:60}) }
   const editar = (v) => {
     setEditId(v.id)
     setForm({ titulo:v.titulo ?? '', preco_antigo:v.preco_antigo ?? '', preco_novo:v.preco_novo ?? '', video_url:v.video_url ?? '', whatsapp:v.whatsapp ?? '', selo:v.selo ?? '', pagamento:v.pagamento ?? '', duracao:v.duracao ?? 60 })
@@ -96,7 +96,6 @@ export default function Painel(){
     .limpar{margin-top:8px;background:transparent;border:1px solid #333;color:#aaa;padding:8px 12px;border-radius:999px;font-size:12px;cursor:pointer}
     .cor-row{display:flex;gap:10px;align-items:center;margin-top:10px} .cor-row input[type=color]{width:52px;height:44px;border:0;border-radius:10px;background:none;cursor:pointer;flex-shrink:0;padding:0} .cor-row .input{margin-top:0;flex:1}
     .preview{margin-top:14px;border-radius:14px;overflow:hidden;border:1px solid #333} .preview-topo{padding:12px;text-align:center;font-weight:900;font-size:14px} .preview-baixo{background:#000;padding:12px} .preview-preco{font-size:28px;font-weight:900} .preview-barra{height:5px;border-radius:99px;margin-top:8px}
-    .temas{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px} .temas button{border:1px solid #333;background:#0f0f13;color:#fff;border-radius:999px;padding:9px 12px;font-size:12px;font-weight:700;cursor:pointer}
   `
 
   if(carregando) return <div className="wrap" style={{display:'flex',alignItems:'center',justifyContent:'center',color:'#FFD700',fontWeight:900}}>Carregando...</div>
@@ -104,13 +103,6 @@ export default function Painel(){
 
   const ativos = videos.filter(v=>v.ativo).length
   const qrPreview = form.whatsapp ? `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent('https://wa.me/55'+soNumero(form.whatsapp))}` : ''
-  const temas = [
-    {nome:'🟡 Black Friday', topo:'#FFD700', texto:'#000000', preco:'#FFD700', prog:'#FFD700', txt:'NEGRET\'S CELULARES - BLACK FRIDAY'},
-    {nome:'🔴 Natal', topo:'#FF0000', texto:'#FFFFFF', preco:'#FF0000', prog:'#FF0000', txt:'NEGRET\'S CELULARES - NATAL'},
-    {nome:'🟢 Verde Loja', topo:'#22c55e', texto:'#FFFFFF', preco:'#22c55e', prog:'#22c55e', txt:'NEGRET\'S CELULARES - PROMOÇÃO'},
-    {nome:'🔵 Azul', topo:'#2563eb', texto:'#FFFFFF', preco:'#2563eb', prog:'#2563eb', txt:'NEGRET\'S CELULARES - OFERTAS'},
-    {nome:'⚫ Preto / Branco', topo:'#FFFFFF', texto:'#000000', preco:'#FFFFFF', prog:'#FFFFFF', txt:'NEGRET\'S CELULARES'},
-  ]
 
   return (<><style>{css}</style><div className="wrap"><div className="box">
     <div className="header"><div className="logo-icon">N</div><div className="logo"><b>NEGRET'S <span>PAINEL</span></b><small>TV • OUTDOOR • OFERTAS</small></div><a href="/outdoor" target="_blank" className="btn-top" style={{background:'#FFD700',color:'#000'}}>Ver na TV</a><button className="btn-top" style={{background:'transparent',color:'#aaa',border:'1px solid #333'}} onClick={sair}>Sair</button></div>
@@ -119,16 +111,17 @@ export default function Painel(){
     {editId && <div className="editando"><span>✏️ Editando oferta</span><button onClick={limparForm} style={{background:'#FFD700',border:0,borderRadius:999,padding:'6px 10px',fontWeight:800,fontSize:12,cursor:'pointer'}}>Cancelar edição</button></div>}
 
     <div className="card"><h2>🎨 Personalizar TV - Barra de cima e cores</h2><p>Muda o layout sem mexer em código</p>
-      <div className="temas">{temas.map(t=>(<button key={t.nome} onClick={()=>setCfg({...cfg, cor_topo:t.topo, cor_texto_topo:t.texto, cor_preco:t.preco, cor_progresso:t.prog, topo_texto:t.txt})}>{t.nome}</button>))}</div>
       <span className="label">Texto da barra de cima</span>
-      <input className="input" placeholder="Ex: NEGRET'S CELULARES - NATAL" value={cfg.topo_texto} onChange={e=>setCfg({...cfg, topo_texto:e.target.value})} />
+      <input className="input" placeholder="Ex: NEGRET'S CELULARES - OFERTAS" value={cfg.topo_texto} onChange={e=>setCfg({...cfg, topo_texto:e.target.value})} />
       <span className="label">Cor da barra de cima</span>
       <div className="cor-row"><input type="color" value={cfg.cor_topo} onChange={e=>setCfg({...cfg, cor_topo:e.target.value})} /><input className="input" value={cfg.cor_topo} onChange={e=>setCfg({...cfg, cor_topo:e.target.value})} /></div>
       <span className="label">Cor do texto da barra</span>
       <div className="cor-row"><input type="color" value={cfg.cor_texto_topo} onChange={e=>setCfg({...cfg, cor_texto_topo:e.target.value})} /><input className="input" value={cfg.cor_texto_topo} onChange={e=>setCfg({...cfg, cor_texto_topo:e.target.value})} /></div>
-      <span className="label">Cor do preço e da barrinha</span>
-      <div className="row2"><div className="cor-row"><input type="color" value={cfg.cor_preco} onChange={e=>setCfg({...cfg, cor_preco:e.target.value})} /><input className="input" value={cfg.cor_preco} onChange={e=>setCfg({...cfg, cor_preco:e.target.value})} /></div><div className="cor-row"><input type="color" value={cfg.cor_progresso} onChange={e=>setCfg({...cfg, cor_progresso:e.target.value})} /><input className="input" value={cfg.cor_progresso} onChange={e=>setCfg({...cfg, cor_progresso:e.target.value})} /></div></div>
-      <span className="label">Texto que passa embaixo (ticker)</span>
+      <span className="label">Cor do preço</span>
+      <div className="cor-row"><input type="color" value={cfg.cor_preco} onChange={e=>setCfg({...cfg, cor_preco:e.target.value})} /><input className="input" value={cfg.cor_preco} onChange={e=>setCfg({...cfg, cor_preco:e.target.value})} /></div>
+      <span className="label">Cor da barrinha de progresso</span>
+      <div className="cor-row"><input type="color" value={cfg.cor_progresso} onChange={e=>setCfg({...cfg, cor_progresso:e.target.value})} /><input className="input" value={cfg.cor_progresso} onChange={e=>setCfg({...cfg, cor_progresso:e.target.value})} /></div>
+      <span className="label">Texto que passa embaixo</span>
       <input className="input" placeholder="Ex: TROCA DE TELA R$ 99..." value={cfg.ticker_texto} onChange={e=>setCfg({...cfg, ticker_texto:e.target.value})} />
       <div className="preview"><div className="preview-topo" style={{background:cfg.cor_topo, color:cfg.cor_texto_topo}}>{cfg.topo_texto || 'BARRA DE CIMA'}</div><div className="preview-baixo"><div className="preview-preco" style={{color:cfg.cor_preco}}>R$ 1.849</div><div className="preview-barra" style={{background:cfg.cor_progresso}}></div><div style={{color:cfg.cor_preco, fontSize:11, marginTop:8, fontWeight:800}}>{cfg.ticker_texto}</div></div></div>
       <button className="btn-main" onClick={salvarCfg}>SALVAR LAYOUT DA TV ✅</button>
