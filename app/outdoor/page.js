@@ -10,26 +10,9 @@ function normalizaWhats(s, mensagem){
   const numero = (n.length===13 ? n : `55${n}`)
   return mensagem ? `https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}` : `https://wa.me/${numero}`
 }
-function formataWhats(s){
-  let n = soNumero(s)
-  if(n.startsWith('55') && n.length===13) n = n.slice(2)
-  if(n.length===11) return `(${n.slice(0,2)}) ${n.slice(2,7)}-${n.slice(7)}`
-  return s || ''
-}
-function normalizaInsta(s){
-  let u = (s||'').trim()
-  if(!u) return ''
-  if(!u.startsWith('http')) u = 'https://' + u.replace(/^\/+/, '')
-  return u
-}
 function qrUrl(link){
   if(!link) return ''
   return `https://api.qrserver.com/v1/create-qr-code/?size=800x800&margin=1&ecc=M&data=${encodeURIComponent(link)}`
-}
-function linkDoQR(cfg, videoAtual){
-  if(cfg.qr_tipo==='instagram' && cfg.instagram_url) return normalizaInsta(cfg.instagram_url)
-  const whats = videoAtual?.whatsapp || cfg.whatsapp_loja || '31982517147'
-  return normalizaWhats(whats, cfg.whatsapp_mensagem)
 }
 function tipoVideo(url){
   const u = (url||'')
@@ -58,7 +41,24 @@ function IconeInstagram(){
 
 export default function Outdoor(){
   const [videos, setVideos] = useState([])
-  const [cfg, setCfg] = useState({ topo_texto:"NEGRET'S ASSISTÊNCIA CELL", cor_preco:'#FFD700', qr_tipo:'whatsapp', ticker_texto:'TROCA DE TELA R$ 99 • APPLE • SAMSUNG • MOTOROLA', mostrar_titulo:true, whatsapp_loja:'31982517147', whatsapp_mensagem:'Olá! Vim pela TV', instagram_url:'https://instagram.com/negrets.celulares', instagram_nome:'@negrets.celulares', fonte_titulo:"'Anton', sans-serif", fonte_texto:"'Inter', sans-serif", fonte_global:"'Anton', sans-serif", aplicar_fonte_tudo:true, cor_barra:'#FFD700', cor_letras_barra:'#000', propaganda_titulo:'GRANDES OFERTAS', propaganda_subtitulo:"Só hoje na Negret's", usar_propaganda:false, propaganda_imagem_url:'', propaganda_letreiro:'PROMOÇÃO IMPERDÍVEL', propaganda_whatsapp:'31982517147', slider_imagens:[], slider_intervalo:4 })
+  const [cfg, setCfg] = useState({
+    topo_texto: "NEGRET'S ASSISTÊNCIA CELL",
+    ticker_texto: 'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola',
+    propaganda_titulo: 'GRANDES OFERTAS',
+    propaganda_subtitulo: "Só hoje na Negret's",
+    whatsapp_loja: '31982517147',
+    whatsapp_mensagem: 'Olá! Vim pela TV',
+    instagram_url: 'https://instagram.com/negrets.celulares',
+    instagram_nome: '@negrets.celulares',
+    qr_tipo: 'whatsapp',
+    fonte_topo: 'Anton', fonte_titulo: 'Anton', fonte_letreiro: 'Inter', fonte_preco: 'Anton',
+    tamanho_topo: 28, tamanho_titulo: 68, tamanho_letreiro: 20, tamanho_preco: 84,
+    cor_topo_fundo: '#FFD700', cor_topo_texto: '#000000', cor_titulo: '#FFFFFF', cor_preco: '#FFD700', cor_preco_antigo: '#E5E5E5',
+    cor_letreiro_fundo: '#000000', cor_letreiro_texto: '#FFFFFF', cor_barra_progresso: '#FFD700',
+    usar_propaganda: false, propaganda_imagem_url: '', propaganda_letreiro: 'PROMOÇÃO IMPERDÍVEL',
+    slider_imagens: [], slider_intervalo: 4,
+    mostrar_titulo: true,
+  })
   const [indice, setIndice] = useState(0)
   const [idxSlider, setIdxSlider] = useState(0)
   const [falhou, setFalhou] = useState(false)
@@ -140,7 +140,6 @@ export default function Outdoor(){
   },[videoAtual?.id, indice, vInfo.tipo, usarPropaganda])
   useEffect(()=>{ if(!falhou) return; const t=setTimeout(()=>{ setIndice(i=>i+1); setFalhou(false) },2500); return ()=>clearTimeout(t) },[falhou])
 
-  // SEM CORTE: barrinha = tempo real do vídeo
   useEffect(()=>{
     if(!videoAtual || usarPropaganda) return
     if(vInfo.tipo === 'youtube'){
@@ -175,21 +174,29 @@ export default function Outdoor(){
     if(!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(()=>{})
   }
 
-  const fonteTudo = cfg.aplicar_fonte_tudo ? cfg.fonte_global : cfg.fonte_titulo
-  const fonteTexto = cfg.aplicar_fonte_tudo ? cfg.fonte_global : cfg.fonte_texto
+  // ===== OBEDECE O PAINEL - FONTE / TAMANHO / COR =====
+  const fonteTopo = cfg.fonte_topo || 'Anton'
+  const fonteTitulo = cfg.fonte_titulo || 'Anton'
+  const fonteLetreiro = cfg.fonte_letreiro || 'Inter'
+  const fontePreco = cfg.fonte_preco || 'Anton'
+  const tamTopo = (Number(cfg.tamanho_topo) || 28) * 1.35
+  const tamTitulo = (Number(cfg.tamanho_titulo) || 68) * 1.15
+  const tamLetreiro = (Number(cfg.tamanho_letreiro) || 20) * 1.35
+  const tamPreco = (Number(cfg.tamanho_preco) || 84) * 1.15
+
   const selosAtual = videoAtual ? (videoAtual.selo||'').split(',').map(s=>s.trim()).filter(Boolean) : []
-  const linkQR = linkDoQR(cfg, videoAtual)
+  const whatsLink = normalizaWhats(videoAtual?.whatsapp || cfg.whatsapp_loja || '31982517147', cfg.whatsapp_mensagem)
+  const linkQR = cfg.qr_tipo==='instagram' && cfg.instagram_url ? cfg.instagram_url : whatsLink
   const isInsta = cfg.qr_tipo==='instagram'
-  const textoLetreiro = usarPropaganda ? cfg.propaganda_letreiro || cfg.ticker_texto : cfg.ticker_texto
+  const textoLetreiro = usarPropaganda ? (cfg.propaganda_letreiro || cfg.ticker_texto) : cfg.ticker_texto
 
   const css = `
-    @import url('https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;700;800;900&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Bebas+Neue&family=Inter:wght@400;700;800;900&family=Montserrat:wght@700;800;900&family=Oswald:wght@600;700&family=Poppins:wght@700;800;900&family=Roboto+Condensed:wght@700&display=swap');
     *{box-sizing:border-box;user-select:none} body{margin:0;background:#000;overflow:hidden}
-    @keyframes fadeSlideUp{0%{opacity:0;transform:translateY(22px)}100%{opacity:1;transform:translateY(0)}}
     @keyframes marq{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
     @keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.75)}}
     .tv{width:100vw;height:100vh;height:100dvh;background:#000;color:#fff;display:flex;flex-direction:column;overflow:hidden;cursor:none;position:relative}
-    .topo{height:52px;flex-shrink:0;display:flex;align-items:center;justify-content:center;gap:16px;font-weight:900;font-size:1.45vw;letter-spacing:1px;z-index:100}
+    .topo{flex-shrink:0;display:flex;align-items:center;justify-content:center;gap:16px;font-weight:900;letter-spacing:1px;z-index:100;padding:14px 16px;text-align:center;line-height:1}
     .meio{flex:1;position:relative;overflow:hidden;background:#000}
     .video-wrap{position:absolute;inset:0;z-index:1;background:#000;overflow:hidden}
     .video-wrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -198,27 +205,26 @@ export default function Outdoor(){
     .fume{position:absolute;inset:0;z-index:5;pointer-events:none;background:linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.3) 32%, transparent 55%, rgba(0,0,0,0.2) 100%)}
     .info{position:absolute;left:0;right:0;bottom:0;z-index:60;padding:1.8vw 2.2vw 1.4vw;pointer-events:none;padding-right:170px}
     .marca{font-size:1.1vw;font-weight:800;letter-spacing:2px;color:#FFD700;text-transform:uppercase}
-    .titulo{font-size:4.2vw;font-weight:900;line-height:.92;text-transform:uppercase;text-shadow:0 4px 24px rgba(0,0,0,.7);margin-top:.3vw}
+    .titulo{font-weight:900;line-height:.92;text-transform:uppercase;text-shadow:0 4px 24px rgba(0,0,0,.7);margin-top:.3vw}
     .preco-row{display:flex;gap:1.2vw;align-items:baseline;margin-top:.6vw}
-    .antigo{font-size:1.7vw;text-decoration:line-through;color:#e5e5e5}
-    .preco{font-size:5.2vw;font-weight:900;line-height:.9;text-shadow:0 4px 24px rgba(0,0,0,.7)}
+    .antigo{font-size:1.7vw;text-decoration:line-through}
+    .preco{font-weight:900;line-height:.9;text-shadow:0 4px 24px rgba(0,0,0,.7)}
     .pagamento{font-size:1.4vw;font-weight:800;margin-top:.3vw;background:rgba(0,0,0,.45);display:inline-block;padding:.3vw .8vw;border-radius:999px}
     .selos{position:absolute;top:1.2vw;right:1.5vw;z-index:60;display:flex;gap:.5vw}
     .selo{background:#FF0000;color:#fff;font-weight:900;font-size:1.1vw;padding:.45vw 1vw;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
-    .qr-card{position:absolute;z-index:150;right:14px;bottom:10px;width:132px;background:#fff;border-radius:14px;padding:10px 10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 6px 20px rgba(0,0,0,.35);transform:none;rotate:0deg}
-    .qr-wrap{position:relative;width:88px;height:88px;transform:none}
+    .qr-card{position:absolute;z-index:150;right:14px;bottom:10px;width:132px;background:#fff;border-radius:14px;padding:10px 10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+    .qr-wrap{position:relative;width:88px;height:88px}
     .qr-wrap img{width:88px;height:88px;display:block;border-radius:6px}
     .qr-logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:8px;overflow:hidden;background:#fff;padding:2px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
     .qr-card .cta{font-weight:900;font-size:.75vw;padding:5px 10px;border-radius:999px;white-space:nowrap;color:#fff;display:flex;align-items:center;gap:6px}
-    .rodape{position:relative;z-index:100;flex-shrink:0;background:#000}
+    .rodape{position:relative;z-index:100;flex-shrink:0}
     .progress{height:5px;background:#222;margin-right:160px;overflow:hidden}
-    .progress i{display:block;height:100%;background:#FFD700;transition:width .1s linear}
-    .barra-amarela-fixa{height:8px;background:#FFD700;margin-right:160px}
-    .ticker-row{height:42px;display:flex;align-items:center;gap:10px;padding:0 16px;padding-right:162px}
-    .live{background:transparent;color:#9CA3AF;font-weight:400;font-size:.75vw;padding:0;flex-shrink:0;display:flex;align-items:center;gap:6px;letter-spacing:.5px;text-transform:lowercase}
+    .progress i{display:block;height:100%;transition:width .1s linear}
+    .ticker-row{height:52px;display:flex;align-items:center;gap:10px;padding:0 16px;padding-right:162px}
+    .live{color:#9CA3AF;font-size:.75vw;flex-shrink:0;display:flex;align-items:center;gap:6px;letter-spacing:.5px;text-transform:lowercase}
     .live i{width:8px;height:8px;background:#22C55E;border-radius:50%;display:inline-block;animation:pulseDot 1.4s infinite;box-shadow:0 0 8px rgba(34,197,94,.8)}
     .ticker{flex:1;overflow:hidden;white-space:nowrap}
-    .ticker span{display:inline-block;animation:marq 18s linear infinite;font-size:1.15vw;font-weight:800}
+    .ticker span{display:inline-block;animation:marq 18s linear infinite;font-weight:800}
     .play-btn{position:absolute;inset:0;z-index:200;background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;border:0;width:100%;color:#fff}
     .play-btn b{font-size:4vw;background:#FFD700;color:#000;padding:1.2vw 2.5vw;border-radius:999px}
     .slider-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -226,7 +232,7 @@ export default function Outdoor(){
 
   return (<><style>{css}</style>
   <div className="tv" onClick={destravar}>
-    <div className="topo" style={{ background: cfg.cor_barra || '#FFD700', color: cfg.cor_letras_barra || '#000', fontFamily: fonteTexto }}>
+    <div className="topo" style={{ background: cfg.cor_topo_fundo || '#FFD700', color: cfg.cor_topo_texto || '#000', fontFamily: fonteTopo, fontSize: tamTopo }}>
       <span>{cfg.topo_texto}</span>
     </div>
     <div className="meio">
@@ -237,18 +243,17 @@ export default function Outdoor(){
         {!videoAtual && imagensSlider.length>0 && (<img key={idxSlider} className="slider-img" src={imagensSlider[idxSlider]} alt="" />)}
       </div>
       <div className="fume" />
-      {selosAtual.length>0 && !usarPropaganda && (<div className="selos">{selosAtual.map((s,i)=><div key={i} className="selo" style={{fontFamily:fonteTudo}}>{s}</div>)}</div>)}
+      {selosAtual.length>0 && !usarPropaganda && (<div className="selos">{selosAtual.map((s,i)=><div key={i} className="selo" style={{fontFamily:fonteTitulo}}>{s}</div>)}</div>)}
       <div className="info">
-        <div className="marca" style={{fontFamily:fonteTexto}}>NEGRET'S • {cfg.instagram_nome}</div>
-        {cfg.mostrar_titulo && <div className="titulo" style={{fontFamily:fonteTudo}}>{usarPropaganda ? cfg.propaganda_titulo : videoAtual?.titulo}</div>}
-        {usarPropaganda ? (<div style={{fontFamily:fonteTexto, fontSize:'1.8vw', marginTop:'.5vw'}}>{cfg.propaganda_subtitulo}</div>) : videoAtual ? (<><div className="preco-row">{videoAtual.preco_antigo && <span className="antigo" style={{fontFamily:fonteTexto}}>{videoAtual.preco_antigo}</span>}{videoAtual.preco_novo && <span className="preco" style={{color:cfg.cor_preco, fontFamily:fonteTudo}}>{videoAtual.preco_novo}</span>}</div>{videoAtual.pagamento && <div className="pagamento" style={{fontFamily:fonteTexto}}>{videoAtual.pagamento}</div>}</>) : null}
+        <div className="marca" style={{fontFamily:fonteLetreiro}}>NEGRET'S • {cfg.instagram_nome}</div>
+        {cfg.mostrar_titulo && <div className="titulo" style={{fontFamily:fonteTitulo, fontSize: tamTitulo, color: cfg.cor_titulo || '#FFFFFF'}}>{usarPropaganda ? cfg.propaganda_titulo : videoAtual?.titulo}</div>}
+        {usarPropaganda ? (<div style={{fontFamily:fonteLetreiro, fontSize:'1.8vw', marginTop:'.5vw'}}>{cfg.propaganda_subtitulo}</div>) : videoAtual ? (<><div className="preco-row">{videoAtual.preco_antigo && <span className="antigo" style={{fontFamily:fonteLetreiro, color: cfg.cor_preco_antigo || '#E5E5E5'}}>{videoAtual.preco_antigo}</span>}{videoAtual.preco_novo && <span className="preco" style={{color: cfg.cor_preco || '#FFD700', fontFamily:fontePreco, fontSize: tamPreco}}>{videoAtual.preco_novo}</span>}</div>{videoAtual.pagamento && <div className="pagamento" style={{fontFamily:fonteLetreiro}}>{videoAtual.pagamento}</div>}</>) : null}
       </div>
       {mostraPlay && videoAtual && (<button type="button" className="play-btn" onClick={destravar}><b>▶ CLIQUE PARA DAR PLAY</b><small>Só 1 vez</small></button>)}
     </div>
-    <div className="rodape" style={{fontFamily:fonteTexto}}>
-      <div className="progress"><i style={{width:`${progresso}%`}} /></div>
-      <div className="barra-amarela-fixa" />
-      <div className="ticker-row"><span className="live"><i /> online</span><div className="ticker"><span>{textoLetreiro}</span></div></div>
+    <div className="rodape" style={{fontFamily:fonteLetreiro, background: cfg.cor_letreiro_fundo || '#000'}}>
+      <div className="progress"><i style={{width:`${progresso}%`, background: cfg.cor_barra_progresso || '#FFD700'}} /></div>
+      <div className="ticker-row"><span className="live"><i /> online</span><div className="ticker"><span style={{fontFamily:fonteLetreiro, fontSize: tamLetreiro, color: cfg.cor_letreiro_texto || '#FFFFFF'}}>{textoLetreiro}</span></div></div>
     </div>
     <div className="qr-card">
       <div className="qr-wrap">
