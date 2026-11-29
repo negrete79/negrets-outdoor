@@ -31,8 +31,8 @@ function linkDoQR(cfg, videoAtual){
 function tipoVideo(url){
   const u = (url||'')
   const yt = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/)
-  // SEM loop=1 aqui - é isso que travava em 1 vídeo só
-  if(yt) return { tipo:'youtube', id: yt[1], embed:`https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=1&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&fs=0&enablejsapi=1` }
+  // CORREÇÃO 1 - volta o loop, pra não parar no fim
+  if(yt) return { tipo:'youtube', id: yt[1], embed:`https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=1&loop=1&playlist=${yt[1]}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&fs=0` }
   const drive = u.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/)
   if(drive) return { tipo:'mp4', src:`https://drive.google.com/uc?export=download&id=${drive[1]}` }
   if(u.includes('drive.google.com') && u.includes('id=')){
@@ -50,7 +50,7 @@ function thumb(url){
 
 export default function Outdoor(){
   const [videos, setVideos] = useState([])
-  const [cfg, setCfg] = useState({ topo_texto:"NEGRET'S ASSISTÊNCIA CELL - OFERTAS", cor_topo:'#FFD700', cor_texto_topo:'#000000', cor_preco:'#FFD700', cor_progresso:'#FFD700', cor_rodape_inicio:'#FFD700', cor_rodape_fim:'#FF0000', qr_tipo:'whatsapp', ticker_texto:'TROCA DE TELA R$ 99', mostrar_qr:true, mostrar_selo:true, mostrar_ticker:true, mostrar_titulo:true, whatsapp_loja:'31982517147', whatsapp_mensagem:'Olá! Vim pela TV', instagram_url:'https://instagram.com/negrets.celulares', instagram_nome:'@negrets.celulares', mostrar_instagram:true, fonte_titulo:"'Anton', sans-serif", fonte_texto:"'Inter', sans-serif", fonte_global:"'Anton', sans-serif", aplicar_fonte_tudo:true, cor_barra:'#FFD700', cor_letras_barra:'#000000', propaganda_titulo:'GRANDES OFERTAS', propaganda_subtitulo:"Só hoje na Negret's", propaganda_cor_fundo:'#111111', usar_propaganda:false, propaganda_imagem_url:'', propaganda_letreiro:'PROMOÇÃO IMPERDÍVEL - SÓ HOJE', propaganda_whatsapp:'31982517147', propaganda_qr_tamanho:90, fume_cima:true, fume_baixo:true, fume_lados:false, fume_intensidade:70, qr_tamanho:90, slider_imagens:[], slider_intervalo:4, mostrar_slider_quando_sem_video:true })
+  const [cfg, setCfg] = useState({ topo_texto:"NEGRET'S ASSISTÊNCIA CELL - OFERTAS", cor_topo:'#FFD700', cor_texto_topo:'#000000', cor_preco:'#FFD700', cor_progresso:'#FFD700', cor_rodape_inicio:'#FFD700', cor_rodape_fim:'#FF0000', qr_tipo:'whatsapp', ticker_texto:'TROCA DE TELA R$ 99', mostrar_qr:true, mostrar_selo:true, mostrar_ticker:true, mostrar_titulo:true, whatsapp_loja:'31982517147', whatsapp_mensagem:'Olá! Vim pela TV', instagram_url:'https://instagram.com/negrets.celulares', instagram_nome:'@negrets.celulares', mostrar_instagram:true, fonte_titulo:"'Anton', sans-serif", fonte_texto:"'Inter', sans-serif", fonte_global:"'Anton', sans-serif", aplicar_fonte_tudo:true, cor_barra:'#FFD700', cor_letras_barra:'#000000', propaganda_titulo:'GRANDES OFERTAS', propaganda_subtitulo:"Só hoje na Negret's", propaganda_cor_fundo:'#111111', usar_propaganda:false, propaganda_imagem_url:'', propaganda_letreiro:'PROMOÇÃO IMPERDÍVEL - SÓ HOJE', propaganda_whatsapp:'31982517147', propaganda_qr_tamanho:70, fume_cima:true, fume_baixo:true, fume_lados:false, fume_intensidade:70, qr_tamanho:70, slider_imagens:[], slider_intervalo:4, mostrar_slider_quando_sem_video:true })
   const [indice, setIndice] = useState(0)
   const [idxSlider, setIdxSlider] = useState(0)
   const [falhou, setFalhou] = useState(false)
@@ -73,7 +73,6 @@ export default function Outdoor(){
 
   useEffect(()=>{ setFalhou(false); setMostraPlay(false) },[videoAtual?.id, indice])
 
-  // CORREÇÃO 2 - BOTÃO NÃO SOME: só mostra botão pra MP4, e some no 1º clique
   useEffect(()=>{
     if(vInfo.tipo!=='mp4') return
     const v = videoRef.current
@@ -100,7 +99,6 @@ export default function Outdoor(){
     }
   },[videoAtual, cfg.slider_imagens, cfg.slider_intervalo, cfg.mostrar_slider_quando_sem_video])
 
-  // CORREÇÃO 3 - NÃO FICA EM 1 SÓ: esse timer passa pro próximo, mesmo sendo YouTube
   useEffect(()=>{
     if(!videoAtual) return
     const tempo = (videoAtual.duracao || 30) * 1000
@@ -122,7 +120,6 @@ export default function Outdoor(){
   },[])
 
   const destravar = () => {
-    // CORREÇÃO 2 - clicou, sumiu na hora
     setMostraPlay(false)
     const v = videoRef.current
     if(v){ v.muted = true; v.play().catch(()=>{}) }
@@ -141,19 +138,20 @@ export default function Outdoor(){
   }
   const selosAtual = videoAtual ? (videoAtual.selo||'').split(',').map(s=>s.trim()).filter(Boolean) : []
   const linkQR = linkDoQR(cfg, videoAtual)
-  const qrTam = videoAtual ? (videoAtual.qr_tamanho_video || cfg.qr_tamanho || 90) : (cfg.usar_propaganda ? (cfg.propaganda_qr_tamanho || 90) : (cfg.qr_tamanho || 90))
-  const qrPos = videoAtual ? (videoAtual.qr_posicao || 'esquerda') : 'esquerda'
 
   const css = `
     @import url('https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter:wght@400;700;800;900&family=Montserrat:wght@700;800;900&family=Oswald:wght@500;600;700&family=Poppins:wght@700;800;900&display=swap');
     *{box-sizing:border-box} body{margin:0;background:#000;overflow:hidden}
     .tv{width:100vw;height:100vh;height:100dvh;background:#000;color:#fff;display:flex;flex-direction:column;position:relative;overflow:hidden}
     .topo{padding:1.2vh;text-align:center;font-weight:900;font-size:2.2vw;z-index:100;position:relative;flex-shrink:0}
-    .meio{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
-    .meio video,.meio .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;z-index:1}
-    .meio iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;z-index:1;pointer-events:none}
+    .meio{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;background:#000}
+    /* CORREÇÃO 3 - vídeo preenche tudo, sem beirada preta */
+    .video-wrap{position:absolute;inset:0;overflow:hidden;z-index:1;background:#000}
+    .video-wrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0}
+    .video-wrap iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:177.78vh;height:100vh;min-width:100vw;min-height:56.25vw;border:0;pointer-events:none}
+    .video-wrap .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     .fume{position:absolute;inset:0;pointer-events:none;z-index:5}
-    .conteudo{position:relative;z-index:60;padding:3vw 3vw 7vw;display:flex;justify-content:space-between;align-items:flex-end;gap:2vw;pointer-events:none}
+    .conteudo{position:relative;z-index:60;padding:3vw 3vw 2vw;display:flex;justify-content:space-between;align-items:flex-end;gap:2vw;pointer-events:none}
     .esq{flex:1}
     .titulo{font-size:6vw;font-weight:900;line-height:.9;text-transform:uppercase;text-shadow:0 4px 20px #000}
     .preco-row{display:flex;gap:1.5vw;align-items:center;margin-top:1vw}
@@ -162,13 +160,14 @@ export default function Outdoor(){
     .pagamento{font-size:2vw;font-weight:800;margin-top:.5vw;text-shadow:0 2px 10px #000}
     .selos{position:absolute;top:2vw;right:2vw;z-index:60;display:flex;flex-direction:column;gap:.6vw;align-items:flex-end;pointer-events:none}
     .selo{background:#FF0000;color:#fff;font-weight:900;font-size:1.8vw;padding:.6vw 1.4vw;border-radius:999px;box-shadow:0 4px 15px rgba(0,0,0,.5)}
-    /* CORREÇÃO 1 - QR EMBAIXO, não mais em cima */
-    .qrbox{position:absolute;bottom:7vw;z-index:60;background:#fff;padding:.6vw;border-radius:1vw;box-shadow:0 4px 20px rgba(0,0,0,.5);text-align:center;pointer-events:none}
-    .qrbox img{display:block}
-    .qrbox small{display:block;color:#111;font-weight:800;font-size:1vw;margin-top:.3vw}
     .insta{font-size:1.6vw;margin-top:1vw;display:flex;gap:1vw;align-items:center;text-shadow:0 2px 10px #000}
-    .ticker{position:absolute;left:0;right:0;bottom:0;padding:1vw 2vw;font-size:1.8vw;font-weight:800;white-space:nowrap;overflow:hidden;z-index:100}
-    .ticker span{display:inline-block;animation:marq 16s linear infinite}
+    /* CORREÇÃO 2 - BARRA AMARELA COM QR DENTRO */
+    .barra-amarela{position:relative;z-index:100;display:flex;align-items:center;gap:1.5vw;padding:0.6vw 1.5vw;flex-shrink:0;overflow:hidden}
+    .qr-na-barra{background:#fff;padding:4px;border-radius:8px;display:flex;flex-direction:column;align-items:center;flex-shrink:0}
+    .qr-na-barra img{display:block}
+    .qr-na-barra small{color:#111;font-weight:900;font-size:0.8vw;line-height:1}
+    .ticker{flex:1;overflow:hidden;white-space:nowrap}
+    .ticker span{display:inline-block;animation:marq 16s linear infinite;font-size:1.8vw;font-weight:800}
     @keyframes marq{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
     .slider-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:zoom 4s ease-out;z-index:1}
     @keyframes zoom{from{transform:scale(1.15)}to{transform:scale(1)}}
@@ -180,21 +179,23 @@ export default function Outdoor(){
   return (<><style>{css}</style>
   <div className="tv" onClick={destravar}>
     <div className="topo" style={{background:cfg.cor_barra || '#FFD700', color:cfg.cor_letras_barra || '#000', fontFamily:fonteTexto}}>{cfg.topo_texto || "NEGRET'S ASSISTÊNCIA CELL - OFERTAS"}</div>
-    <div className="meio" style={{background: usarPropaganda ? cfg.propaganda_cor_fundo : '#000'}}>
-      {videoAtual && !falhou && vInfo.tipo==='youtube' && (
-        <iframe key={videoAtual.id+'-'+indice} src={vInfo.embed} allow="autoplay; encrypted-media" title="video" />
-      )}
-      {videoAtual && !falhou && vInfo.tipo==='mp4' && (
-        <video ref={videoRef} key={videoAtual.id+'-'+indice} className="bgimg" src={vInfo.src} autoPlay muted playsInline preload="auto" onEnded={()=>setIndice(i=>i+1)} onError={()=>setFalhou(true)} />
-      )}
-      {videoAtual && falhou && (
-        <img className="bgimg" src={thumb(videoAtual.video_url)} alt="" />
-      )}
-      {!videoAtual && cfg.slider_imagens?.length && cfg.mostrar_slider_quando_sem_video ? (
-        <img key={idxSlider} className="slider-img" src={cfg.slider_imagens[idxSlider]} alt="" />
-      ) : !videoAtual && usarPropaganda && cfg.propaganda_imagem_url ? (
-        <img className="bgimg" src={cfg.propaganda_imagem_url} alt="" />
-      ) : null}
+    <div className="meio">
+      <div className="video-wrap">
+        {videoAtual && !falhou && vInfo.tipo==='youtube' && (
+          <iframe key={videoAtual.id+'-'+indice} src={vInfo.embed} allow="autoplay; encrypted-media" title="video" />
+        )}
+        {videoAtual && !falhou && vInfo.tipo==='mp4' && (
+          <video ref={videoRef} key={videoAtual.id+'-'+indice} src={vInfo.src} autoPlay muted playsInline preload="auto" onEnded={()=>setIndice(i=>i+1)} onError={()=>setFalhou(true)} />
+        )}
+        {videoAtual && falhou && (
+          <img className="bgimg" src={thumb(videoAtual.video_url)} alt="" />
+        )}
+        {!videoAtual && cfg.slider_imagens?.length && cfg.mostrar_slider_quando_sem_video ? (
+          <img key={idxSlider} className="slider-img" src={cfg.slider_imagens[idxSlider]} alt="" />
+        ) : !videoAtual && usarPropaganda && cfg.propaganda_imagem_url ? (
+          <img className="bgimg" src={cfg.propaganda_imagem_url} alt="" />
+        ) : null}
+      </div>
       <div className="fume" style={{background:fumeCSS()}} />
 
       {selosAtual.length>0 && !usarPropaganda && (
@@ -219,12 +220,6 @@ export default function Outdoor(){
         </div>
       </div>
 
-      {/* CORREÇÃO 1 - QR AGORA EMBAIXO, do lado esquerdo, acima da barra amarela */}
-      <div className="qrbox" style={{ left: qrPos==='esquerda' ? '2vw' : 'auto', right: qrPos==='direita' ? '2vw' : 'auto' }}>
-        <img src={qrUrl(linkQR)} style={{width:qrTam, height:qrTam}} alt="QR" />
-        <small>ESCANEIE</small>
-      </div>
-
       {mostraPlay && videoAtual && (
         <button type="button" className="play-btn" onClick={destravar}>
           <b>▶ CLIQUE PARA DAR PLAY</b>
@@ -232,6 +227,18 @@ export default function Outdoor(){
         </button>
       )}
     </div>
-    {cfg.mostrar_ticker && <div className="ticker" style={{background:`linear-gradient(90deg, ${cfg.cor_rodape_inicio}, ${cfg.cor_rodape_fim})`, fontFamily:fonteTexto}}><span>{usarPropaganda && cfg.propaganda_letreiro ? cfg.propaganda_letreiro+' - ' : ''}{cfg.ticker_texto}</span></div>}
+
+    {/* BARRA AMARELA COM QR DENTRO */}
+    <div className="barra-amarela" style={{background:`linear-gradient(90deg, ${cfg.cor_rodape_inicio}, ${cfg.cor_rodape_fim})`, fontFamily:fonteTexto}}>
+      <div className="qr-na-barra">
+        <img src={qrUrl(linkQR)} style={{width:56, height:56}} alt="QR" />
+        <small>ESCANEIE</small>
+      </div>
+      <div style={{display:'flex',flexDirection:'column',lineHeight:1.1,minWidth:0}}>
+        <span style={{fontSize:'1.6vw',fontWeight:900}}>📱 {formataWhats(cfg.whatsapp_loja || '31982517147')}</span>
+        <span style={{fontSize:'1vw',fontWeight:700}}>{cfg.instagram_nome}</span>
+      </div>
+      {cfg.mostrar_ticker && <div className="ticker"><span>{usarPropaganda && cfg.propaganda_letreiro ? cfg.propaganda_letreiro+' - ' : ''}{cfg.ticker_texto}</span></div>}
+    </div>
   </div></>)
 }
