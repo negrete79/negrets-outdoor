@@ -72,12 +72,12 @@ const FONTES = [
   { nome:'Inter - Moderna', valor:"'Inter', sans-serif", demo:'Grandes Ofertas', peso:800 },
 ]
 const PRESETS = [
-  { nome:'Clássico', topo:'#FFD700', textoTopo:'#000000', preco:'#FFD700' },
-  { nome:'Vibrante', topo:'#FF0000', textoTopo:'#FFFFFF', preco:'#FFD700' },
-  { nome:'Elegante', topo:'#111111', textoTopo:'#FFD700', preco:'#FFFFFF' },
-  { nome:'Pastel', topo:'#FFD6A5', textoTopo:'#333333', preco:'#FF6B6B' },
-  { nome:'Verde', topo:'#22C55E', textoTopo:'#FFFFFF', preco:'#FFD700' },
-  { nome:'Azul', topo:'#2563EB', textoTopo:'#FFFFFF', preco:'#FFD700' },
+  { nome:'Clássico', topo:'#FFD700', textoTopo:'#000000', preco:'#FFD700', inferior:'#FFD700' },
+  { nome:'Vibrante', topo:'#FF0000', textoTopo:'#FFFFFF', preco:'#FFD700', inferior:'#FF0000' },
+  { nome:'Elegante', topo:'#111111', textoTopo:'#FFD700', preco:'#FFFFFF', inferior:'#FFD700' },
+  { nome:'Pastel', topo:'#FFD6A5', textoTopo:'#333333', preco:'#FF6B6B', inferior:'#FFD6A5' },
+  { nome:'Verde', topo:'#22C55E', textoTopo:'#FFFFFF', preco:'#FFD700', inferior:'#22C55E' },
+  { nome:'Azul', topo:'#2563EB', textoTopo:'#FFFFFF', preco:'#FFD700', inferior:'#2563EB' },
 ]
 const SELOS_OPCOES = ['OFERTA','PROMOÇÃO','SÓ HOJE','IMPERDÍVEL','NOVIDADE','LIQUIDAÇÃO','BLACK','TOP VENDAS','-50%','2ª UNIDADE GRÁTIS']
 const MENSAGENS_PRONTAS = ['Olá! Vim pela TV','Olá! Quero saber o preço','Olá! Ainda disponível?','Olá! Quero fazer um pedido','Olá! Vocês fazem entrega?']
@@ -92,8 +92,7 @@ export default function Painel(){
   const [msg, setMsg] = useState('')
   const [editId, setEditId] = useState(null)
   const [form, setForm] = useState({ titulo:'', preco_antigo:'', preco_novo:'', video_url:'', whatsapp:'31982517147', selo:'', selos:[], selo_personalizado:'', pagamento:'', duracao:60 })
-  // CORREÇÃO: cfg só com campos que o OUTDOOR realmente lê. Nada de campo fantasma.
-  const [cfg, setCfg] = useState({ topo_texto:"NEGRET'S ASSISTÊNCIA CELL", cor_preco:'#FFD700', qr_tipo:'whatsapp', ticker_texto:'TROCA DE TELA R$ 99 • APPLE • SAMSUNG • MOTOROLA', mostrar_titulo:true, whatsapp_loja:'31982517147', whatsapp_mensagem:'Olá! Vim pela TV', instagram_url:'https://instagram.com/negrets.celulares', instagram_nome:'@negrets.celulares', fonte_titulo:"'Anton', sans-serif", fonte_texto:"'Inter', sans-serif", fonte_global:"'Anton', sans-serif", aplicar_fonte_tudo:true, cor_barra:'#FFD700', cor_letras_barra:'#000', propaganda_titulo:'GRANDES OFERTAS', propaganda_subtitulo:"Só hoje na Negret's", usar_propaganda:false, propaganda_imagem_url:'', propaganda_letreiro:'PROMOÇÃO IMPERDÍVEL', propaganda_whatsapp:'31982517147', slider_imagens:[], slider_intervalo:4 })
+  const [cfg, setCfg] = useState({ topo_texto:"NEGRET'S ASSISTÊNCIA CELL", cor_preco:'#FFD700', qr_tipo:'whatsapp', ticker_texto:'TROCA DE TELA R$ 99 • APPLE • SAMSUNG • MOTOROLA', mostrar_titulo:true, whatsapp_loja:'31982517147', whatsapp_mensagem:'Olá! Vim pela TV', instagram_url:'https://instagram.com/negrets.celulares', instagram_nome:'@negrets.celulares', fonte_titulo:"'Anton', sans-serif", fonte_texto:"'Inter', sans-serif", fonte_global:"'Anton', sans-serif", aplicar_fonte_tudo:true, cor_barra:'#FFD700', cor_letras_barra:'#000', cor_barra_inferior:'#FFD700', propaganda_titulo:'GRANDES OFERTAS', propaganda_subtitulo:"Só hoje na Negret's", usar_propaganda:false, propaganda_imagem_url:'', propaganda_letreiro:'PROMOÇÃO IMPERDÍVEL', propaganda_whatsapp:'31982517147', slider_imagens:[], slider_intervalo:4 })
   const [velocidade, setVelocidade] = useState(16)
   const [direcao, setDirecao] = useState('esq')
   const [instalavel, setInstalavel] = useState(null)
@@ -101,7 +100,7 @@ export default function Painel(){
   useEffect(()=>{ if(localStorage.getItem('negrets_logado')==='true') setLogado(true); setCarregando(false) },[])
   useEffect(()=>{ const h=(e)=>{ e.preventDefault(); setInstalavel(e) }; window.addEventListener('beforeinstallprompt', h); return ()=>window.removeEventListener('beforeinstallprompt', h) },[])
   const carregar = async () => { const { data } = await supabase.from('videos').select('*').order('ordem',{ascending:true}); if(data) setVideos(data) }
-  const carregarCfg = async () => { const { data } = await supabase.from('config').select('*').eq('id',1).single(); if(data) setCfg(prev=>({...prev, ...data})) }
+  const carregarCfg = async () => { const { data } = await supabase.from('config').select('*').eq('id',1).single(); if(data) setCfg(prev=>({...prev, ...data, cor_barra_inferior: data.cor_barra_inferior || data.cor_barra || '#FFD700'})) }
   useEffect(()=>{ if(logado){ carregar(); carregarCfg() } },[logado])
   useEffect(()=>{ document.body.style.overflow = modal ? 'hidden' : ''; return ()=>{ document.body.style.overflow = '' } },[modal])
   const login = () => { if(senha==='negrets123'){ localStorage.setItem('negrets_logado','true'); setLogado(true) } else alert('Senha incorreta!') }
@@ -110,23 +109,20 @@ export default function Painel(){
   const editar = (v) => { const lista = (v.selo||'').split(',').map(s=>s.trim()).filter(Boolean); setEditId(v.id); setForm({ titulo:v.titulo ?? '', preco_antigo:v.preco_antigo ?? '', preco_novo:v.preco_novo ?? '', video_url:v.video_url ?? '', whatsapp:v.whatsapp ?? '', selo:v.selo ?? '', selos:lista, selo_personalizado:'', pagamento:v.pagamento ?? '', duracao:v.duracao ?? 60 }); setModal('videos'); setMsg('Editando: '+v.titulo) }
   const salvarVideo = async () => {
     if(!form.titulo || !form.video_url) return alert('Preencha título e link do vídeo')
-    // CORREÇÃO: outdoor lê video.whatsapp, não qr_link. Mantém whatsapp limpo.
     const dados = { titulo:form.titulo, preco_antigo:form.preco_antigo, preco_novo:form.preco_novo, video_url:form.video_url, whatsapp:soNumero(form.whatsapp), selo:form.selos.join(', '), pagamento:(form.pagamento||'').trim(), duracao: parseInt(form.duracao)||60 }
     if(editId){ const { error } = await supabase.from('videos').update(dados).eq('id',editId); if(error) return alert(error.message); setMsg('Vídeo alterado!') }
     else { const { error } = await supabase.from('videos').insert([{...dados, ordem:videos.length+1, ativo:true}]); if(error) return alert(error.message); setMsg('Publicado!') }
     limparForm(); carregar(); setModal(null)
   }
   const salvarCfg = async () => {
-    // CORREÇÃO PRINCIPAL: só salva o que o outdoor lê. Antes salvava 20 campos que a TV ignorava.
-    const payload = { topo_texto:cfg.topo_texto, cor_preco:cfg.cor_preco, qr_tipo:cfg.qr_tipo, ticker_texto:cfg.ticker_texto, mostrar_titulo:cfg.mostrar_titulo, whatsapp_loja:soNumero(cfg.whatsapp_loja), whatsapp_mensagem:(cfg.whatsapp_mensagem||'').trim(), instagram_url:normalizaInsta(cfg.instagram_url), instagram_nome:(cfg.instagram_nome||'').trim(), fonte_titulo:cfg.fonte_titulo, fonte_texto:cfg.fonte_texto, fonte_global:cfg.fonte_global, aplicar_fonte_tudo:cfg.aplicar_fonte_tudo, cor_barra:cfg.cor_barra, cor_letras_barra:cfg.cor_letras_barra, propaganda_titulo:cfg.propaganda_titulo, propaganda_subtitulo:cfg.propaganda_subtitulo, usar_propaganda:cfg.usar_propaganda, propaganda_imagem_url:cfg.propaganda_imagem_url, propaganda_letreiro:cfg.propaganda_letreiro, propaganda_whatsapp:soNumero(cfg.propaganda_whatsapp), slider_imagens:cfg.slider_imagens, slider_intervalo:cfg.slider_intervalo }
+    const payload = { topo_texto:cfg.topo_texto, cor_preco:cfg.cor_preco, qr_tipo:cfg.qr_tipo, ticker_texto:cfg.ticker_texto, mostrar_titulo:cfg.mostrar_titulo, whatsapp_loja:soNumero(cfg.whatsapp_loja), whatsapp_mensagem:(cfg.whatsapp_mensagem||'').trim(), instagram_url:normalizaInsta(cfg.instagram_url), instagram_nome:(cfg.instagram_nome||'').trim(), fonte_titulo:cfg.fonte_titulo, fonte_texto:cfg.fonte_texto, fonte_global:cfg.fonte_global, aplicar_fonte_tudo:cfg.aplicar_fonte_tudo, cor_barra:cfg.cor_barra, cor_letras_barra:cfg.cor_letras_barra, cor_barra_inferior:cfg.cor_barra_inferior, propaganda_titulo:cfg.propaganda_titulo, propaganda_subtitulo:cfg.propaganda_subtitulo, usar_propaganda:cfg.usar_propaganda, propaganda_imagem_url:cfg.propaganda_imagem_url, propaganda_letreiro:cfg.propaganda_letreiro, propaganda_whatsapp:soNumero(cfg.propaganda_whatsapp), slider_imagens:cfg.slider_imagens, slider_intervalo:cfg.slider_intervalo }
     const { error } = await supabase.from('config').update(payload).eq('id',1)
-    if(error) return alert(error.message)
+    if(error) return alert('ERRO: '+error.message+' - Cria a coluna cor_barra_inferior no Supabase!')
     setMsg('Salvo! A TV atualiza em 7 segundos.')
     setModal(null)
   }
   const toggle = async (v) => { await supabase.from('videos').update({ativo:!v.ativo}).eq('id',v.id); carregar() }
   const excluir = async (id) => { if(!confirm('Excluir?')) return; await supabase.from('videos').delete().eq('id',id); carregar() }
-  // CORREÇÃO: outdoor NÃO lê tabela comando. Botão falso removido. Próximo vídeo = pausar o atual, a TV pula sozinha.
   const proximoVideo = async () => {
     const atual = videos.find(v=>v.ativo)
     if(!atual) return alert('Nenhum vídeo ativo')
@@ -237,10 +233,10 @@ export default function Painel(){
     </div>
     <div className="main">
       <div className="col-left">
-        <div className="topo-main"><h1>Personalização e Conteúdo de Tela</h1><p>Só aparece aqui o que a TV realmente obedece. Cada coisa no seu modal.</p></div>
+        <div className="topo-main"><h1>Personalização e Conteúdo de Tela</h1><p>Agora com cor da barra superior e inferior separadas.</p></div>
         <div className="cards">
           <Card ico="🎬" cor="#FEF3C7" titulo="Vídeos" desc="Subir, editar, pausar - cada vídeo com seu QR e seus selos" valor={`${videos.length} vídeos • ${videos.filter(v=>v.ativo).length} ativos`} onClick={()=>setModal('videos')} />
-          <Card ico="🎨" cor="#DBEAFE" titulo="Cores do Painel" desc="Cor da barra, letras da barra e preço - o que a TV usa" valor={`Barra: ${cfg.cor_barra}`} onClick={()=>setModal('cores')} />
+          <Card ico="🎨" cor="#DBEAFE" titulo="Cores do Painel" desc="Barra superior, barra inferior e preço" valor={`Cima: ${cfg.cor_barra} • Baixo: ${cfg.cor_barra_inferior}`} onClick={()=>setModal('cores')} />
           <Card ico="🔤" cor="#E9D5FF" titulo="Fontes - TUDO" desc="Muda a fonte de tudo, incluindo o topo NEGRET'S" valor={FONTES.find(f=>f.valor===cfg.fonte_global)?.nome || 'Personalizada'} onClick={()=>setModal('fontes')} />
           <Card ico="📱" cor="#DCFCE7" titulo="Redes Sociais" desc="WhatsApp, Instagram e mensagem do QR" valor={qrDeQuem} onClick={()=>setModal('redes')} />
           <Card ico="📢" cor="#FCE7F3" titulo="Propaganda / Slider" desc="Propaganda com imagem + slider animado quando vídeo parar" valor={cfg.usar_propaganda ? 'LIGADO: '+cfg.propaganda_titulo : 'Desligado - usando vídeos'} onClick={()=>setModal('propaganda')} />
@@ -248,7 +244,6 @@ export default function Painel(){
           <Card ico="📣" cor="#FEF9C3" titulo="Letreiro" desc="Texto que passa embaixo, velocidade e direção" valor={cfg.ticker_texto} onClick={()=>setModal('ticker')} />
         </div>
       </div>
-
       <div className="preview-card">
         <h3>Pré-visualização em tempo real</h3>
         <div className="tv-mock">
@@ -262,9 +257,10 @@ export default function Painel(){
             {qrPreview && <div className="tv-qr"><img src={qrPreview} alt="QR" /></div>}
             {previewSelos.length>0 && !cfg.usar_propaganda && <div className="tv-selo">{previewSelos.map((s,i)=><span key={i}>{s}</span>)}</div>}
           </div>
+          <div style={{height:8, background:cfg.cor_barra_inferior}} />
           <div className="tv-ticker"><span>{cfg.usar_propaganda && cfg.propaganda_letreiro ? cfg.propaganda_letreiro+' - ' : ''}{cfg.ticker_texto}</span></div>
         </div>
-        <div style={{fontSize:11,color:'#666',marginTop:8}}>QR atual: <b style={{color:'#111'}}>{qrDeQuem}</b></div>
+        <div style={{fontSize:11,color:'#666',marginTop:8}}>QR atual: <b style={{color:'#111'}}>{qrDeQuem}</b> • Cima: {cfg.cor_barra} • Baixo: {cfg.cor_barra_inferior}</div>
         <div style={{display:'flex',gap:8,marginTop:8}}><a href="/outdoor" target="_blank" className="btn btn-blue" style={{flex:1,textAlign:'center',textDecoration:'none'}}>Ver na TV ↗</a><button type="button" className="btn btn-dark" onClick={()=>setMsg('Na TV, toca 1x na tela e aperta F11. A TV atualiza sozinha em 7s.')}>⛶ Tela Cheia na TV</button></div>
         <button type="button" className="btn btn-gold" style={{width:'100%',marginTop:8}} onClick={instalar}>📲 Instalar Painel como App</button>
       </div>
@@ -308,17 +304,28 @@ export default function Painel(){
   )}
 
   {modal==='cores' && (
-    <ModalShell titulo="🎨 Cores do Painel" subtitulo="Só o que a TV usa: barra, letras e preço" onSalvar={()=>salvarCfg()} onFechar={fecharModal}>
+    <ModalShell titulo="🎨 Cores do Painel" subtitulo="Barra superior, barra inferior e preço - separadas" onSalvar={()=>salvarCfg()} onFechar={fecharModal}>
       <div className="presets">{PRESETS.map(p=>(
-        <div key={p.nome} className={`preset ${cfg.cor_barra===p.topo?'on':''}`} onClick={()=>setCfg({...cfg, cor_barra:p.topo, cor_letras_barra:p.textoTopo, cor_preco:p.preco})}><div className="faixa" style={{background:p.topo}} /><small>{p.nome}</small></div>
+        <div key={p.nome} className={`preset ${cfg.cor_barra===p.topo?'on':''}`} onClick={()=>setCfg({...cfg, cor_barra:p.topo, cor_letras_barra:p.textoTopo, cor_preco:p.preco, cor_barra_inferior:p.inferior})}><div className="faixa" style={{background:p.topo}} /><small>{p.nome}</small></div>
       ))}</div>
-      <span className="label">Cor da barra (topo da TV)</span>
+      <span className="label">Cor da barra SUPERIOR (topo da TV)</span>
       <div className="cor-box"><input type="color" value={cfg.cor_barra} onChange={e=>setCfg({...cfg, cor_barra:e.target.value})} /><input type="text" className="input" style={{marginTop:0}} value={cfg.cor_barra} onChange={e=>setCfg({...cfg, cor_barra:e.target.value})} /></div>
-      <span className="label">Cor das letras da barra</span>
+      <span className="label">Cor das letras da barra superior</span>
       <div className="cor-box"><input type="color" value={cfg.cor_letras_barra} onChange={e=>setCfg({...cfg, cor_letras_barra:e.target.value})} /><input type="text" className="input" style={{marginTop:0}} value={cfg.cor_letras_barra} onChange={e=>setCfg({...cfg, cor_letras_barra:e.target.value})} /></div>
+      <span className="label">⭐ Cor da barra INFERIOR (barrinha que anda + barra fixa de baixo)</span>
+      <div className="cor-box"><input type="color" value={cfg.cor_barra_inferior} onChange={e=>setCfg({...cfg, cor_barra_inferior:e.target.value})} /><input type="text" className="input" style={{marginTop:0}} value={cfg.cor_barra_inferior} onChange={e=>setCfg({...cfg, cor_barra_inferior:e.target.value})} /></div>
+      <div style={{display:'flex',gap:6,marginTop:8,flexWrap:'wrap'}}>
+        <button type="button" className="chip" onClick={()=>setCfg({...cfg, cor_barra_inferior:cfg.cor_barra})}>↔ Igual à de cima</button>
+        <button type="button" className="chip" onClick={()=>setCfg({...cfg, cor_barra_inferior:'#FFD700'})}>Amarela</button>
+        <button type="button" className="chip" onClick={()=>setCfg({...cfg, cor_barra_inferior:'#FF0000'})}>Vermelha</button>
+        <button type="button" className="chip" onClick={()=>setCfg({...cfg, cor_barra_inferior:'#22C55E'})}>Verde</button>
+        <button type="button" className="chip" onClick={()=>setCfg({...cfg, cor_barra_inferior:'#000000'})}>Preta</button>
+      </div>
       <span className="label">Cor do preço</span>
       <div className="cor-box"><input type="color" value={cfg.cor_preco} onChange={e=>setCfg({...cfg, cor_preco:e.target.value})} /><input type="text" className="input" style={{marginTop:0}} value={cfg.cor_preco} onChange={e=>setCfg({...cfg, cor_preco:e.target.value})} /></div>
-      <div style={{height:36,borderRadius:10,marginTop:12,background:cfg.cor_barra,display:'flex',alignItems:'center',justifyContent:'center',fontWeight:900,color:cfg.cor_letras_barra,fontFamily:fonteTexto}}>Prévia da barra</div>
+      <div style={{height:36,borderRadius:10,marginTop:12,background:cfg.cor_barra,display:'flex',alignItems:'center',justifyContent:'center',fontWeight:900,color:cfg.cor_letras_barra,fontFamily:fonteTexto}}>Prévia da barra superior</div>
+      <div style={{height:12,borderRadius:6,marginTop:8,background:cfg.cor_barra_inferior}} />
+      <div style={{fontSize:11,color:'#666',marginTop:4}}>Prévia da barra inferior</div>
       <div style={{fontSize:26,fontWeight:900,marginTop:8,color:cfg.cor_preco,fontFamily:fonteTudo}}>R$ 1.849</div>
     </ModalShell>
   )}
