@@ -81,6 +81,7 @@ export default function Painel(){
     .label{font-size:11px;color:#aaa;display:block;margin-top:14px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
     .qr-preview{display:flex;gap:10px;align-items:center;margin-top:10px;background:#0f0f13;border:1px dashed #333;padding:10px;border-radius:13px} .qr-preview img{width:52px;height:52px;background:#fff;border-radius:8px;padding:3px;flex-shrink:0}
     .ctrl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px} .ctrl button{border:0;border-radius:999px;padding:12px 4px;font-weight:800;font-size:13px;cursor:pointer}
+    .ctrl2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px} .ctrl2 button{border:0;border-radius:999px;padding:13px 4px;font-weight:900;font-size:13px;cursor:pointer}
     .video{background:#16161c;border:1px solid #26262f;border-radius:18px;padding:12px;margin-top:10px;display:flex;gap:12px}
     .thumb{width:96px;height:68px;object-fit:cover;border-radius:11px;background:#000;flex-shrink:0}
     .v-info{flex:1;min-width:0} .v-info b{font-size:15px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .v-preco{font-size:13px;color:#aaa;margin-top:5px} .v-whats{font-size:12px;color:#aaa;margin-top:3px}
@@ -150,7 +151,12 @@ export default function Painel(){
       <button className="btn-main" onClick={salvarCfg}>SALVAR LAYOUT DA TV ✅</button>
     </div>
 
-    <div className="card"><h2>🎛️ Controle da TV</h2><p>Troca, pausa ou toca na hora</p><div className="ctrl"><button style={{background:'#22c55e',color:'#fff'}} onClick={()=>comando('play')}>▶ Play</button><button style={{background:'#ef4444',color:'#fff'}} onClick={()=>comando('pause')}>⏸ Pausar</button><button style={{background:'#fff',color:'#000'}} onClick={()=>comando('next')}>⏭ Próximo</button></div></div>
+    <div className="card"><h2>🎛️ Controle da TV</h2><p>Troca, pausa ou toca na hora</p>
+      <div className="ctrl"><button style={{background:'#22c55e',color:'#fff'}} onClick={()=>comando('play')}>▶ Play</button><button style={{background:'#ef4444',color:'#fff'}} onClick={()=>comando('pause')}>⏸ Pausar</button><button style={{background:'#fff',color:'#000'}} onClick={()=>comando('next')}>⏭ Próximo</button></div>
+      <div className="ctrl2"><button style={{background:'#FFD700',color:'#000'}} onClick={()=>comando('desbloquear_tela')}>🔓 DESBLOQUEAR TELA</button><button style={{background:'#333',color:'#fff',border:'1px solid #555'}} onClick={()=>comando('travar_tela')}>🔒 TRAVAR TELA</button></div>
+      <p style={{fontSize:11,marginTop:8}}>Só o painel destrava. Na TV, tocar na tela não destrava mais. O botão transparente ⛶ TELA CHEIA continua sempre na TV.</p>
+    </div>
+
     <div className="card"><h2>{editId ? '✏️ Editar Oferta' : '➕ Nova Oferta'}</h2><p>{editId ? 'Altera só o que precisa e salva' : 'Publica na TV em até 7 segundos'}</p>
       <input className="input" placeholder="Ex: Galaxy E16 5G" value={form.titulo} onChange={e=>setForm({...form,titulo:e.target.value})} />
       <div className="row2"><input className="input" placeholder="De: R$ 4.999" value={form.preco_antigo} onChange={e=>setForm({...form,preco_antigo:e.target.value})} /><input className="input" placeholder="Por: R$ 1.849" value={form.preco_novo} onChange={e=>setForm({...form,preco_novo:e.target.value})} /></div>
