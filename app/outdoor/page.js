@@ -58,7 +58,7 @@ function IconeInstagram(){
 
 export default function Outdoor(){
   const [videos, setVideos] = useState([])
-  const [cfg, setCfg] = useState({ topo_texto:"NEGRET'S ASSISTÊNCIA CELL", cor_preco:'#FFD700', qr_tipo:'whatsapp', ticker_texto:'TROCA DE TELA R$ 99 • APPLE • SAMSUNG • MOTOROLA', mostrar_titulo:true, whatsapp_loja:'31982517147', whatsapp_mensagem:'Olá! Vim pela TV', instagram_url:'https://instagram.com/negrets.celulares', instagram_nome:'@negrets.celulares', fonte_titulo:"'Anton', sans-serif", fonte_texto:"'Inter', sans-serif", fonte_global:"'Anton', sans-serif", aplicar_fonte_tudo:true, cor_barra:'#FFD700', cor_letras_barra:'#000', propaganda_titulo:'GRANDES OFERTAS', propaganda_subtitulo:"Só hoje na Negret's", usar_propaganda:false, propaganda_imagem_url:'', propaganda_letreiro:'PROMOÇÃO IMPERDÍVEL', propaganda_whatsapp:'31982517147', slider_imagens:[], slider_intervalo:4 })
+  const [cfg, setCfg] = useState({ topo_texto:"NEGRET'S ASSISTÊNCIA CELL", cor_preco:'#FFD700', qr_tipo:'whatsapp', ticker_texto:'TROCA DE TELA R$ 99 • APPLE • SAMSUNG • MOTOROLA', mostrar_titulo:true, whatsapp_loja:'31982517147', whatsapp_mensagem:'Olá! Vim pela TV', instagram_url:'https://instagram.com/negrets.celulares', instagram_nome:'@negrets.celulares', fonte_titulo:"'Anton', sans-serif", fonte_texto:"'Inter', sans-serif", fonte_global:"'Anton', sans-serif", aplicar_fonte_tudo:true, cor_barra:'#FFD700', cor_letras_barra:'#000', cor_barra_inferior:'#FFD700', propaganda_titulo:'GRANDES OFERTAS', propaganda_subtitulo:"Só hoje na Negret's", usar_propaganda:false, propaganda_imagem_url:'', propaganda_letreiro:'PROMOÇÃO IMPERDÍVEL', propaganda_whatsapp:'31982517147', slider_imagens:[], slider_intervalo:4 })
   const [indice, setIndice] = useState(0)
   const [idxSlider, setIdxSlider] = useState(0)
   const [falhou, setFalhou] = useState(false)
@@ -127,7 +127,7 @@ export default function Outdoor(){
   const linkQR = linkDoQR(cfg, videoAtual)
   const isInsta = cfg.qr_tipo==='instagram'
   const textoLetreiro = usarPropaganda ? cfg.propaganda_letreiro || cfg.ticker_texto : cfg.ticker_texto
-  const corBarras = cfg.cor_barra || '#FFD700'
+  const corBarrasInferiores = cfg.cor_barra_inferior || cfg.cor_barra || '#FFD700'
 
   const css = `
     @import url('https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;700;800;900&display=swap');
@@ -193,8 +193,8 @@ export default function Outdoor(){
       {mostraPlay && videoAtual && (<button type="button" className="play-btn" onClick={destravar}><b>▶ CLIQUE PARA DAR PLAY</b><small>Só 1 vez</small></button>)}
     </div>
     <div className="rodape" style={{fontFamily:fonteTexto}}>
-      <div className="progress"><i style={{width:`${progresso}%`, background: corBarras}} /></div>
-      <div className="barra-amarela-fixa" style={{ background: corBarras }} />
+      <div className="progress"><i style={{width:`${progresso}%`, background: corBarrasInferiores}} /></div>
+      <div className="barra-amarela-fixa" style={{ background: corBarrasInferiores }} />
       <div className="ticker-row"><span className="live"><i /> online</span><div className="ticker"><span>{textoLetreiro}</span></div></div>
     </div>
     <div className="qr-card">
