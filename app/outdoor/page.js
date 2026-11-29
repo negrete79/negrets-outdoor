@@ -193,9 +193,8 @@ export default function Outdoor(){
   const selosAtual = videoAtual ? (videoAtual.selo||'').split(',').map(s=>s.trim()).filter(Boolean) : []
   const whatsLink = normalizaWhats(videoAtual?.whatsapp || cfg.whatsapp_loja || '31982517147', cfg.whatsapp_mensagem)
   const linkQR = cfg.qr_tipo==='instagram' && cfg.instagram_url ? cfg.instagram_url : whatsLink
-  const isInsta = cfg.qr_tipo==='instagram'
-  const textoLetreiro = usarPropaganda ? (cfg.propaganda_letreiro || cfg.ticker_texto) : cfg.ticker_texto
   const tituloExibir = usarPropaganda ? cfg.propaganda_titulo : videoAtual?.titulo
+  const textoLetreiro = usarPropaganda ? (cfg.propaganda_letreiro || cfg.ticker_texto) : cfg.ticker_texto
   const corPainel = cfg.cor_painel_esquerdo || '#0A1E3C'
   const corFaixaFundo = cfg.cor_faixa_oferta_fundo || cfg.cor_topo_fundo || '#FFD700'
   const corFaixaTexto = cfg.cor_faixa_oferta_texto || cfg.cor_topo_texto || '#000000'
@@ -206,37 +205,37 @@ export default function Outdoor(){
     @import url('https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Archivo:wght@700;800;900&family=Alfa+Slab+One&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Fredoka:wght@600;700&family=Inter:wght@400;700;800;900&family=Lilita+One&family=Luckiest+Guy&family=Montserrat:wght@700;800;900&family=Oswald:wght@600;700&family=Poppins:wght@700;800;900&family=Righteous&family=Roboto+Condensed:wght@700&family=Russo+One&family=Titan+One&display=swap');
     *{box-sizing:border-box;user-select:none} body{margin:0;background:#000;overflow:hidden}
     @keyframes marq{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
-    .tv{width:100vw;height:100vh;height:100dvh;background:#000;color:#fff;display:flex;flex-direction:column;overflow:hidden;cursor:none;position:relative}
-    .topo{flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:12px 16px;text-align:center;line-height:1;font-weight:900;z-index:10}
-    .meio{flex:1;display:flex;overflow:hidden;min-height:0;background:#000}
-    /* ESQUERDA - painel fixo, nao invade o video */
-    .esquerda{width:35%;flex-shrink:0;display:flex;flex-direction:column;justify-content:space-between;padding:1.8vw 1.8vw 1.2vw;overflow:hidden}
-    .titulo{font-weight:900;line-height:.92;text-transform:uppercase}
-    .preco-row{display:flex;gap:.8vw;align-items:baseline;margin-top:.8vw;flex-wrap:wrap}
-    .antigo{font-size:1.5vw;text-decoration:line-through;opacity:.8}
-    .preco{font-weight:900;line-height:.9}
-    .pagamento{font-size:1.15vw;font-weight:800;margin-top:.5vw;background:rgba(255,255,255,.12);display:inline-block;padding:.35vw .8vw;border-radius:999px}
-    /* QR - AGORA DENTRO DA ESQUERDA, NUNCA EM CIMA DO VIDEO */
-    .qr-area{margin-top:auto;padding-top:1vw;display:flex;align-items:center;gap:.9vw;border-top:1px solid rgba(255,255,255,.15)}
-    .qr-box{background:#fff;padding:6px;border-radius:8px;flex-shrink:0;line-height:0}
-    .qr-box img{width:92px;height:92px;display:block}
-    .qr-lado{display:flex;flex-direction:column;gap:.45vw;min-width:0}
-    .icones{display:flex;gap:.4vw}
-    .icone{width:26px;height:26px;border-radius:6px;overflow:hidden;flex-shrink:0}
-    .qr-texto{font-size:.95vw;font-weight:700;line-height:1.25;opacity:.95}
-    /* DIREITA - VIDEO LIMPO, SEM NADA EM CIMA */
-    .direita{flex:1;position:relative;overflow:hidden;background:#000;min-width:0}
-    .video-wrap{position:absolute;inset:0;background:#000;overflow:hidden}
-    .video-wrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-    .video-wrap iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(1.18);width:177.78vh;height:100vh;min-width:100vw;min-height:56.25vw;border:0;pointer-events:none}
-    .video-wrap .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .tv{width:100vw;height:100vh;height:100dvh;background:#000;color:#fff;position:relative;overflow:hidden;cursor:none}
+    /* 1 - VIDEO É O FUNDO INTEIRO - IGUAL AO PRINT */
+    .video-bg{position:absolute;inset:0;z-index:1;background:#000;overflow:hidden}
+    .video-bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .video-bg iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(1.18);width:177.78vh;height:100vh;min-width:100vw;min-height:56.25vw;border:0;pointer-events:none}
+    .video-bg .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     .slider-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-    .selos{position:absolute;top:12px;left:12px;z-index:10;display:flex;gap:6px}
+    /* 2 - FAIXA DE CIMA - POR CIMA DO VIDEO */
+    .topo{position:absolute;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:14px 16px;text-align:center;line-height:1;font-weight:900}
+    /* 3 - PAINEL AZUL DA ESQUERDA - POR CIMA DO VIDEO, IGUAL AO PRINT */
+    .painel{position:absolute;left:0;top:0;bottom:0;z-index:10;width:36%;display:flex;flex-direction:column;justify-content:center;padding:90px 2vw 130px 2vw}
+    .titulo{font-weight:900;line-height:.92;text-transform:uppercase}
+    .preco-row{display:flex;gap:.8vw;align-items:baseline;margin-top:.9vw;flex-wrap:wrap}
+    .antigo{font-size:1.5vw;text-decoration:line-through;opacity:.85}
+    .preco{font-weight:900;line-height:.9}
+    .pagamento{font-size:1.15vw;font-weight:800;margin-top:.5vw;background:rgba(255,255,255,.14);display:inline-block;padding:.35vw .8vw;border-radius:999px}
+    .qr-area{position:absolute;left:2vw;right:2vw;bottom:118px;display:flex;align-items:center;gap:.9vw;padding-top:1vw;border-top:1px solid rgba(255,255,255,.18)}
+    .qr-box{background:#fff;padding:6px;border-radius:8px;flex-shrink:0;line-height:0}
+    .qr-box img{width:96px;height:96px;display:block}
+    .qr-lado{display:flex;flex-direction:column;gap:.45vw}
+    .icones{display:flex;gap:.4vw}
+    .icone{width:26px;height:26px;border-radius:6px;overflow:hidden}
+    .qr-texto{font-size:.95vw;font-weight:700;line-height:1.25}
+    .selos{position:absolute;top:80px;right:14px;z-index:15;display:flex;gap:6px}
     .selo{background:#FF0000;color:#fff;font-weight:900;font-size:11px;padding:5px 10px;border-radius:999px}
-    .faixa-oferta{flex-shrink:0;overflow:hidden;white-space:nowrap;display:flex;align-items:center;height:48px;padding:0 16px;z-index:10}
-    .faixa-oferta span{display:inline-block;font-weight:900;white-space:nowrap}
-    .rodape{flex-shrink:0;display:flex;align-items:center;justify-content:center;height:38px;font-weight:700;font-size:1vw;z-index:10;padding:0 16px;text-align:center}
-    .progress{height:4px;background:rgba(255,255,255,.15);flex-shrink:0}
+    /* 4 - FAIXA AMARELA DE OFERTA - POR CIMA DO VIDEO, EMBAIXO - IGUAL AO PRINT */
+    .faixa{position:absolute;left:0;right:0;bottom:38px;z-index:11;height:50px;display:flex;align-items:center;overflow:hidden;white-space:nowrap;padding:0 16px}
+    .faixa span{display:inline-block;font-weight:900;white-space:nowrap}
+    /* 5 - RODAPE AZUL - POR CIMA DO VIDEO, BEM EMBAIXO - IGUAL AO PRINT */
+    .rodape{position:absolute;left:0;right:0;bottom:0;z-index:11;height:38px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1vw;padding:0 16px;text-align:center}
+    .progress{position:absolute;left:0;right:0;bottom:88px;z-index:12;height:4px;background:rgba(255,255,255,.25)}
     .progress i{display:block;height:100%;transition:width .1s linear}
     .play-btn{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;border:0;width:100%;color:#fff}
     .play-btn b{font-size:3vw;background:#FFD700;color:#000;padding:1vw 2vw;border-radius:999px}
@@ -244,62 +243,61 @@ export default function Outdoor(){
 
   return (<><style>{css}</style>
   <div className="tv" onClick={destravar}>
+    {/* VIDEO FUNDO INTEIRO */}
+    <div className="video-bg">
+      {videoAtual && !falhou && vInfo.tipo==='youtube' && (<iframe id="yt-player" key={videoAtual.id+'-'+indice} src={vInfo.embed} allow="autoplay; encrypted-media" title="video" />)}
+      {videoAtual && !falhou && vInfo.tipo==='mp4' && (<video ref={videoRef} key={videoAtual.id+'-'+indice} src={vInfo.src} autoPlay muted playsInline preload="auto" onEnded={()=>setIndice(i=>i+1)} onError={()=>setFalhou(true)} />)}
+      {videoAtual && falhou && (<img className="bgimg" src={thumb(videoAtual.video_url)} alt="" />)}
+      {!videoAtual && imagensSlider.length>0 && (<img key={idxSlider} className="slider-img" src={imagensSlider[idxSlider]} alt="" />)}
+    </div>
+
+    {/* FAIXA CIMA */}
     <div className="topo" style={{ background: cfg.cor_topo_fundo || '#FFD700', color: cfg.cor_topo_texto || '#000', fontFamily: fonteTopo, fontSize: tamTopo }}>
       <span>{cfg.topo_texto}</span>
     </div>
 
-    <div className="meio">
-      {/* ESQUERDA - TEXTO + QR - NAO INVADE O VIDEO */}
-      <div className="esquerda" style={{ background: corPainel }}>
-        <div>
-          {cfg.mostrar_titulo && <div className="titulo" style={{ fontFamily: fonteTitulo, fontSize: tamTitulo, color: cfg.cor_titulo || '#FFFFFF' }}>{tituloExibir}</div>}
-          {usarPropaganda ? (
-            <div style={{ fontFamily: fonteLetreiro, fontSize: '1.4vw', marginTop: '0.7vw', lineHeight: 1.3 }}>{cfg.propaganda_subtitulo}</div>
-          ) : videoAtual ? (<>
-            <div className="preco-row">
-              {videoAtual.preco_antigo && <span className="antigo" style={{ fontFamily: fonteLetreiro, color: cfg.cor_preco_antigo || '#E5E5E5' }}>{videoAtual.preco_antigo}</span>}
-              {videoAtual.preco_novo && <span className="preco" style={{ color: cfg.cor_preco || '#FFD700', fontFamily: fontePreco, fontSize: tamPreco }}>{videoAtual.preco_novo}</span>}
-            </div>
-            {videoAtual.pagamento && <div className="pagamento" style={{ fontFamily: fonteLetreiro }}>{videoAtual.pagamento}</div>}
-          </>) : null}
-        </div>
-
-        {/* QR AQUI DENTRO, EMBAIXO, PEQUENO */}
-        <div className="qr-area">
-          <div className="qr-box"><img src={qrUrl(linkQR)} alt="QR" /></div>
-          <div className="qr-lado">
-            <div className="icones">
-              <div className="icone"><IconeWhatsApp /></div>
-              <div className="icone"><IconeInstagram /></div>
-            </div>
-            <div className="qr-texto" style={{ fontFamily: fonteLetreiro }}>
-              Escaneie e chame<br />no WhatsApp
-            </div>
+    {/* PAINEL AZUL ESQUERDA - POR CIMA DO VIDEO */}
+    <div className="painel" style={{ background: corPainel }}>
+      <div>
+        {cfg.mostrar_titulo && <div className="titulo" style={{ fontFamily: fonteTitulo, fontSize: tamTitulo, color: cfg.cor_titulo || '#FFFFFF' }}>{tituloExibir}</div>}
+        {usarPropaganda ? (
+          <div style={{ fontFamily: fonteLetreiro, fontSize: '1.4vw', marginTop: '0.7vw', lineHeight: 1.3 }}>{cfg.propaganda_subtitulo}</div>
+        ) : videoAtual ? (<>
+          <div className="preco-row">
+            {videoAtual.preco_antigo && <span className="antigo" style={{ fontFamily: fonteLetreiro, color: cfg.cor_preco_antigo || '#E5E5E5' }}>{videoAtual.preco_antigo}</span>}
+            {videoAtual.preco_novo && <span className="preco" style={{ color: cfg.cor_preco || '#FFD700', fontFamily: fontePreco, fontSize: tamPreco }}>{videoAtual.preco_novo}</span>}
           </div>
-        </div>
+          {videoAtual.pagamento && <div className="pagamento" style={{ fontFamily: fonteLetreiro }}>{videoAtual.pagamento}</div>}
+        </>) : null}
       </div>
 
-      {/* DIREITA - VIDEO LIMPO */}
-      <div className="direita">
-        <div className="video-wrap">
-          {videoAtual && !falhou && vInfo.tipo==='youtube' && (<iframe id="yt-player" key={videoAtual.id+'-'+indice} src={vInfo.embed} allow="autoplay; encrypted-media" title="video" />)}
-          {videoAtual && !falhou && vInfo.tipo==='mp4' && (<video ref={videoRef} key={videoAtual.id+'-'+indice} src={vInfo.src} autoPlay muted playsInline preload="auto" onEnded={()=>setIndice(i=>i+1)} onError={()=>setFalhou(true)} />)}
-          {videoAtual && falhou && (<img className="bgimg" src={thumb(videoAtual.video_url)} alt="" />)}
-          {!videoAtual && imagensSlider.length>0 && (<img key={idxSlider} className="slider-img" src={imagensSlider[idxSlider]} alt="" />)}
+      {/* QR DENTRO DO PAINEL AZUL, IGUAL AO PRINT */}
+      <div className="qr-area">
+        <div className="qr-box"><img src={qrUrl(linkQR)} alt="QR" /></div>
+        <div className="qr-lado">
+          <div className="icones">
+            <div className="icone"><IconeWhatsApp /></div>
+            <div className="icone"><IconeInstagram /></div>
+          </div>
+          <div className="qr-texto" style={{ fontFamily: fonteLetreiro }}>Escaneie e chame<br />no WhatsApp</div>
         </div>
-        {selosAtual.length>0 && !usarPropaganda && (<div className="selos">{selosAtual.map((s,i)=><div key={i} className="selo" style={{fontFamily:fonteTitulo}}>{s}</div>)}</div>)}
-        {mostraPlay && videoAtual && (<button type="button" className="play-btn" onClick={destravar}><b>CLIQUE PARA DAR PLAY</b><small>So 1 vez</small></button>)}
       </div>
     </div>
 
-    <div className="faixa-oferta" style={{ background: corFaixaFundo }}>
+    {selosAtual.length>0 && !usarPropaganda && (<div className="selos">{selosAtual.map((s,i)=><div key={i} className="selo" style={{fontFamily:fonteTitulo}}>{s}</div>)}</div>)}
+
+    {/* FAIXA AMARELA - POR CIMA DO VIDEO */}
+    <div className="faixa" style={{ background: corFaixaFundo }}>
       <span style={{ fontFamily: fonteLetreiro, fontSize: tamLetreiro, color: corFaixaTexto, animation: `marq ${velocidadeLetreiro}s linear infinite` }}>{textoLetreiro}</span>
     </div>
 
     <div className="progress"><i style={{ width: `${progresso}%`, background: cfg.cor_barra_progresso || '#FFD700' }} /></div>
 
+    {/* RODAPE AZUL - POR CIMA DO VIDEO */}
     <div className="rodape" style={{ background: corRodapeFundo, color: corRodapeTexto, fontFamily: fonteLetreiro }}>
       <span>Siga-nos: {cfg.instagram_nome} | Acesse nosso site!</span>
     </div>
+
+    {mostraPlay && videoAtual && (<button type="button" className="play-btn" onClick={destravar}><b>CLIQUE PARA DAR PLAY</b><small>So 1 vez</small></button>)}
   </div></>)
 }
