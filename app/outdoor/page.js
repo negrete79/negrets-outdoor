@@ -213,24 +213,24 @@ export default function Outdoor(){
     .video-bg .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     .slider-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     .topo{position:absolute;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px 16px;text-align:center;line-height:1;font-weight:900}
-    .painel{position:absolute;left:0;top:0;bottom:0;z-index:10;width:36%;display:flex;flex-direction:column;justify-content:flex-start;padding:95px 2vw 170px 2vw}
+    .painel{position:absolute;left:0;top:0;bottom:0;z-index:10;width:36%;display:flex;flex-direction:column;justify-content:flex-start;padding:95px 2vw 200px 2vw}
     .titulo{font-weight:900;line-height:.95;text-transform:uppercase;word-break:break-word}
     .preco-row{display:flex;gap:.8vw;align-items:baseline;margin-top:.9vw;flex-wrap:wrap}
     .antigo{font-size:1.5vw;text-decoration:line-through}
     .preco{font-weight:900;line-height:.9}
     .pagamento{font-size:1.15vw;font-weight:800;margin-top:.5vw;background:rgba(255,255,255,.14);display:inline-block;padding:.35vw .8vw;border-radius:999px}
-    /* QR 130px - ACIMA DA FAIXA, ICONES DO LADO NA HORIZONTAL */
-    .qr-area{position:absolute;left:12px;bottom:100px;z-index:30;display:flex;flex-direction:row;align-items:center;gap:8px;background:transparent}
-    .qr-box{background:#fff;padding:5px;border-radius:6px;flex-shrink:0;line-height:0;box-shadow:0 4px 24px rgba(0,0,0,.6)}
+    /* QR ASSENTADO NA BARRA AZUL - base em 38px = topo da barra azul */
+    .qr-box{position:absolute;left:12px;bottom:38px;z-index:30;background:#fff;padding:5px;border-radius:6px;line-height:0;box-shadow:0 4px 24px rgba(0,0,0,.6)}
     .qr-box img{width:130px !important;height:130px !important;min-width:130px;min-height:130px;max-width:130px;max-height:130px;display:block}
-    .icones{display:flex;flex-direction:row;gap:6px;align-items:center}
-    .icone{width:34px;height:34px;border-radius:8px;overflow:hidden;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+    /* ICONES ASSENTADOS NA BARRA PESSEGO - base em 92px = topo da barra pessego */
+    .icones{position:absolute;left:155px;bottom:92px;z-index:31;display:flex;flex-direction:column;gap:4px;align-items:center}
+    .icone{width:38px;height:38px;border-radius:8px;overflow:hidden;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.5)}
     .selos{position:absolute;top:80px;right:14px;z-index:15;display:flex;gap:6px}
     .selo{background:#FF0000;color:#fff;font-weight:900;font-size:11px;padding:5px 10px;border-radius:999px}
-    .faixa{position:absolute;left:0;right:0;bottom:38px;z-index:11;height:54px;display:flex;align-items:center;overflow:hidden;white-space:nowrap;padding:0 0 0 210px}
+    .faixa{position:absolute;left:0;right:0;bottom:38px;z-index:11;height:54px;display:flex;align-items:center;overflow:hidden;white-space:nowrap;padding:0 0 0 240px}
     .faixa-track{display:flex;white-space:nowrap;will-change:transform}
     .faixa-track span{font-weight:900;white-space:nowrap;padding-right:20px}
-    .rodape{position:absolute;left:0;right:0;bottom:0;z-index:11;height:38px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1vw;padding:0 16px 0 210px;text-align:center}
+    .rodape{position:absolute;left:0;right:0;bottom:0;z-index:11;height:38px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1vw;padding:0 16px 0 160px;text-align:center}
     .progress{position:absolute;left:0;right:0;bottom:92px;z-index:12;height:4px;background:rgba(255,255,255,.25)}
     .progress i{display:block;height:100%;transition:width .1s linear}
     .play-btn{position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;border:0;width:100%;color:#fff}
@@ -265,13 +265,13 @@ export default function Outdoor(){
       </div>
     </div>
 
-    {/* QR + ICONES DO LADO */}
-    <div className="qr-area">
-      <div className="qr-box"><img src={qrUrl(linkQR)} alt="QR" /></div>
-      <div className="icones">
-        <div className="icone"><IconeWhatsApp /></div>
-        <div className="icone"><IconeInstagram /></div>
-      </div>
+    {/* QR ASSENTADO NA BARRA AZUL */}
+    <div className="qr-box"><img src={qrUrl(linkQR)} alt="QR" /></div>
+
+    {/* ICONES ASSENTADOS NA BARRA PESSEGO */}
+    <div className="icones">
+      <div className="icone"><IconeWhatsApp /></div>
+      <div className="icone"><IconeInstagram /></div>
     </div>
 
     {selosAtual.length>0 && !usarPropaganda && (<div className="selos">{selosAtual.map((s,i)=><div key={i} className="selo" style={{fontFamily:fonteTitulo}}>{s}</div>)}</div>)}
