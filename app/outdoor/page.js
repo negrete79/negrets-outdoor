@@ -28,7 +28,6 @@ function linkDoQR(cfg, videoAtual){
   const whats = (videoAtual?.whatsapp) || (cfg.usar_propaganda ? cfg.propaganda_whatsapp : '') || cfg.whatsapp_loja
   return normalizaWhats(whats, cfg.whatsapp_mensagem)
 }
-// CORREÇÃO VÍDEO - descobre se é YouTube, Drive ou MP4
 function tipoVideo(url){
   const u = (url||'')
   const yt = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/)
@@ -36,8 +35,7 @@ function tipoVideo(url){
   const drive = u.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/)
   if(drive) return { tipo:'mp4', src:`https://drive.google.com/uc?export=download&id=${drive[1]}` }
   if(u.includes('drive.google.com') && u.includes('id=')){
-    const id = new URLSearchParams(u.split('?')[1]).get('id')
-    if(id) return { tipo:'mp4', src:`https://drive.google.com/uc?export=download&id=${id}` }
+    try{ const id = new URLSearchParams(u.split('?')[1]).get('id'); if(id) return { tipo:'mp4', src:`https://drive.google.com/uc?export=download&id=${id}` } }catch(e){}
   }
   if(u.match(/\.(mp4|webm|mov)(\?|$)/i)) return { tipo:'mp4', src:u }
   if(u.startsWith('http')) return { tipo:'mp4', src:u }
@@ -55,6 +53,8 @@ export default function Outdoor(){
   const [indice, setIndice] = useState(0)
   const [idxSlider, setIdxSlider] = useState(0)
   const [falhou, setFalhou] = useState(false)
+  const [precisaClique, setPrecisaClique] = useState(false)
+  const [destravado, setDestravado] = useState(false)
   const videoRef = useRef(null)
 
   const carregar = async () => {
@@ -69,9 +69,24 @@ export default function Outdoor(){
   const temVideo = videosAtivos.length > 0
   const usarPropaganda = cfg.usar_propaganda || !temVideo
   const videoAtual = (!usarPropaganda && temVideo) ? videosAtivos[indice % videosAtivos.length] : null
+  const vInfo = videoAtual ? tipoVideo(videoAtual.video_url) : { tipo:'nenhum' }
 
-  // Se vídeo falhar, pula em 3 segundos, não fica preto
-  useEffect(()=>{ setFalhou(false) },[videoAtual?.id, indice])
+  useEffect(()=>{ setFalhou(false); setPrecisaClique(false) },[videoAtual?.id, indice])
+
+  // FORÇA O PLAY - o truque que destrava o Chrome na TV
+  useEffect(()=>{
+    if(vInfo.tipo!=='mp4') return
+    const v = videoRef.current
+    if(!v) return
+    v.muted = true
+    v.setAttribute('muted','')
+    const p = v.play()
+    if(p) p.then(()=>{ setPrecisaClique(false) }).catch(()=>{ setPrecisaClique(true) })
+    // Se em 2 segundos ainda tiver pausado, mostra o botão
+    const t = setTimeout(()=>{ if(v.paused) setPrecisaClique(true) }, 2000)
+    return ()=>clearTimeout(t)
+  },[videoAtual?.id, indice, vInfo.tipo])
+
   useEffect(()=>{
     if(falhou){
       const t=setTimeout(()=>{ setIndice(i=>i+1); setFalhou(false) }, 3000)
@@ -97,13 +112,23 @@ export default function Outdoor(){
       const { data } = await supabase.from('comando').select('*').eq('id',1).single()
       if(!data) return
       if(data.acao==='next') setIndice(i=>i+1)
-      if(data.acao==='play') videoRef.current?.play()
+      if(data.acao==='play'){ setDestravado(true); videoRef.current?.play(); setPrecisaClique(false) }
       if(data.acao==='pause') videoRef.current?.pause()
       if(data.acao==='tela_cheia') document.documentElement.requestFullscreen?.()
     }
     const t = setInterval(checar, 2000)
     return ()=>clearInterval(t)
   },[])
+
+  const destravar = () => {
+    setDestravado(true)
+    setPrecisaClique(false)
+    const v = videoRef.current
+    if(v){ v.muted = true; v.play().catch(()=>{}) }
+    document.documentElement.requestFullscreen?.()
+    // Recarrega o iframe do YouTube com autoplay, se for YouTube
+    if(vInfo.tipo==='youtube') setIndice(i=>i)
+  }
 
   const fonteTudo = cfg.aplicar_fonte_tudo ? cfg.fonte_global : cfg.fonte_titulo
   const fonteTexto = cfg.aplicar_fonte_tudo ? cfg.fonte_global : cfg.fonte_texto
@@ -119,7 +144,6 @@ export default function Outdoor(){
   const linkQR = linkDoQR(cfg, videoAtual)
   const qrTam = videoAtual ? (videoAtual.qr_tamanho_video || cfg.qr_tamanho || 70) : (cfg.usar_propaganda ? (cfg.propaganda_qr_tamanho || 70) : (cfg.qr_tamanho || 70))
   const qrPos = videoAtual ? (videoAtual.qr_posicao || 'esquerda') : 'esquerda'
-  const vInfo = videoAtual ? tipoVideo(videoAtual.video_url) : { tipo:'nenhum' }
 
   const css = `
     @import url('https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter:wght@400;700;800;900&family=Montserrat:wght@700;800;900&family=Oswald:wght@500;600;700&family=Poppins:wght@700;800;900&display=swap');
@@ -147,17 +171,20 @@ export default function Outdoor(){
     @keyframes marq{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
     .slider-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:zoom 4s ease-out}
     @keyframes zoom{from{transform:scale(1.15)}to{transform:scale(1)}}
+    .play-btn{position:absolute;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;border:0;width:100%;color:#fff}
+    .play-btn b{font-size:5vw;background:#FFD700;color:#000;padding:1.5vw 3vw;border-radius:999px}
+    .play-btn small{font-size:2vw}
   `
 
   return (<><style>{css}</style>
-  <div className="tv" onClick={()=>document.documentElement.requestFullscreen?.()}>
+  <div className="tv" onClick={destravar}>
     <div className="topo" style={{background:cfg.cor_barra, color:cfg.cor_letras_barra, fontFamily:fonteTexto}}>{cfg.topo_texto}</div>
     <div className="meio" style={{background: usarPropaganda ? cfg.propaganda_cor_fundo : '#000'}}>
       {videoAtual && !falhou && vInfo.tipo==='youtube' && (
-        <iframe key={videoAtual.id+'-'+indice} src={vInfo.embed} allow="autoplay; encrypted-media" allowFullScreen title="video" />
+        <iframe key={videoAtual.id+'-'+indice+'-'+(destravado?'ok':'no')} src={vInfo.embed} allow="autoplay; encrypted-media" allowFullScreen title="video" />
       )}
       {videoAtual && !falhou && vInfo.tipo==='mp4' && (
-        <video ref={videoRef} key={videoAtual.id+'-'+indice} className="bgimg" src={vInfo.src} autoPlay muted playsInline loop={false} onEnded={()=>setIndice(i=>i+1)} onError={()=>setFalhou(true)} />
+        <video ref={videoRef} key={videoAtual.id+'-'+indice} className="bgimg" src={vInfo.src} autoPlay muted playsInline preload="auto" onEnded={()=>setIndice(i=>i+1)} onError={()=>setFalhou(true)} onClick={destravar} />
       )}
       {videoAtual && falhou && (
         <img className="bgimg" src={thumb(videoAtual.video_url)} alt="" />
@@ -197,6 +224,13 @@ export default function Outdoor(){
           {cfg.mostrar_instagram && <div className="insta" style={{fontFamily:fonteTexto}}><span>{cfg.instagram_nome}</span>{cfg.whatsapp_loja && <span>📱 {formataWhats(cfg.whatsapp_loja)}</span>}</div>}
         </div>
       </div>
+
+      {precisaClique && videoAtual && (
+        <button type="button" className="play-btn" onClick={destravar}>
+          <b>▶ CLIQUE PARA DAR PLAY</b>
+          <small>Só precisa clicar 1 vez, depois roda sozinho</small>
+        </button>
+      )}
     </div>
     {cfg.mostrar_ticker && <div className="ticker" style={{background:`linear-gradient(90deg, ${cfg.cor_rodape_inicio}, ${cfg.cor_rodape_fim})`, fontFamily:fonteTexto}}><span>{usarPropaganda && cfg.propaganda_letreiro ? cfg.propaganda_letreiro+' - ' : ''}{cfg.ticker_texto}</span></div>}
   </div></>)
