@@ -23,11 +23,11 @@ export default function Painel(){
   const [msg, setMsg] = useState('')
   const [editId, setEditId] = useState(null)
   const [form, setForm] = useState({ titulo:'', preco_antigo:'', preco_novo:'', video_url:'', whatsapp:'31982517147', selo:'', pagamento:'', duracao:60 })
-  const [cfg, setCfg] = useState({ topo_texto:'NEGRET\'S CELULARES - OFERTAS', cor_topo:'#FFD700', cor_texto_topo:'#000000', cor_preco:'#FFD700', cor_progresso:'#FFD700', ticker_texto:'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola', mostrar_whatsapp:true, mostrar_qr:true, mostrar_contador:true, mostrar_selo:true, mostrar_ticker:true, mostrar_titulo:true })
+  const [cfg, setCfg] = useState({ topo_texto:'NEGRET\'S CELULARES - OFERTAS', cor_topo:'#FFD700', cor_texto_topo:'#000000', cor_preco:'#FFD700', cor_progresso:'#FFD700', ticker_texto:'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola', mostrar_whatsapp:true, mostrar_qr:true, mostrar_contador:true, mostrar_selo:true, mostrar_ticker:true, mostrar_titulo:true, whatsapp_loja:'31982517147', instagram_url:'', instagram_nome:'@negrets.celulares', mostrar_instagram:true })
 
   useEffect(()=>{ if(localStorage.getItem('negrets_logado')==='true') setLogado(true); setCarregando(false) },[])
   const carregar = async () => { const { data } = await supabase.from('videos').select('*').order('ordem',{ascending:true}); if(data) setVideos(data) }
-  const carregarCfg = async () => { const { data } = await supabase.from('config').select('*').eq('id',1).single(); if(data) setCfg({...cfg, ...data}) }
+  const carregarCfg = async () => { const { data } = await supabase.from('config').select('*').eq('id',1).single(); if(data) setCfg(prev=>({...prev, ...data})) }
   useEffect(()=>{ if(logado){ carregar(); carregarCfg() } },[logado])
 
   const login = () => { if(senha==='negrets123'){ localStorage.setItem('negrets_logado','true'); setLogado(true) } else alert('Senha incorreta!') }
@@ -56,7 +56,7 @@ export default function Painel(){
     limparForm(); carregar()
   }
   const salvarCfg = async () => {
-    const { error } = await supabase.from('config').update({ topo_texto:cfg.topo_texto, cor_topo:cfg.cor_topo, cor_texto_topo:cfg.cor_texto_topo, cor_preco:cfg.cor_preco, cor_progresso:cfg.cor_progresso, ticker_texto:cfg.ticker_texto, mostrar_whatsapp:cfg.mostrar_whatsapp, mostrar_qr:cfg.mostrar_qr, mostrar_contador:cfg.mostrar_contador, mostrar_selo:cfg.mostrar_selo, mostrar_ticker:cfg.mostrar_ticker, mostrar_titulo:cfg.mostrar_titulo }).eq('id',1)
+    const { error } = await supabase.from('config').update({ topo_texto:cfg.topo_texto, cor_topo:cfg.cor_topo, cor_texto_topo:cfg.cor_texto_topo, cor_preco:cfg.cor_preco, cor_progresso:cfg.cor_progresso, ticker_texto:cfg.ticker_texto, mostrar_whatsapp:cfg.mostrar_whatsapp, mostrar_qr:cfg.mostrar_qr, mostrar_contador:cfg.mostrar_contador, mostrar_selo:cfg.mostrar_selo, mostrar_ticker:cfg.mostrar_ticker, mostrar_titulo:cfg.mostrar_titulo, whatsapp_loja:soNumero(cfg.whatsapp_loja), instagram_url:(cfg.instagram_url||'').trim(), instagram_nome:(cfg.instagram_nome||'').trim(), mostrar_instagram:cfg.mostrar_instagram }).eq('id',1)
     if(error) return alert(error.message)
     setMsg('Layout da TV alterado! A TV atualiza em 7 segundos.')
     window.scrollTo({top:0, behavior:'smooth'})
@@ -114,6 +114,18 @@ export default function Painel(){
     {msg && <div className="msg">{msg}</div>}
     {editId && <div className="editando"><span>✏️ Editando oferta</span><button onClick={limparForm} style={{background:'#FFD700',border:0,borderRadius:999,padding:'6px 10px',fontWeight:800,fontSize:12,cursor:'pointer'}}>Cancelar edição</button></div>}
 
+    <div className="card"><h2>📱 Contatos da Loja - WhatsApp de cima + Instagram</h2><p>Esse WhatsApp é o que aparece lá em cima na TV, em todas as propagandas</p>
+      <span className="label">WhatsApp lá em cima na TV</span>
+      <input className="input" placeholder="Ex: 31982517147" value={cfg.whatsapp_loja} onChange={e=>setCfg({...cfg, whatsapp_loja:e.target.value})} inputMode="numeric" />
+      {cfg.whatsapp_loja && <div style={{fontSize:13,color:'#7CFFB2',marginTop:8}}>Vai aparecer na TV: WhatsApp {formataWhats(cfg.whatsapp_loja)}</div>}
+      <span className="label">Link do Instagram</span>
+      <input className="input" placeholder="Ex: https://instagram.com/negrets.celulares" value={cfg.instagram_url} onChange={e=>setCfg({...cfg, instagram_url:e.target.value})} />
+      <span className="label">Nome que aparece na TV</span>
+      <input className="input" placeholder="Ex: @negrets.celulares" value={cfg.instagram_nome} onChange={e=>setCfg({...cfg, instagram_nome:e.target.value})} />
+      <Interruptor label="📸 Instagram na TV" desc="Mostra o @ do Instagram embaixo, junto do WhatsApp." campo="mostrar_instagram" />
+      <button className="btn-main" onClick={salvarCfg}>SALVAR CONTATOS ✅</button>
+    </div>
+
     <div className="card"><h2>🎨 Personalizar TV - Barra de cima e cores</h2><p>Muda o layout sem mexer em código</p>
       <span className="label">Texto da barra de cima</span>
       <input className="input" placeholder="Ex: NEGRET'S CELULARES - OFERTAS" value={cfg.topo_texto} onChange={e=>setCfg({...cfg, topo_texto:e.target.value})} />
@@ -128,7 +140,6 @@ export default function Painel(){
       <span className="label">Texto que passa embaixo</span>
       <input className="input" placeholder="Ex: TROCA DE TELA R$ 99..." value={cfg.ticker_texto} onChange={e=>setCfg({...cfg, ticker_texto:e.target.value})} />
       <div className="preview"><div className="preview-topo" style={{background:cfg.cor_topo, color:cfg.cor_texto_topo}}>{cfg.topo_texto || 'BARRA DE CIMA'}</div><div className="preview-baixo"><div className="preview-preco" style={{color:cfg.cor_preco}}>R$ 1.849</div><div className="preview-barra" style={{background:cfg.cor_progresso}}></div><div style={{color:cfg.cor_preco, fontSize:11, marginTop:8, fontWeight:800}}>{cfg.ticker_texto}</div></div></div>
-
       <h2 style={{marginTop:22}}>👁️ O que aparece na TV</h2><p>Desliga o que você não quer, sem apagar o WhatsApp</p>
       <Interruptor label="📱 WhatsApp lá em cima" desc="A pílula branca no canto. Desliga e o número some da TV, mas continua salvo." campo="mostrar_whatsapp" />
       <Interruptor label="🔲 QR Code" desc="O quadradinho no canto de baixo." campo="mostrar_qr" />
@@ -147,7 +158,7 @@ export default function Painel(){
       <span className="label">⏱️ Tempo na TV</span>
       <div className="tempo-btns">{[15,30,45,60,90,120].map(t=>(<button key={t} className={Number(form.duracao)===t?'on':''} onClick={()=>setForm({...form,duracao:t})}>{t}s</button>))}</div>
       <div className="row2"><input className="input" type="number" min="5" max="600" value={form.duracao} onChange={e=>setForm({...form,duracao:e.target.value})} /></div>
-      <span className="label">📱 WhatsApp dessa propaganda</span>
+      <span className="label">📱 WhatsApp dessa propaganda - QR</span>
       <input className="input" placeholder="Ex: 31982517147" value={form.whatsapp} onChange={e=>setForm({...form,whatsapp:e.target.value})} inputMode="numeric" />
       {qrPreview && <div className="qr-preview"><img src={qrPreview} alt="QR" /><div><b style={{fontSize:13}}>QR vai abrir: {formataWhats(form.whatsapp)}</b></div></div>}
       <div className="row2"><div><span className="label">🏷️ Selo - vazio pra sumir</span><input className="input" placeholder="Ex: OFERTA ou vazio" value={form.selo} onChange={e=>setForm({...form,selo:e.target.value})} /><button className="limpar" onClick={()=>setForm({...form,selo:''})}>✖ Tirar selo</button></div><div><span className="label">💳 Pagamento - vazio pra sumir</span><input className="input" placeholder="Ex: PAGUE NO PIX ou vazio" value={form.pagamento} onChange={e=>setForm({...form,pagamento:e.target.value})} /><button className="limpar" onClick={()=>setForm({...form,pagamento:''})}>✖ Tirar pagamento</button></div></div>
