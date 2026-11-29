@@ -205,26 +205,24 @@ export default function Outdoor(){
     *{box-sizing:border-box;user-select:none} html,body{margin:0;background:#000;overflow:hidden;height:100%}
     @keyframes marq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
     .tv{width:100vw;height:100vh;height:100dvh;background:#000;color:#fff;position:relative;overflow:hidden;cursor:pointer}
-    /* VIDEO - TELA TODA, SEM NADA TAMPANDO */
     .video-bg{position:absolute;inset:0;z-index:1;background:#000;overflow:hidden}
     .video-bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     .video-bg iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(1.25);width:177.78vh;height:100vh;min-width:100vw;min-height:56.25vw;border:0;pointer-events:none}
     .video-bg .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     .slider-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     .topo{position:absolute;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px 16px;text-align:center;line-height:1;font-weight:900}
-    /* TEXTO DIRETO EM CIMA DO VIDEO - SEM FUNDO AZUL, SEM BARRA */
-    .conteudo{position:absolute;left:0;top:0;bottom:0;z-index:10;width:42%;display:flex;flex-direction:column;justify-content:flex-start;padding:95px 2vw 0 2vw;background:transparent}
+    .conteudo{position:absolute;left:0;top:0;bottom:0;z-index:10;width:42%;display:flex;flex-direction:column;justify-content:flex-start;padding:95px 2vw 0 2vw;background:transparent;pointer-events:none}
     .titulo{font-weight:900;line-height:.95;text-transform:uppercase;word-break:break-word;text-shadow:0 4px 20px rgba(0,0,0,.8), 0 2px 6px rgba(0,0,0,.8)}
     .preco-row{display:flex;gap:.8vw;align-items:baseline;margin-top:.9vw;flex-wrap:wrap}
     .antigo{font-size:1.5vw;text-decoration:line-through;text-shadow:0 2px 8px rgba(0,0,0,.8)}
     .preco{font-weight:900;line-height:.9;text-shadow:0 4px 20px rgba(0,0,0,.8)}
     .pagamento{font-size:1.15vw;font-weight:800;margin-top:.5vw;background:rgba(0,0,0,.45);display:inline-block;padding:.35vw .8vw;border-radius:999px}
-    /* QR DIRETO EM CIMA DO VIDEO - SEM FUNDO AZUL */
-    .qr-area{margin-top:1.2vw;display:flex;flex-direction:row;align-items:center;gap:10px;background:transparent}
-    .qr-box{background:#fff;padding:6px;border-radius:6px;flex-shrink:0;line-height:0;box-shadow:0 4px 20px rgba(0,0,0,.5)}
-    .qr-box img{width:132px;height:132px;display:block}
-    .icones{display:flex;flex-direction:row;gap:6px;align-items:center}
-    .icone{width:28px;height:28px;border-radius:7px;overflow:hidden;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+    /* QR - AGORA FIXO EMBAIXO NA ESQUERDA, GRANDE, IGUAL AO PRINT */
+    .qr-area{position:absolute;left:2vw;bottom:118px;z-index:20;display:flex;flex-direction:row;align-items:center;gap:12px;background:transparent}
+    .qr-box{background:#fff;padding:8px;border-radius:8px;flex-shrink:0;line-height:0;box-shadow:0 4px 24px rgba(0,0,0,.6)}
+    .qr-box img{width:178px;height:178px;display:block}
+    .icones{display:flex;flex-direction:row;gap:8px;align-items:center}
+    .icone{width:36px;height:36px;border-radius:8px;overflow:hidden;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.5)}
     .selos{position:absolute;top:80px;right:14px;z-index:15;display:flex;gap:6px}
     .selo{background:#FF0000;color:#fff;font-weight:900;font-size:11px;padding:5px 10px;border-radius:999px}
     .faixa{position:absolute;left:0;right:0;bottom:38px;z-index:11;height:54px;display:flex;align-items:center;overflow:hidden;white-space:nowrap;padding:0}
@@ -233,7 +231,7 @@ export default function Outdoor(){
     .rodape{position:absolute;left:0;right:0;bottom:0;z-index:11;height:38px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1vw;padding:0 16px;text-align:center}
     .progress{position:absolute;left:0;right:0;bottom:92px;z-index:12;height:4px;background:rgba(255,255,255,.25)}
     .progress i{display:block;height:100%;transition:width .1s linear}
-    .play-btn{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;border:0;width:100%;color:#fff}
+    .play-btn{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;border:0;width:100%;color:#fff}
     .play-btn b{font-size:3vw;background:#FFC98A;color:#000;padding:1vw 2vw;border-radius:999px}
   `
 
@@ -250,7 +248,6 @@ export default function Outdoor(){
       <span>{cfg.topo_texto}</span>
     </div>
 
-    {/* CONTEUDO SEM FUNDO AZUL - DIRETO NO VIDEO */}
     <div className="conteudo">
       <div>
         {cfg.mostrar_titulo && <div className="titulo" style={{ fontFamily: fonteTitulo, fontSize: tamTitulo, color: cfg.cor_titulo || '#FFFFFF' }}>{tituloExibir}</div>}
@@ -264,14 +261,14 @@ export default function Outdoor(){
           {videoAtual.pagamento && <div className="pagamento" style={{ fontFamily: fonteLetreiro }}>{videoAtual.pagamento}</div>}
         </>) : null}
       </div>
+    </div>
 
-      {/* QR - IGUAL AO PRINT, SEM FUNDO AZUL */}
-      <div className="qr-area">
-        <div className="qr-box"><img src={qrUrl(linkQR)} alt="QR" /></div>
-        <div className="icones">
-          <div className="icone"><IconeWhatsApp /></div>
-          <div className="icone"><IconeInstagram /></div>
-        </div>
+    {/* QR FIXO EMBAIXO - GRANDE */}
+    <div className="qr-area">
+      <div className="qr-box"><img src={qrUrl(linkQR)} alt="QR" /></div>
+      <div className="icones">
+        <div className="icone"><IconeWhatsApp /></div>
+        <div className="icone"><IconeInstagram /></div>
       </div>
     </div>
 
