@@ -29,7 +29,6 @@ function thumb(url){
   if(m) return `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`
   return url || ''
 }
-// CORRIGIDO: ecc=L = QR mais limpo, poucos quadradinhos, lê de longe. 800px.
 function qrUrl(link){
   if(!link) return ''
   return `https://api.qrserver.com/v1/create-qr-code/?size=800x800&margin=4&ecc=L&data=${encodeURIComponent(link)}`
@@ -60,7 +59,6 @@ const DEGRADES = [
   { nome:'Azul → Ciano', inicio:'#2563EB', fim:'#06B6D4' },
   { nome:'Preto → Dourado', inicio:'#111111', fim:'#FFD700' },
 ]
-// MENSAGENS CURTAS = QR LIMPO, LÊ DE LONGE. Mensagem longa = QR cheio de quadradinho, não lê.
 const MENSAGENS_PRONTAS = [
   'Olá! Vim pela TV',
   'Olá! Quero saber o preço',
@@ -290,7 +288,7 @@ export default function Painel(){
             {cfg.mostrar_ticker && <div className="tv-ticker" style={{background:degradePreview}}><span>{cfg.ticker_texto}</span></div>}
           </div>
           <div style={{display:'flex',gap:8,marginTop:12}}><a href="/outdoor" target="_blank" className="btn btn-blue" style={{flex:1,textAlign:'center',textDecoration:'none'}}>Ver na TV ↗</a><button className="btn btn-dark" onClick={()=>comando('tela_cheia')}>⛶ Tela Cheia</button></div>
-          <p style={{fontSize:11,color:'#888',marginTop:8}}>QR limpo, sem logo por cima, pra ler de longe. Mensagem curta.</p>
+          <p style={{fontSize:11,color:'#888',marginTop:8}}>QR no tamanho certo, nem pequeno nem gigante.</p>
         </div>
       </div>
       )}
