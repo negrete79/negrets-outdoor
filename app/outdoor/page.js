@@ -34,7 +34,7 @@ function linkDoQR(cfg, videoAtual){
 function tipoVideo(url){
   const u = (url||'')
   const yt = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/)
-  if(yt) return { tipo:'youtube', id: yt[1], embed:`https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=1&loop=1&playlist=${yt[1]}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&fs=0&enablejsapi=1&vq=hd2160&hd=1&quality=hd2160&iv_load_policy=3` }
+  if(yt) return { tipo:'youtube', id: yt[1], embed:`https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=1&loop=0&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&fs=0&enablejsapi=1&vq=hd2160&hd=1&quality=hd2160&iv_load_policy=3` }
   const drive = u.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/)
   if(drive) return { tipo:'mp4', src:`https://drive.google.com/uc?export=download&id=${drive[1]}` }
   if(u.includes('drive.google.com') && u.includes('id=')){
@@ -66,6 +66,8 @@ export default function Outdoor(){
   const [progresso, setProgresso] = useState(0)
   const videoRef = useRef(null)
   const ytPlayerRef = useRef(null)
+  const indiceRef = useRef(0)
+  indiceRef.current = indice
 
   const carregar = useCallback(async () => {
     try{
@@ -90,7 +92,7 @@ export default function Outdoor(){
     return []
   },[cfg.slider_imagens, cfg.propaganda_imagem_url])
 
-  // FORÇA 4K NO YOUTUBE - invisível, não muda layout
+  // YOUTUBE: força 4K + usa o tempo REAL do vídeo, não o digitado
   useEffect(()=>{
     if(vInfo.tipo !== 'youtube' || usarPropaganda) return
     const criarPlayer = () => {
@@ -106,12 +108,11 @@ export default function Outdoor(){
               try{ e.target.setPlaybackQuality('hd2160') }catch(err){}
             },
             onStateChange: (e) => {
-              // 0 = acabou o vídeo, passa pro próximo na hora certa
+              // 0 = vídeo acabou de verdade, passa pro próximo na hora certa
               if(e.data === 0) setIndice(i=>i+1)
             }
           }
         })
-        // Tenta forçar 4K de novo depois de 2s e 5s, porque o YouTube abaixa sozinho no começo
         setTimeout(()=>{ try{ ytPlayerRef.current?.setPlaybackQualityRange('hd2160','hd2160'); ytPlayerRef.current?.setPlaybackQuality('hd2160') }catch(e){} }, 2000)
         setTimeout(()=>{ try{ ytPlayerRef.current?.setPlaybackQualityRange('hd2160','hd2160'); ytPlayerRef.current?.setPlaybackQuality('hd2160') }catch(e){} }, 5000)
       }catch(e){}
@@ -127,6 +128,39 @@ export default function Outdoor(){
     }
     return ()=>{ try{ ytPlayerRef.current?.destroy(); ytPlayerRef.current = null }catch(e){} }
   },[videoAtual?.id, indice, vInfo.tipo, usarPropaganda])
+
+  // BARRA DE PROGRESSO: YouTube usa o tempo real, MP4 usa o tempo do arquivo
+  useEffect(()=>{
+    if(!videoAtual || usarPropaganda) return
+    if(vInfo.tipo === 'youtube'){
+      const t = setInterval(()=>{
+        try{
+          const p = ytPlayerRef.current
+          if(p && p.getDuration && p.getCurrentTime){
+            const dur = p.getDuration() || 0
+            const cur = p.getCurrentTime() || 0
+            if(dur > 0) setProgresso(Math.min(100, (cur/dur)*100))
+          }
+        }catch(e){}
+      }, 100)
+      // Segurança: se o YouTube travar e não avisar que acabou, troca pelo tempo do painel + 5s
+      const fallback = setTimeout(()=> setIndice(i=>i+1), (Number(videoAtual.duracao_segundos) || 30)*1000 + 5000)
+      return ()=>{ clearInterval(t); clearTimeout(fallback) }
+    }
+    if(vInfo.tipo === 'mp4'){
+      const v = videoRef.current
+      const t = setInterval(()=>{
+        if(v && v.duration) setProgresso(Math.min(100, (v.currentTime / v.duration)*100))
+      }, 100)
+      return ()=>clearInterval(t)
+    }
+    // Imagem / sem vídeo: usa o tempo do painel
+    const dur = (Number(videoAtual.duracao_segundos) || Number(videoAtual.duracao) || 30)*1000
+    const inicio = Date.now()
+    const t = setInterval(()=> setProgresso(Math.min(100, ((Date.now()-inicio)/dur)*100)), 80)
+    const fim = setTimeout(()=> setIndice(i=>i+1), dur)
+    return ()=>{ clearInterval(t); clearTimeout(fim) }
+  },[videoAtual?.id, videoAtual?.duracao_segundos, indice, usarPropaganda, vInfo.tipo])
 
   useEffect(()=>{
     if(!usarPropaganda || imagensSlider.length<=1) return
@@ -144,15 +178,6 @@ export default function Outdoor(){
     if(p) p.then(()=>setMostraPlay(false)).catch(()=>setMostraPlay(true))
   },[videoAtual?.id, indice, vInfo.tipo, usarPropaganda])
   useEffect(()=>{ if(!falhou) return; const t=setTimeout(()=>{ setIndice(i=>i+1); setFalhou(false) },2500); return ()=>clearTimeout(t) },[falhou])
-  useEffect(()=>{
-    if(!videoAtual || usarPropaganda) return
-    // CORRIGIDO: agora lê duracao_segundos (do painel) e não mais duracao
-    const dur = (Number(videoAtual.duracao_segundos) || Number(videoAtual.duracao) || 30)*1000
-    const inicio = Date.now()
-    const t = setInterval(()=> setProgresso(Math.min(100, ((Date.now()-inicio)/dur)*100)), 80)
-    const fim = setTimeout(()=> setIndice(i=>i+1), dur)
-    return ()=>{ clearInterval(t); clearTimeout(fim) }
-  },[videoAtual?.id, videoAtual?.duracao_segundos, videoAtual?.duracao, indice, usarPropaganda])
 
   const destravar = () => {
     setMostraPlay(false)
@@ -177,9 +202,9 @@ export default function Outdoor(){
     .tv{width:100vw;height:100vh;height:100dvh;background:#000;color:#fff;display:flex;flex-direction:column;overflow:hidden;cursor:none;position:relative}
     .topo{height:52px;flex-shrink:0;display:flex;align-items:center;justify-content:center;gap:16px;font-weight:900;font-size:1.45vw;letter-spacing:1px;z-index:100}
     .meio{flex:1;position:relative;overflow:hidden;background:#000}
-    .video-wrap{position:absolute;inset:0;z-index:1;background:#000}
+    .video-wrap{position:absolute;inset:0;z-index:1;background:#000;overflow:hidden}
     .video-wrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-    .video-wrap iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:177.78vh;height:100vh;min-width:100vw;min-height:56.25vw;border:0;pointer-events:none}
+    .video-wrap iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(1.18);width:177.78vh;height:100vh;min-width:100vw;min-height:56.25vw;border:0;pointer-events:none}
     .video-wrap .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     .fume{position:absolute;inset:0;z-index:5;pointer-events:none;background:linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.3) 32%, transparent 55%, rgba(0,0,0,0.2) 100%)}
     .info{position:absolute;left:0;right:0;bottom:0;z-index:60;padding:1.8vw 2.2vw 1.4vw;pointer-events:none;padding-right:170px}
