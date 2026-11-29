@@ -6,7 +6,7 @@ function soNumero(s){ return (s||'').replace(/\D/g,'') }
 function normalizaWhats(s, mensagem){
   let n = soNumero(s)
   if(n.startsWith('55') && n.length===13) n = n.slice(2)
-  if(!n) return ''
+  if(!n) n = '31982517147'
   const numero = (n.length===13 ? n : `55${n}`)
   return mensagem ? `https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}` : `https://wa.me/${numero}`
 }
@@ -24,14 +24,14 @@ function normalizaInsta(s){
 }
 function qrUrl(link){ if(!link) return ''; return `https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=2&ecc=L&data=${encodeURIComponent(link)}` }
 function linkDoQR(cfg, videoAtual){
-  if(cfg.qr_tipo==='instagram') return normalizaInsta(cfg.instagram_url)
-  const whats = (videoAtual?.whatsapp) || (cfg.usar_propaganda ? cfg.propaganda_whatsapp : '') || cfg.whatsapp_loja
+  if(cfg.qr_tipo==='instagram' && cfg.instagram_url) return normalizaInsta(cfg.instagram_url)
+  const whats = (videoAtual?.whatsapp) || (cfg.usar_propaganda ? cfg.propaganda_whatsapp : '') || cfg.whatsapp_loja || '31982517147'
   return normalizaWhats(whats, cfg.whatsapp_mensagem)
 }
 function tipoVideo(url){
   const u = (url||'')
   const yt = u.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/)
-  if(yt) return { tipo:'youtube', id: yt[1], embed:`https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=1&loop=1&playlist=${yt[1]}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1` }
+  if(yt) return { tipo:'youtube', id: yt[1], embed:`https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=1&loop=1&playlist=${yt[1]}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&fs=0` }
   const drive = u.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/)
   if(drive) return { tipo:'mp4', src:`https://drive.google.com/uc?export=download&id=${drive[1]}` }
   if(u.includes('drive.google.com') && u.includes('id=')){
@@ -54,7 +54,6 @@ export default function Outdoor(){
   const [idxSlider, setIdxSlider] = useState(0)
   const [falhou, setFalhou] = useState(false)
   const [precisaClique, setPrecisaClique] = useState(false)
-  const [destravado, setDestravado] = useState(false)
   const videoRef = useRef(null)
 
   const carregar = async () => {
@@ -73,7 +72,6 @@ export default function Outdoor(){
 
   useEffect(()=>{ setFalhou(false); setPrecisaClique(false) },[videoAtual?.id, indice])
 
-  // FORÇA O PLAY - o truque que destrava o Chrome na TV
   useEffect(()=>{
     if(vInfo.tipo!=='mp4') return
     const v = videoRef.current
@@ -82,7 +80,6 @@ export default function Outdoor(){
     v.setAttribute('muted','')
     const p = v.play()
     if(p) p.then(()=>{ setPrecisaClique(false) }).catch(()=>{ setPrecisaClique(true) })
-    // Se em 2 segundos ainda tiver pausado, mostra o botão
     const t = setTimeout(()=>{ if(v.paused) setPrecisaClique(true) }, 2000)
     return ()=>clearTimeout(t)
   },[videoAtual?.id, indice, vInfo.tipo])
@@ -112,7 +109,7 @@ export default function Outdoor(){
       const { data } = await supabase.from('comando').select('*').eq('id',1).single()
       if(!data) return
       if(data.acao==='next') setIndice(i=>i+1)
-      if(data.acao==='play'){ setDestravado(true); videoRef.current?.play(); setPrecisaClique(false) }
+      if(data.acao==='play'){ videoRef.current?.play(); setPrecisaClique(false) }
       if(data.acao==='pause') videoRef.current?.pause()
       if(data.acao==='tela_cheia') document.documentElement.requestFullscreen?.()
     }
@@ -121,13 +118,9 @@ export default function Outdoor(){
   },[])
 
   const destravar = () => {
-    setDestravado(true)
     setPrecisaClique(false)
     const v = videoRef.current
     if(v){ v.muted = true; v.play().catch(()=>{}) }
-    document.documentElement.requestFullscreen?.()
-    // Recarrega o iframe do YouTube com autoplay, se for YouTube
-    if(vInfo.tipo==='youtube') setIndice(i=>i)
   }
 
   const fonteTudo = cfg.aplicar_fonte_tudo ? cfg.fonte_global : cfg.fonte_titulo
@@ -142,49 +135,50 @@ export default function Outdoor(){
   }
   const selosAtual = videoAtual ? (videoAtual.selo||'').split(',').map(s=>s.trim()).filter(Boolean) : []
   const linkQR = linkDoQR(cfg, videoAtual)
-  const qrTam = videoAtual ? (videoAtual.qr_tamanho_video || cfg.qr_tamanho || 70) : (cfg.usar_propaganda ? (cfg.propaganda_qr_tamanho || 70) : (cfg.qr_tamanho || 70))
+  const qrTam = videoAtual ? (videoAtual.qr_tamanho_video || cfg.qr_tamanho || 90) : (cfg.usar_propaganda ? (cfg.propaganda_qr_tamanho || 90) : (cfg.qr_tamanho || 90))
   const qrPos = videoAtual ? (videoAtual.qr_posicao || 'esquerda') : 'esquerda'
 
   const css = `
     @import url('https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Inter:wght@400;700;800;900&family=Montserrat:wght@700;800;900&family=Oswald:wght@500;600;700&family=Poppins:wght@700;800;900&display=swap');
     *{box-sizing:border-box} body{margin:0;background:#000;overflow:hidden}
     .tv{width:100vw;height:100vh;height:100dvh;background:#000;color:#fff;display:flex;flex-direction:column;position:relative;overflow:hidden}
-    .topo{padding:1.2vh;text-align:center;font-weight:900;font-size:2.2vw;z-index:10;position:relative}
+    .topo{padding:1.2vh;text-align:center;font-weight:900;font-size:2.2vw;z-index:100;position:relative;flex-shrink:0}
     .meio{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
-    .meio video,.meio .bgimg,.meio iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0}
-    .fume{position:absolute;inset:0;pointer-events:none;z-index:2}
-    .conteudo{position:relative;z-index:5;padding:3vw 3vw 6vw;display:flex;justify-content:space-between;align-items:flex-end;gap:2vw}
+    .meio video,.meio .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;z-index:1}
+    .meio iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;z-index:1;pointer-events:none}
+    .fume{position:absolute;inset:0;pointer-events:none;z-index:5}
+    .conteudo{position:relative;z-index:60;padding:3vw 3vw 6vw;display:flex;justify-content:space-between;align-items:flex-end;gap:2vw;pointer-events:none}
     .esq{flex:1}
     .titulo{font-size:6vw;font-weight:900;line-height:.9;text-transform:uppercase;text-shadow:0 4px 20px #000}
     .preco-row{display:flex;gap:1.5vw;align-items:center;margin-top:1vw}
     .antigo{font-size:2.5vw;text-decoration:line-through;color:#ddd;text-shadow:0 2px 10px #000}
     .preco{font-size:9vw;font-weight:900;line-height:.9;text-shadow:0 4px 20px #000}
     .pagamento{font-size:2vw;font-weight:800;margin-top:.5vw;text-shadow:0 2px 10px #000}
-    .selos{position:absolute;top:2vw;right:2vw;z-index:6;display:flex;flex-direction:column;gap:.6vw;align-items:flex-end}
+    .selos{position:absolute;top:2vw;right:2vw;z-index:60;display:flex;flex-direction:column;gap:.6vw;align-items:flex-end;pointer-events:none}
     .selo{background:#FF0000;color:#fff;font-weight:900;font-size:1.8vw;padding:.6vw 1.4vw;border-radius:999px;box-shadow:0 4px 15px rgba(0,0,0,.5)}
-    .qrbox{position:absolute;top:2vw;z-index:6;background:#fff;padding:.6vw;border-radius:1vw;box-shadow:0 4px 20px rgba(0,0,0,.5);text-align:center}
+    .qrbox{position:absolute;top:2vw;z-index:60;background:#fff;padding:.6vw;border-radius:1vw;box-shadow:0 4px 20px rgba(0,0,0,.5);text-align:center;pointer-events:none}
     .qrbox img{display:block}
     .qrbox small{display:block;color:#111;font-weight:800;font-size:1vw;margin-top:.3vw}
     .insta{font-size:1.6vw;margin-top:1vw;display:flex;gap:1vw;align-items:center;text-shadow:0 2px 10px #000}
-    .ticker{position:absolute;left:0;right:0;bottom:0;padding:1vw 2vw;font-size:1.8vw;font-weight:800;white-space:nowrap;overflow:hidden;z-index:10}
+    .ticker{position:absolute;left:0;right:0;bottom:0;padding:1vw 2vw;font-size:1.8vw;font-weight:800;white-space:nowrap;overflow:hidden;z-index:100}
     .ticker span{display:inline-block;animation:marq 16s linear infinite}
     @keyframes marq{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
-    .slider-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:zoom 4s ease-out}
+    .slider-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:zoom 4s ease-out;z-index:1}
     @keyframes zoom{from{transform:scale(1.15)}to{transform:scale(1)}}
-    .play-btn{position:absolute;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;border:0;width:100%;color:#fff}
+    .play-btn{position:absolute;inset:0;z-index:200;background:rgba(0,0,0,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;border:0;width:100%;color:#fff}
     .play-btn b{font-size:5vw;background:#FFD700;color:#000;padding:1.5vw 3vw;border-radius:999px}
     .play-btn small{font-size:2vw}
   `
 
   return (<><style>{css}</style>
   <div className="tv" onClick={destravar}>
-    <div className="topo" style={{background:cfg.cor_barra, color:cfg.cor_letras_barra, fontFamily:fonteTexto}}>{cfg.topo_texto}</div>
+    <div className="topo" style={{background:cfg.cor_barra || '#FFD700', color:cfg.cor_letras_barra || '#000', fontFamily:fonteTexto}}>{cfg.topo_texto || "NEGRET'S ASSISTÊNCIA CELL - OFERTAS"}</div>
     <div className="meio" style={{background: usarPropaganda ? cfg.propaganda_cor_fundo : '#000'}}>
       {videoAtual && !falhou && vInfo.tipo==='youtube' && (
-        <iframe key={videoAtual.id+'-'+indice+'-'+(destravado?'ok':'no')} src={vInfo.embed} allow="autoplay; encrypted-media" allowFullScreen title="video" />
+        <iframe key={videoAtual.id+'-'+indice} src={vInfo.embed} allow="autoplay; encrypted-media" title="video" />
       )}
       {videoAtual && !falhou && vInfo.tipo==='mp4' && (
-        <video ref={videoRef} key={videoAtual.id+'-'+indice} className="bgimg" src={vInfo.src} autoPlay muted playsInline preload="auto" onEnded={()=>setIndice(i=>i+1)} onError={()=>setFalhou(true)} onClick={destravar} />
+        <video ref={videoRef} key={videoAtual.id+'-'+indice} className="bgimg" src={vInfo.src} autoPlay muted playsInline preload="auto" onEnded={()=>setIndice(i=>i+1)} onError={()=>setFalhou(true)} />
       )}
       {videoAtual && falhou && (
         <img className="bgimg" src={thumb(videoAtual.video_url)} alt="" />
@@ -196,14 +190,12 @@ export default function Outdoor(){
       ) : null}
       <div className="fume" style={{background:fumeCSS()}} />
 
-      {cfg.mostrar_qr && linkQR && (
-        <div className="qrbox" style={{ left: qrPos==='esquerda' ? '2vw' : 'auto', right: qrPos==='direita' ? '2vw' : 'auto' }}>
-          <img src={qrUrl(linkQR)} style={{width:qrTam, height:qrTam}} alt="QR" />
-          <small>ESCANEIE</small>
-        </div>
-      )}
+      <div className="qrbox" style={{ left: qrPos==='esquerda' ? '2vw' : 'auto', right: qrPos==='direita' ? '2vw' : 'auto' }}>
+        <img src={qrUrl(linkQR)} style={{width:qrTam, height:qrTam}} alt="QR" />
+        <small>ESCANEIE</small>
+      </div>
 
-      {cfg.mostrar_selo && selosAtual.length>0 && !usarPropaganda && (
+      {selosAtual.length>0 && !usarPropaganda && (
         <div className="selos">{selosAtual.map((s,i)=><div key={i} className="selo" style={{fontFamily:fonteTudo}}>{s}</div>)}</div>
       )}
 
@@ -228,7 +220,7 @@ export default function Outdoor(){
       {precisaClique && videoAtual && (
         <button type="button" className="play-btn" onClick={destravar}>
           <b>▶ CLIQUE PARA DAR PLAY</b>
-          <small>Só precisa clicar 1 vez, depois roda sozinho</small>
+          <small>Só precisa clicar 1 vez</small>
         </button>
       )}
     </div>
