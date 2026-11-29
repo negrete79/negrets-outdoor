@@ -13,7 +13,12 @@ function thumb(url){
   if(m) return `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`
   return url || ''
 }
-
+const WhatsIcon = ({size=16}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="#25D366"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.6-6.1c-.3-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1-.2.3-.7.8-.9 1-.2.2-.3.2-.6.1a6.7 6.7 0 0 1-3.4-3c-.3-.4 0-.5.1-.7l.4-.5c.1-.2.1-.3 0-.5l-.8-1.9c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1.1 2.7c.1.2 1.9 2.9 4.6 4 .6.3 1.1.4 1.5.6.6.2 1.2.2 1.6.1.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2-.1-.2-.2-.2-.5-.3z"/></svg>
+)
+const InstaIcon = ({size=16}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24"><defs><linearGradient id="ig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#feda75"/><stop offset=".5" stopColor="#d62976"/><stop offset="1" stopColor="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="5" fill="url(#ig)"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="#fff" strokeWidth="2"/><circle cx="17.4" cy="6.6" r="1.3" fill="#fff"/></svg>
+)
 const PRESETS = [
   { nome:'Clássico', topo:'#FFD700', textoTopo:'#000000', preco:'#FFD700', barra:'#FFD700' },
   { nome:'Vibrante', topo:'#FF0000', textoTopo:'#FFFFFF', preco:'#FFD700', barra:'#FF0000' },
@@ -22,7 +27,6 @@ const PRESETS = [
   { nome:'Verde', topo:'#22C55E', textoTopo:'#FFFFFF', preco:'#FFD700', barra:'#22C55E' },
   { nome:'Azul', topo:'#2563EB', textoTopo:'#FFFFFF', preco:'#FFD700', barra:'#2563EB' },
 ]
-
 export default function Painel(){
   const [logado, setLogado] = useState(false)
   const [carregando, setCarregando] = useState(true)
@@ -37,35 +41,21 @@ export default function Painel(){
   const [velocidade, setVelocidade] = useState(16)
   const [direcao, setDirecao] = useState('esq')
   const [qrLink, setQrLink] = useState('')
-
   useEffect(()=>{ if(localStorage.getItem('negrets_logado')==='true') setLogado(true); setCarregando(false) },[])
   const carregar = async () => { const { data } = await supabase.from('videos').select('*').order('ordem',{ascending:true}); if(data) setVideos(data) }
   const carregarCfg = async () => { const { data } = await supabase.from('config').select('*').eq('id',1).single(); if(data){ setCfg(prev=>({...prev, ...data})); if(data.whatsapp_loja) setQrLink('https://wa.me/55'+soNumero(data.whatsapp_loja)) } }
   useEffect(()=>{ if(logado){ carregar(); carregarCfg() } },[logado])
-
   const login = () => { if(senha==='negrets123'){ localStorage.setItem('negrets_logado','true'); setLogado(true) } else alert('Senha incorreta!') }
   const sair = () => { localStorage.removeItem('negrets_logado'); setLogado(false); setSenha('') }
   const limparForm = () => { setEditId(null); setForm({titulo:'', preco_antigo:'', preco_novo:'', video_url:'', whatsapp:'31982517147', selo:'', pagamento:'', duracao:60}) }
-  const editar = (v) => {
-    setEditId(v.id); setMenu('visao')
-    setForm({ titulo:v.titulo ?? '', preco_antigo:v.preco_antigo ?? '', preco_novo:v.preco_novo ?? '', video_url:v.video_url ?? '', whatsapp:v.whatsapp ?? '', selo:v.selo ?? '', pagamento:v.pagamento ?? '', duracao:v.duracao ?? 60 })
-    setMsg('Editando: '+v.titulo)
-    window.scrollTo({top:0, behavior:'smooth'})
-  }
+  const editar = (v) => { setEditId(v.id); setMenu('visao'); setForm({ titulo:v.titulo ?? '', preco_antigo:v.preco_antigo ?? '', preco_novo:v.preco_novo ?? '', video_url:v.video_url ?? '', whatsapp:v.whatsapp ?? '', selo:v.selo ?? '', pagamento:v.pagamento ?? '', duracao:v.duracao ?? 60 }); setMsg('Editando: '+v.titulo); window.scrollTo({top:0, behavior:'smooth'}) }
   const salvar = async () => {
     if(!form.titulo || !form.video_url) return alert('Preencha título e link do vídeo')
     const whats = soNumero(form.whatsapp)
     const qr_link = whats ? `https://wa.me/55${whats}` : ''
     const dados = { titulo:form.titulo, preco_antigo:form.preco_antigo, preco_novo:form.preco_novo, video_url:form.video_url, whatsapp:whats, qr_link, selo:(form.selo||'').trim(), pagamento:(form.pagamento||'').trim(), duracao: parseInt(form.duracao)||60 }
-    if(editId){
-      const { error } = await supabase.from('videos').update(dados).eq('id',editId)
-      if(error) return alert(error.message)
-      setMsg('Alterado! A TV atualiza em 7 segundos.')
-    } else {
-      const { error } = await supabase.from('videos').insert([{...dados, ordem:videos.length+1, ativo:true}])
-      if(error) return alert(error.message)
-      setMsg('Publicado! A TV atualiza em 7 segundos.')
-    }
+    if(editId){ const { error } = await supabase.from('videos').update(dados).eq('id',editId); if(error) return alert(error.message); setMsg('Alterado! A TV atualiza em 7 segundos.') }
+    else { const { error } = await supabase.from('videos').insert([{...dados, ordem:videos.length+1, ativo:true}]); if(error) return alert(error.message); setMsg('Publicado! A TV atualiza em 7 segundos.') }
     limparForm(); carregar()
   }
   const salvarCfg = async () => {
@@ -77,7 +67,6 @@ export default function Painel(){
   const toggle = async (v) => { await supabase.from('videos').update({ativo:!v.ativo}).eq('id',v.id); carregar() }
   const excluir = async (id) => { if(!confirm('Excluir?')) return; await supabase.from('videos').delete().eq('id',id); carregar() }
   const comando = async (acao) => { await supabase.from('comando').update({acao, updated_at:new Date().toISOString()}).eq('id',1); setMsg('Comando enviado: '+acao) }
-
   const css = `
     *{box-sizing:border-box} body{margin:0}
     .layout{min-height:100vh;background:#1a1a1a;color:#fff;font-family:Inter,system-ui,sans-serif;display:flex}
@@ -85,19 +74,19 @@ export default function Painel(){
     .brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:17px;margin-bottom:22px} .brand i{width:28px;height:28px;background:#FFD700;color:#000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:18px}
     .side button{display:flex;align-items:center;gap:10px;width:100%;background:transparent;border:0;color:#aaa;padding:11px 10px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:600;text-align:left;margin-bottom:2px} .side button.on{background:#8ED8FF;color:#000;font-weight:800}
     .side .sep{flex:1}
-    .main{flex:1;padding:18px 18px 80px;min-width:0}
+    .main{flex:1;padding:18px 18px 30px;min-width:0}
     .topo-main{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px} .topo-main h1{margin:0;font-size:20px} .topo-main .user{display:flex;align-items:center;gap:10px;font-size:13px;color:#ccc} .avatar{width:32px;height:32px;border-radius:50%;background:#FFD700;color:#000;display:flex;align-items:center;justify-content:center;font-weight:900}
     .grid{display:grid;grid-template-columns:560px 1fr;gap:16px;align-items:start}
     .col{display:flex;flex-direction:column;gap:14px}
-    .card{background:#242424;border:1px solid #333;border-radius:14px;padding:16px} .card h3{margin:0 0 10px;font-size:14px} .card h3 span{color:#8ED8FF}
+    .card{background:#242424;border:1px solid #333;border-radius:14px;padding:16px} .card h3{margin:0 0 10px;font-size:14px}
     .input{width:100%;background:#111;border:1px solid #333;color:#fff;border-radius:10px;padding:11px 12px;font-size:13px;outline:none;margin-top:6px} .input:focus{border-color:#8ED8FF}
     .label{font-size:11px;color:#aaa;margin-top:12px;display:block;font-weight:600}
-    .row2{display:flex;gap:8px} .row2>*{flex:1}
-    .btn{border:0;border-radius:10px;padding:10px 14px;font-weight:800;font-size:12px;cursor:pointer}
+    .row2{display:flex;gap:8px} .row2>*{flex:1;min-width:0}
+    .btn{border:0;border-radius:10px;padding:10px 14px;font-weight:800;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
     .btn-blue{background:#8ED8FF;color:#000} .btn-dark{background:#333;color:#fff} .btn-green{background:#22c55e;color:#fff}
     .video-row{display:flex;gap:10px;align-items:center;background:#1a1a1a;border:1px solid #333;border-radius:10px;padding:8px;margin-top:8px} .video-row img{width:72px;height:44px;object-fit:cover;border-radius:8px;background:#000} .video-row b{font-size:13px;display:block} .video-row small{color:#888;font-size:11px}
     .icon-btn{background:transparent;border:0;color:#8ED8FF;cursor:pointer;font-size:12px;font-weight:700} .icon-del{background:transparent;border:0;color:#ff6b6b;cursor:pointer;font-size:14px}
-    .drop{border:1.5px dashed #8ED8FF;border-radius:10px;padding:12px;text-align:center;color:#8ED8FF;font-size:12px;margin-top:8px;cursor:pointer;background:rgba(142,216,255,.06)}
+    .drop{border:1.5px dashed #8ED8FF;border-radius:10px;padding:12px;text-align:center;color:#8ED8FF;font-size:12px;margin-top:8px}
     .presets{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px} .preset{border:1px solid #333;border-radius:10px;overflow:hidden;cursor:pointer;background:#1a1a1a;padding:4px} .preset .faixa{height:22px;border-radius:6px} .preset small{display:block;text-align:center;font-size:10px;color:#aaa;padding:4px 0 2px} .preset.on{border-color:#8ED8FF;outline:2px solid #8ED8FF}
     .sw{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#1a1a1a;border:1px solid #333;border-radius:10px;padding:10px;margin-top:8px} .sw b{font-size:12px} .sw small{display:block;color:#888;font-size:10px} .sw button{border:0;border-radius:999px;padding:6px 10px;font-size:11px;font-weight:800;cursor:pointer;min-width:62px}
     .preview-card{background:#242424;border:1px solid #333;border-radius:14px;padding:14px;position:sticky;top:16px} .preview-card h3{margin:0 0 10px;font-size:14px}
@@ -110,17 +99,16 @@ export default function Painel(){
     .tv-ticker span{display:inline-block;animation:marq ${velocidade}s linear infinite} @keyframes marq{from{transform:translateX(${direcao==='esq'?'100%':'-100%'})}to{transform:translateX(${direcao==='esq' ? '-100%' : '100%'})}}
     .tv-qr{position:absolute;top:10px;left:10px;background:#fff;padding:4px;border-radius:6px} .tv-qr img{width:52px;height:52px;display:block}
     .tv-selo{position:absolute;top:10px;right:10px;background:#FF0000;color:#fff;font-weight:900;font-size:10px;padding:5px 9px;border-radius:999px}
-    .barra-fixa{position:fixed;bottom:0;left:210px;right:0;background:#111;border-top:1px solid #333;padding:12px 18px;display:flex;justify-content:flex-end;gap:8px;z-index:50}
+    .barra-fixa{position:sticky;bottom:0;background:#111;border-top:1px solid #333;padding:12px 18px;display:flex;justify-content:flex-end;gap:8px;z-index:50;margin:16px -18px -18px}
     .msg{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#123322;color:#7CFFB2;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700;z-index:100}
     .range{width:100%;margin-top:8px}
+    .logo-row{display:flex;gap:8px;align-items:center;background:#1a1a1a;border:1px solid #333;border-radius:10px;padding:10px;margin-top:8px;font-size:12px}
     .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1a1a1a;padding:20px} .login{width:100%;max-width:400px;background:#fff;color:#000;border-radius:28px;padding:32px 28px;text-align:center} .login-logo{width:72px;height:72px;background:#FFD700;border-radius:20px;display:flex;align-items:center;justify-content:center;margin:0 auto;font-size:32px;font-weight:900}
     .login-input{width:100%;padding:15px;border-radius:14px;border:1.5px solid #e5e5e5;margin-top:20px;font-size:16px;outline:none}
-    @media(max-width:900px){ .side{display:none} .grid{grid-template-columns:1fr} .preview-card{position:static} .barra-fixa{left:0} }
+    @media(max-width:900px){ .side{display:none} .grid{grid-template-columns:1fr} .preview-card{position:static} .barra-fixa{margin:16px -18px -30px} }
   `
-
   if(carregando) return <div className="login-wrap" style={{color:'#FFD700',fontWeight:900}}>Carregando...</div>
   if(!logado) return (<><style>{css}</style><div className="login-wrap"><div className="login"><div className="login-logo">N</div><h1 style={{margin:'16px 0 0',fontSize:26}}>NEGRET'S <span style={{color:'#EAB308'}}>PAINEL</span></h1><p style={{color:'#888',fontSize:13}}>Controle da TV da loja</p><div style={{position:'relative'}}><input className="login-input" type={mostrar?'text':'password'} placeholder="Senha" value={senha} onChange={e=>setSenha(e.target.value)} onKeyDown={e=>e.key==='Enter' && login()} /><button onClick={()=>setMostrar(!mostrar)} style={{position:'absolute',right:8,top:28,background:'#f0f0f0',border:0,borderRadius:10,padding:'8px 10px',fontSize:11,fontWeight:800,cursor:'pointer'}}>{mostrar?'OCULTAR':'VER'}</button></div><button onClick={login} style={{width:'100%',background:'#111',border:0,padding:15,borderRadius:14,fontWeight:900,marginTop:14,cursor:'pointer',fontSize:16,color:'#FFD700'}}>ENTRAR NO PAINEL →</button></div></div></>)
-
   const vPreview = videos.find(v=>v.id===editId) || videos[0]
   const previewTitulo = form.titulo || vPreview?.titulo || 'GRANDES OFERTAS'
   const previewPreco = form.preco_novo || vPreview?.preco_novo || 'R$ 1.849'
@@ -129,7 +117,6 @@ export default function Painel(){
   const previewImg = thumb(form.video_url || vPreview?.video_url || '')
   const qrPreview = qrLink ? `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(qrLink)}` : ''
   const MenuBtn = ({id, icone, label}) => (<button className={menu===id?'on':''} onClick={()=>setMenu(id)}><span>{icone}</span>{label}</button>)
-
   return (<><style>{css}</style>{msg && <div className="msg">{msg}</div>}
   <div className="layout">
     <div className="side">
@@ -145,14 +132,11 @@ export default function Painel(){
       <MenuBtn id="config" icone="⚙️" label="Configurações" />
       <button onClick={sair}><span>↩</span>Sair</button>
     </div>
-
     <div className="main">
       <div className="topo-main"><h1>Personalização e Conteúdo de Tela</h1><div className="user"><span style={{fontSize:16}}>🔔</span><div className="avatar">N</div> Negret's Celulares</div></div>
-
       {(menu==='financeiro' || menu==='relatorios' || menu==='suporte') && (
-        <div className="card"><h3>Em breve</h3><p style={{color:'#888',fontSize:13}}>Essa parte ainda não está ligada. Por enquanto usa Visão Geral, Outdoors e Configurações que já funcionam na TV.</p><button className="btn btn-blue" onClick={()=>setMenu('visao')}>← Voltar pra Visão Geral</button></div>
+        <div className="card"><h3>Em breve</h3><p style={{color:'#888',fontSize:13}}>Essa parte ainda não está ligada. Usa Visão Geral, Outdoors e Configurações que já funcionam na TV.</p><button className="btn btn-blue" onClick={()=>setMenu('visao')}>← Voltar pra Visão Geral</button></div>
       )}
-
       {(menu==='visao' || menu==='outdoors' || menu==='campanhas' || menu==='midias' || menu==='config') && (
       <div className="grid">
         <div className="col">
@@ -181,23 +165,31 @@ export default function Painel(){
               ))}
               <div className="drop">Arraste e Solte Vídeos Aqui ou Clique - cole o link acima e clique em Publicar</div>
             </div>
-
             <div className="card"><h3>2) Letreiro de Promoção (Ticker)</h3>
               <input className="input" value={cfg.ticker_texto} onChange={e=>setCfg({...cfg, ticker_texto:e.target.value})} />
               <div className="row2"><div><span className="label">Velocidade do Letreiro</span><input className="range" type="range" min="6" max="30" value={velocidade} onChange={e=>setVelocidade(e.target.value)} /><div style={{display:'flex',justifyContent:'space-between',fontSize:10,color:'#888'}}><span>Lenta</span><span>Rápida</span></div></div><div><span className="label">Direção</span><div style={{display:'flex',gap:6,marginTop:6}}><button className="btn" style={{background:direcao==='esq'?'#8ED8FF':'#333',color:direcao==='esq'?'#000':'#fff',flex:1}} onClick={()=>setDirecao('esq')}>Esquerda → Direita</button><button className="btn" style={{background:direcao==='dir'?'#8ED8FF':'#333',color:direcao==='dir'?'#000':'#fff',flex:1}} onClick={()=>setDirecao('dir')}>Direita ← Esquerda</button></div></div></div>
               <div className="sw"><div><b>Mostrar letreiro na TV</b></div><button style={{background:cfg.mostrar_ticker?'#22c55e':'#333',color:'#fff'}} onClick={()=>setCfg({...cfg, mostrar_ticker:!cfg.mostrar_ticker})}>{cfg.mostrar_ticker?'LIGADO':'DESLIGADO'}</button></div>
             </div>
-
             <div className="card"><h3>3) QR Code e Redes Sociais</h3>
-              <div className="row2"><div><span className="label">Link para QR Code</span><input className="input" placeholder="https://wa.me/5531982517147" value={qrLink} onChange={e=>setQrLink(e.target.value)} /></div><div><span className="label">Selecionar Ícones</span><div style={{display:'flex',gap:8,marginTop:6}}><button className="btn btn-dark" onClick={()=>setQrLink('https://wa.me/55'+soNumero(cfg.whatsapp_loja))}>💬 WhatsApp</button><button className="btn btn-dark" onClick={()=>setQrLink(cfg.instagram_url)}>📸 Instagram</button><button className="btn btn-blue" onClick={()=>setQrLink('https://wa.me/55'+soNumero(cfg.whatsapp_loja))}>Gerar QR Code</button></div></div></div>
+              <span className="label">Link para QR Code</span>
+              <input className="input" placeholder="https://wa.me/5531982517147" value={qrLink} onChange={e=>setQrLink(e.target.value)} />
+              <div style={{display:'flex',gap:8,marginTop:8,flexWrap:'wrap'}}>
+                <button className="btn btn-dark" style={{flex:1,background:'#1a2b1a',border:'1px solid #25D366'}} onClick={()=>setQrLink('https://wa.me/55'+soNumero(cfg.whatsapp_loja))}><WhatsIcon size={18} /> WhatsApp</button>
+                <button className="btn btn-dark" style={{flex:1,border:'1px solid #d62976'}} onClick={()=>setQrLink(cfg.instagram_url)}><InstaIcon size={18} /> Instagram</button>
+                <button className="btn btn-blue" style={{flex:1}} onClick={()=>setQrLink('https://wa.me/55'+soNumero(cfg.whatsapp_loja))}>Gerar QR Code</button>
+              </div>
+              <div className="logo-row"><WhatsIcon size={22} /><span><b>WhatsApp</b> - QR abre a conversa direto</span></div>
+              <div className="logo-row"><InstaIcon size={22} /><span><b>Instagram</b> - QR abre o perfil da loja</span></div>
               <label style={{display:'flex',gap:8,alignItems:'center',fontSize:12,marginTop:12}}><input type="checkbox" checked={cfg.mostrar_instagram} onChange={e=>setCfg({...cfg, mostrar_instagram:e.target.checked})} /> Exibir Ícones de Redes Sociais no Rodapé.</label>
-              <div className="row2"><input className="input" placeholder="Instagram - link" value={cfg.instagram_url} onChange={e=>setCfg({...cfg, instagram_url:e.target.value})} /><input className="input" placeholder="@negrets.celulares" value={cfg.instagram_nome} onChange={e=>setCfg({...cfg, instagram_nome:e.target.value})} /></div>
+              <span className="label">Instagram - link completo</span>
+              <input className="input" placeholder="https://instagram.com/negrets.celulares" value={cfg.instagram_url} onChange={e=>setCfg({...cfg, instagram_url:e.target.value})} />
+              <span className="label">Nome que aparece na TV</span>
+              <input className="input" placeholder="@negrets.celulares" value={cfg.instagram_nome} onChange={e=>setCfg({...cfg, instagram_nome:e.target.value})} />
               <span className="label">WhatsApp lá em cima na TV</span>
               <input className="input" value={cfg.whatsapp_loja} onChange={e=>setCfg({...cfg, whatsapp_loja:e.target.value})} inputMode="numeric" />
-              {cfg.whatsapp_loja && <div style={{fontSize:12,color:'#7CFFB2',marginTop:6}}>Vai aparecer: WhatsApp {formataWhats(cfg.whatsapp_loja)}</div>}
+              {cfg.whatsapp_loja && <div style={{fontSize:12,color:'#7CFFB2',marginTop:6,display:'flex',gap:6,alignItems:'center'}}><WhatsIcon size={16} /> Vai aparecer: WhatsApp {formataWhats(cfg.whatsapp_loja)}</div>}
             </div>
           </>)}
-
           {(menu==='visao' || menu==='config') && (<>
             <div className="card"><h3>4) Cores do Layout</h3><span className="label" style={{marginTop:0}}>Esquema de Cores</span>
               <div className="presets">{PRESETS.map(p=>(
@@ -210,7 +202,6 @@ export default function Painel(){
               <div className="sw"><div><b>Selo</b></div><button style={{background:cfg.mostrar_selo?'#22c55e':'#333',color:'#fff'}} onClick={()=>setCfg({...cfg, mostrar_selo:!cfg.mostrar_selo})}>{cfg.mostrar_selo?'LIGADO':'DESLIGADO'}</button></div>
               <div className="sw"><div><b>Título / Contador</b></div><button style={{background:cfg.mostrar_titulo?'#22c55e':'#333',color:'#fff'}} onClick={()=>setCfg({...cfg, mostrar_titulo:!cfg.mostrar_titulo, mostrar_contador:!cfg.mostrar_titulo})}>{cfg.mostrar_titulo?'LIGADO':'DESLIGADO'}</button></div>
             </div>
-
             <div className="card"><h3>5) Edição de Texto</h3>
               <span className="label">Texto do Cabeçalho:</span><input className="input" value={cfg.topo_texto} onChange={e=>setCfg({...cfg, topo_texto:e.target.value})} />
               <span className="label">Texto de Promoção:</span><input className="input" value={form.titulo || previewTitulo} onChange={e=>setForm({...form, titulo:e.target.value})} />
@@ -218,7 +209,6 @@ export default function Painel(){
             </div>
           </>)}
         </div>
-
         <div className="preview-card">
           <h3>Pré-visualização em tempo real</h3>
           <div className="tv-mock">
@@ -228,7 +218,7 @@ export default function Painel(){
               {cfg.mostrar_selo && previewSelo && <div className="tv-selo">{previewSelo}</div>}
               {cfg.mostrar_titulo && <div className="tv-titulo">{previewTitulo}</div>}
               <div style={{display:'flex',gap:8,alignItems:'center',marginTop:6}}>{previewAntigo && <span style={{textDecoration:'line-through',color:'#ddd',fontSize:14}}>{previewAntigo}</span>}<span className="tv-preco" style={{color:cfg.cor_preco}}>{previewPreco}</span></div>
-              {cfg.mostrar_instagram && cfg.instagram_nome && <div style={{fontSize:11,marginTop:6}}>📸 {cfg.instagram_nome} {cfg.mostrar_whatsapp && cfg.whatsapp_loja ? ` • 📱 ${formataWhats(cfg.whatsapp_loja)}` : ''}</div>}
+              {cfg.mostrar_instagram && cfg.instagram_nome && <div style={{fontSize:11,marginTop:6,display:'flex',gap:6,alignItems:'center'}}><InstaIcon size={14} /> {cfg.instagram_nome} {cfg.mostrar_whatsapp && cfg.whatsapp_loja ? (<><WhatsIcon size={14} /> {formataWhats(cfg.whatsapp_loja)}</>) : ''}</div>}
             </div>
             {cfg.mostrar_ticker && <div className="tv-ticker" style={{background:'#000', color:cfg.cor_preco, borderTop:`3px solid ${cfg.cor_topo}`}}><span>{cfg.ticker_texto}</span></div>}
           </div>
@@ -239,6 +229,6 @@ export default function Painel(){
       )}
     </div>
   </div>
-  <div className="barra-fixa"><button className="btn btn-dark" onClick={()=>setMenu('visao')}>Salvar Alterações</button><button className="btn btn-blue" onClick={salvarTudo}>Salvar Alterações</button></div>
+  <div className="barra-fixa"><button className="btn btn-blue" style={{width:'100%',padding:14,fontSize:14}} onClick={salvarTudo}>💾 Salvar Alterações</button></div>
   </>)
 }
