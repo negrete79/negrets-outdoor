@@ -12,8 +12,8 @@ function normalizaWhats(s, mensagem) {
   if (!n) n = '31982517147'
   const numero = n.length === 13 ? n : `55${n}`
   return mensagem
-    ? `https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`
-    : `https://wa.me/${numero}`
+    ? `https://wa.me{numero}?text=${encodeURIComponent(mensagem)}`
+    : `https://wa.me{numero}`
 }
 
 function formataWhats(s) {
@@ -32,7 +32,7 @@ function normalizaInsta(s) {
 
 function qrUrl(link) {
   if (!link) return ''
-  return `https://api.qrserver.com/v1/create-qr-code/?size=800x800&margin=1&ecc=M&data=${encodeURIComponent(link)}`
+  return `https://qrserver.com{encodeURIComponent(link)}`
 }
 
 function linkDoQR(cfg, videoAtual) {
@@ -51,24 +51,24 @@ function tipoVideo(url) {
   if (yt) {
     return {
       tipo: 'youtube',
-      id: yt[1],
-      embed: `https://www.youtube.com/embed/${yt[1]}?autoplay=1&mute=1&loop=1&playlist=${yt[1]}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&fs=0`,
+      id: yt,
+      embed: `https://youtube.com{yt}?autoplay=1&mute=1&loop=1&playlist=${yt}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&fs=0`,
     }
   }
   const drive = u.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/)
   if (drive) {
     return {
       tipo: 'mp4',
-      src: `https://drive.google.com/uc?export=download&id=${drive[1]}`,
+      src: `https://google.com{drive}`,
     }
   }
-  if (u.includes('drive.google.com') && u.includes('id=')) {
+  if (u.includes('://google.com') && u.includes('id=')) {
     try {
       const id = new URLSearchParams(u.split('?')[1]).get('id')
       if (id) {
         return {
           tipo: 'mp4',
-          src: `https://drive.google.com/uc?export=download&id=${id}`,
+          src: `https://google.com{id}`,
         }
       }
     } catch (e) {}
@@ -82,8 +82,56 @@ function thumb(url) {
   const m = (url || '').match(
     /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
   )
-  if (m) return `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`
+  if (m) return `https://ytimg.com{m}/hqdefault.jpg`
   return url || ''
+}
+
+function IconeWhatsApp() {
+  return (
+    <svg viewBox="0 0 48 48" width="100%" height="100%">
+      <rect width="48" height="48" rx="10" fill="#25D366" />
+      <path
+        fill="#FFF"
+        d="M24 9.5c-8 0-14.5 6.4-14.5 14.3 0 2.5.7 5 1.9 7.2L9.3 38.5l7.8-2c2.1 1.1 4.5 1.7 6.9 1.7 8 0 14.5-6.4 14.5-14.3S32 9.5 24 9.5zm8.4 20.2c-.4 1-2.1 1.9-2.9 2-.8.1-1.7.2-2.8-.2-.7-.2-1.5-.5-2.6-1-4.5-1.9-7.4-6.5-7.6-6.8-.2-.3-1.8-2.4-1.8-4.6s1.1-3.2 1.5-3.7c.4-.4.9-.5 1.2-.5h.9c.3 0 .7-.1 1 .8.4.9 1.3 3.2 1.4 3.4.1.2.2.5 0 .8-.1.3-.2.5-.4.7-.2.2-.4.5-.6.7-.2.2-.4.4-.2.8.2.4 1 1.7 2.2 2.7 1.5 1.3 2.8 1.7 3.2 1.9.4.2.6.2.9-.1.2-.3 1-1.2 1.3-1.6.3-.4.5-.3.9-.2.4.1 2.4 1.1 2.8 1.3.4.2.7.3.8.5.1.2.1 1.1-.3 2.1z"
+      />
+    </svg>
+  )
+}
+
+function IconeInstagram() {
+  return (
+    <svg viewBox="0 0 48 48" width="100%" height="100%">
+      <defs>
+        <radialGradient id="igGrad" cx="30%" cy="107%" r="150%">
+          <stop offset="0%" stopColor="#fdf497" />
+          <stop offset="5%" stopColor="#fdf497" />
+          <stop offset="45%" stopColor="#fd5949" />
+          <stop offset="60%" stopColor="#d6249f" />
+          <stop offset="90%" stopColor="#285AEB" />
+        </radialGradient>
+      </defs>
+      <rect width="48" height="48" rx="10" fill="url(#igGrad)" />
+      <rect
+        x="11"
+        y="11"
+        width="26"
+        height="26"
+        rx="7"
+        fill="none"
+        stroke="#FFF"
+        strokeWidth="2.8"
+      />
+      <circle
+        cx="24"
+        cy="24"
+        r="6.2"
+        fill="none"
+        stroke="#FFF"
+        strokeWidth="2.8"
+      />
+      <circle cx="32.2" cy="15.8" r="1.7" fill="#FFF" />
+    </svg>
+  )
 }
 
 export default function Outdoor() {
@@ -96,7 +144,7 @@ export default function Outdoor() {
     mostrar_titulo: true,
     whatsapp_loja: '31982517147',
     whatsapp_mensagem: 'Olá! Vim pela TV',
-    instagram_url: 'https://instagram.com/negrets.celulares',
+    instagram_url: 'https://instagram.com',
     instagram_nome: '@negrets.celulares',
     fonte_titulo: "'Anton', sans-serif",
     fonte_texto: "'Inter', sans-serif",
@@ -120,7 +168,6 @@ export default function Outdoor() {
   const [falhou, setFalhou] = useState(false)
   const [mostraPlay, setMostraPlay] = useState(false)
   const [progresso, setProgresso] = useState(0)
-  const [horaAtual, setHoraAtual] = useState('')
   const videoRef = useRef(null)
 
   const carregar = useCallback(async () => {
@@ -142,19 +189,6 @@ export default function Outdoor() {
     return () => clearInterval(t)
   }, [carregar])
 
-  // Relógio discreto no topo para dar sensação de transmissão ao vivo
-  useEffect(() => {
-    const atualizarHora = () => {
-      const agora = new Date()
-      setHoraAtual(
-        agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
-      )
-    }
-    atualizarHora()
-    const t = setInterval(atualizarHora, 15000)
-    return () => clearInterval(t)
-  }, [])
-
   const videosAtivos = useMemo(() => videos.filter((v) => v.ativo), [videos])
   const videoAtual = videosAtivos.length
     ? videosAtivos[indice % videosAtivos.length]
@@ -174,9 +208,10 @@ export default function Outdoor() {
     [proximoVideo]
   )
 
-  // Controle do Slider quando em modo propaganda ou sem vídeo
   const imagensSlider = useMemo(() => {
-    const lista = Array.isArray(cfg.slider_imagens) ? cfg.slider_imagens.filter(Boolean) : []
+    const lista = Array.isArray(cfg.slider_imagens)
+      ? cfg.slider_imagens.filter(Boolean)
+      : []
     if (lista.length > 0) return lista
     if (cfg.propaganda_imagem_url) return [cfg.propaganda_imagem_url]
     return []
@@ -191,14 +226,12 @@ export default function Outdoor() {
     return () => clearInterval(t)
   }, [usarPropaganda, imagensSlider.length, cfg.slider_intervalo])
 
-  // Reset de estados na troca de vídeo
   useEffect(() => {
     setFalhou(false)
     setMostraPlay(false)
     setProgresso(0)
   }, [videoAtual?.id, indice])
 
-  // Autoplay forçado para MP4
   useEffect(() => {
     if (vInfo.tipo !== 'mp4' || usarPropaganda) return
     const v = videoRef.current
@@ -211,7 +244,6 @@ export default function Outdoor() {
     }
   }, [videoAtual?.id, indice, vInfo.tipo, usarPropaganda])
 
-  // Pula automaticamente se der erro no carregamento
   useEffect(() => {
     if (!falhou) return
     const t = setTimeout(() => {
@@ -221,7 +253,6 @@ export default function Outdoor() {
     return () => clearTimeout(t)
   }, [falhou])
 
-  // Barra de progresso e temporizador do vídeo atual
   useEffect(() => {
     if (!videoAtual || usarPropaganda) return
     const dur = (Number(videoAtual.duracao) || 30) * 1000
@@ -258,8 +289,6 @@ export default function Outdoor() {
     : []
 
   const linkQR = linkDoQR(cfg, videoAtual)
-  const qrX = videoAtual?.qr_x ?? 83
-  const qrY = videoAtual?.qr_y ?? 62
   const isInsta = cfg.qr_tipo === 'instagram'
   const whatsExibicao = formataWhats(
     usarPropaganda
@@ -271,41 +300,12 @@ export default function Outdoor() {
     : cfg.ticker_texto
 
   const css = `
-    @import url('https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;700;800;900&display=swap');
+    @import url('https://googleapis.com');
     * { box-sizing: border-box; user-select: none; }
-    body { margin: 0; background: #000; overflow: hidden; }
+    body { margin: 0; background: #0b1324; overflow: hidden; }
 
     @keyframes fadeSlideUp {
-      0% { opacity: 0; transform: translateY(28px) scale(0.98); filter: blur(4px); }
-      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+      0% { opacity: 0; transform: translateY(22px); }
+      100% { opacity: 1; transform: translateY(0); }
     }
 
-    @keyframes fadeScaleIn {
-      0% { opacity: 0; transform: scale(1.06); }
-      100% { opacity: 1; transform: scale(1); }
-    }
-
-    @keyframes kenBurns {
-      0% { transform: scale(1) translate(0, 0); }
-      50% { transform: scale(1.08) translate(-1%, -1%); }
-      100% { transform: scale(1) translate(0, 0); }
-    }
-
-    @keyframes pulseBadge {
-      0%, 100% { transform: scale(1); box-shadow: 0 6px 20px rgba(255, 0, 0, 0.45); }
-      50% { transform: scale(1.05); box-shadow: 0 8px 28px rgba(255, 0, 0, 0.75); }
-    }
-
-    @keyframes priceGlow {
-      0%, 100% { filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.85)); }
-      50% { filter: drop-shadow(0 4px 26px rgba(255, 215, 0, 0.45)); }
-    }
-
-    @keyframes marquee {
-      0% { transform: translateX(0%); }
-      100% { transform: translateX(-50%); }
-    }
-
-    .tv {
-      width: 100vw;
-      height: 100vh;
