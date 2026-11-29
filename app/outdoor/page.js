@@ -21,7 +21,12 @@ export default function Outdoor(){
   const [index, setIndex] = useState(0)
   const videoRef = useRef(null)
   const [tempoReal, setTempoReal] = useState(null)
-  const [cfg, setCfg] = useState({ topo_texto:'NEGRET\'S CELULARES - BLACK FRIDAY', cor_topo:'#FFD700', cor_texto_topo:'#000000', cor_preco:'#FFD700', cor_progresso:'#FFD700', ticker_texto:'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola' })
+  const [cfg, setCfg] = useState({ topo_texto:'NEGRET\'S CELULARES - OFERTAS', cor_topo:'#FFD700', cor_texto_topo:'#000000', cor_preco:'#FFD700', cor_progresso:'#FFD700', ticker_texto:'TROCA DE TELA R$ 99 - Apple - Samsung - Motorola', mostrar_whatsapp:true, mostrar_qr:true, mostrar_contador:true, mostrar_selo:true, mostrar_ticker:true, mostrar_titulo:true })
+  const [mostrarBtn, setMostrarBtn] = useState(true)
+  const [travado, setTravado] = useState(true)
+  const [toques, setToques] = useState(0)
+  const timerBtn = useRef(null)
+
   const carregar = async () => {
     const { data } = await supabase.from('videos').select('*').eq('ativo', true).order('ordem', {ascending:true})
     if(!data) return
@@ -29,8 +34,26 @@ export default function Outdoor(){
     if(data.length > 0) setIndex(i => i >= data.length ? 0 : i)
     if(data.length === 0) setVideos([])
   }
-  const carregarCfg = async () => { const { data } = await supabase.from('config').select('*').eq('id',1).single(); if(data) setCfg(data) }
+  const carregarCfg = async () => { const { data } = await supabase.from('config').select('*').eq('id',1).single(); if(data) setCfg(prev=>({...prev, ...data})) }
   useEffect(()=>{ carregar(); carregarCfg(); const t=setInterval(()=>{ carregar(); carregarCfg() },7000); return ()=>clearInterval(t) },[])
+
+  // Botão some em 5s
+  const acordarBtn = () => {
+    if(travado) return
+    setMostrarBtn(true)
+    if(timerBtn.current) clearTimeout(timerBtn.current)
+    timerBtn.current = setTimeout(()=> setMostrarBtn(false), 5000)
+  }
+  useEffect(()=>{ timerBtn.current = setTimeout(()=> setMostrarBtn(false), 5000); return ()=> clearTimeout(timerBtn.current) },[])
+  // Destrava com 5 toques rápidos no canto - ninguém mexe sem querer
+  const tentarDestravar = () => {
+    if(!travado) return
+    const n = toques + 1
+    setToques(n)
+    if(n >= 5){ setTravado(false); setToques(0); setMostrarBtn(true); timerBtn.current = setTimeout(()=> setMostrarBtn(false), 5000) }
+    setTimeout(()=> setToques(0), 2000)
+  }
+
   const vAtual = videos.length ? videos[index % videos.length] : null
   const duracao = vAtual ? (parseInt(vAtual.duracao) || 60) : 60
   useEffect(()=>{ setTempoReal(null) },[index, vAtual?.id])
@@ -49,7 +72,8 @@ export default function Outdoor(){
   },[videos.length])
   useEffect(()=>{ const c2 = supabase.channel('videos-mudou').on('postgres_changes',{event:'*',schema:'public',table:'videos'},()=>{ carregar() }).subscribe(); return ()=> supabase.removeChannel(c2) },[])
   useEffect(()=>{ const c3 = supabase.channel('config-mudou').on('postgres_changes',{event:'*',schema:'public',table:'config'},()=>{ carregarCfg() }).subscribe(); return ()=> supabase.removeChannel(c3) },[])
-  const telaCheia = () => { document.documentElement.requestFullscreen?.() }
+  const telaCheia = () => { document.documentElement.requestFullscreen?.(); setTravado(true); setMostrarBtn(false) }
+  const travar = () => { setTravado(true); setMostrarBtn(false) }
 
   const css = `
     *{margin:0;padding:0;box-sizing:border-box} html,body{background:#000;overflow:hidden}
@@ -60,7 +84,9 @@ export default function Outdoor(){
     .topo{position:absolute;top:0;left:0;right:0;font-weight:900;text-align:center;padding:12px 8px;font-size:22px;z-index:10;background:${cfg.cor_topo};color:${cfg.cor_texto_topo}}
     .whats{position:absolute;top:62px;left:12px;background:#fff;color:#000;border-radius:999px;padding:8px 12px;font-weight:900;z-index:10;font-size:14px}
     .badge{position:absolute;top:62px;right:12px;background:#FF0000;color:#fff;font-weight:900;padding:8px 14px;border-radius:999px;z-index:10}
-    .btn-full{position:absolute;top:100px;right:12px;background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:6px 10px;font-size:11px;z-index:20;cursor:pointer}
+    .btn-full{position:absolute;top:100px;right:12px;background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:8px 12px;font-size:11px;z-index:30;cursor:pointer;transition:opacity .3s}
+    .btn-travar{position:absolute;top:136px;right:12px;background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:8px 12px;font-size:11px;z-index:30;cursor:pointer}
+    .cadeado{position:absolute;top:8px;left:8px;z-index:30;opacity:.25;font-size:12px;cursor:pointer;padding:10px}
     .bottom{position:absolute;left:0;right:0;bottom:0;z-index:10;color:#fff;padding:0 20px 14px;display:flex;gap:16px;align-items:flex-end}
     .left{flex:1;min-width:0} .titulo{font-size:56px;font-weight:900;line-height:.95;text-shadow:0 4px 20px #000;text-transform:uppercase}
     .precos{display:flex;align-items:center;gap:12px;margin:8px 0;flex-wrap:wrap} .antigo{font-size:26px;color:#ddd;text-decoration:line-through;text-shadow:0 2px 8px #000} .novo{font-size:64px;font-weight:900;color:${cfg.cor_preco};line-height:1;text-shadow:0 4px 20px #000} .pix{background:#22c55e;color:#fff;font-weight:900;padding:8px 16px;border-radius:999px;font-size:16px}
@@ -76,13 +102,14 @@ export default function Outdoor(){
   const whats = v.whatsapp ? formataWhats(v.whatsapp) : ''
   const selo = (v.selo || '').trim()
   const pagamento = (v.pagamento || '').trim()
-  return (<><style>{css}</style><div className="tv">
+  return (<><style>{css}</style><div className="tv" onClick={acordarBtn}>
     <div className="bg">{emb.type==='yt' ? <div className="yt"><iframe key={v.id+'-'+index} src={emb.src} allow="autoplay; encrypted-media" allowFullScreen /></div> : <video ref={videoRef} key={v.id+'-'+index} src={emb.src} autoPlay muted playsInline onEnded={()=> setIndex(i => (i+1) % videos.length)} onLoadedMetadata={e=>{ if(e.target.duration) setTempoReal(Math.ceil(e.target.duration)) }} />}</div>
     <div className="sombra" /><div className="topo">{cfg.topo_texto}</div>
-    {whats && <div className="whats">WhatsApp {whats}</div>}
-    {selo && <div className="badge">{selo}</div>}
-    <button className="btn-full" onClick={telaCheia}>⛶ TELA CHEIA</button>
-    <div className="bottom"><div className="left"><div className="titulo">{v.titulo}</div><div className="precos">{v.preco_antigo && <span className="antigo">{v.preco_antigo}</span>}{v.preco_novo && <span className="novo">{v.preco_novo}</span>}{pagamento && <span className="pix">{pagamento}</span>}</div><div style={{fontSize:13,opacity:.9}}>{index+1} / {videos.length} • ⏱️ {duracao}s {tempoReal ? `(vídeo tem ${tempoReal}s)` : ''}</div><div className="barra"><div key={v.id+'-'+index} style={{animationDuration: duracao+'s'}} /></div><div className="ticker"><span>{v.titulo} por {v.preco_novo} - {cfg.ticker_texto} {pagamento ? ' - '+pagamento : ''} -&nbsp;</span></div></div>
-    {qr && <div className="qr"><img src={qr} alt="QR" /></div>}</div>
+    {cfg.mostrar_whatsapp && whats && <div className="whats">WhatsApp {whats}</div>}
+    {cfg.mostrar_selo && selo && <div className="badge">{selo}</div>}
+    {mostrarBtn && !travado && <><button className="btn-full" onClick={(e)=>{e.stopPropagation(); telaCheia()}}>⛶ TELA CHEIA</button><button className="btn-travar" onClick={(e)=>{e.stopPropagation(); travar()}}>🔒 TRAVAR</button></>}
+    {travado && <div className="cadeado" onClick={(e)=>{e.stopPropagation(); tentarDestravar()}}>🔒</div>}
+    <div className="bottom"><div className="left">{cfg.mostrar_titulo && <div className="titulo">{v.titulo}</div>}<div className="precos">{v.preco_antigo && <span className="antigo">{v.preco_antigo}</span>}{v.preco_novo && <span className="novo">{v.preco_novo}</span>}{pagamento && <span className="pix">{pagamento}</span>}</div>{cfg.mostrar_contador && <div style={{fontSize:13,opacity:.9}}>{index+1} / {videos.length} • ⏱️ {duracao}s {tempoReal ? `(vídeo tem ${tempoReal}s)` : ''}</div>}<div className="barra"><div key={v.id+'-'+index} style={{animationDuration: duracao+'s'}} /></div>{cfg.mostrar_ticker && <div className="ticker"><span>{cfg.mostrar_titulo ? v.titulo+' por '+v.preco_novo+' - ' : ''}{cfg.ticker_texto} {pagamento ? ' - '+pagamento : ''} -&nbsp;</span></div>}</div>
+    {cfg.mostrar_qr && qr && <div className="qr"><img src={qr} alt="QR" /></div>}</div>
   </div></>)
 }
