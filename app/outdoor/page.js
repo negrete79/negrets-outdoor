@@ -144,7 +144,7 @@ export default function Outdoor(){
     .video-wrap iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:177.78vh;height:100vh;min-width:100vw;min-height:56.25vw;border:0;pointer-events:none}
     .video-wrap .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     .fume{position:absolute;inset:0;z-index:5;pointer-events:none;background:linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.3) 32%, transparent 55%, rgba(0,0,0,0.2) 100%)}
-    .info{position:absolute;left:0;right:0;bottom:0;z-index:60;padding:1.8vw 2.2vw 1.4vw;pointer-events:none;padding-right:200px}
+    .info{position:absolute;left:0;right:0;bottom:0;z-index:60;padding:1.8vw 2.2vw 1.4vw;pointer-events:none;padding-right:170px}
     .marca{font-size:1.1vw;font-weight:800;letter-spacing:2px;color:#FFD700;text-transform:uppercase}
     .titulo{font-size:4.2vw;font-weight:900;line-height:.92;text-transform:uppercase;text-shadow:0 4px 24px rgba(0,0,0,.7);margin-top:.3vw}
     .preco-row{display:flex;gap:1.2vw;align-items:baseline;margin-top:.6vw}
@@ -153,16 +153,14 @@ export default function Outdoor(){
     .pagamento{font-size:1.4vw;font-weight:800;margin-top:.3vw;background:rgba(0,0,0,.45);display:inline-block;padding:.3vw .8vw;border-radius:999px}
     .selos{position:absolute;top:1.2vw;right:1.5vw;z-index:60;display:flex;gap:.5vw}
     .selo{background:#FF0000;color:#fff;font-weight:900;font-size:1.1vw;padding:.45vw 1vw;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
-    /* QR APRUMADO - IGUAL O DESENHO APROVADO */
-    .qr-card{position:absolute;z-index:150;right:0;bottom:0;width:178px;background:#fff;border-radius:14px 14px 0 0;padding:12px 12px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:-6px 0 20px rgba(0,0,0,.35);transform:none !important;rotate:0deg !important}
-    .qr-wrap{position:relative;width:118px;height:118px;transform:none !important}
-    .qr-wrap img{width:118px;height:118px;display:block;border-radius:6px}
-    .qr-logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:10px;overflow:hidden;background:#fff;padding:2px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
-    .qr-card .cta{font-weight:900;font-size:.85vw;padding:6px 12px;border-radius:999px;white-space:nowrap;color:#fff;display:flex;align-items:center;gap:6px}
-    /* BARRA VAI SÓ ATÉ O QR */
+    .qr-card{position:absolute;z-index:150;right:14px;bottom:10px;width:132px;background:#fff;border-radius:14px;padding:10px 10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 6px 20px rgba(0,0,0,.35);transform:none;rotate:0deg}
+    .qr-wrap{position:relative;width:88px;height:88px;transform:none}
+    .qr-wrap img{width:88px;height:88px;display:block;border-radius:6px}
+    .qr-logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:8px;overflow:hidden;background:#fff;padding:2px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+    .qr-card .cta{font-weight:900;font-size:.75vw;padding:5px 10px;border-radius:999px;white-space:nowrap;color:#fff;display:flex;align-items:center;gap:6px}
     .rodape{position:relative;z-index:100;flex-shrink:0;background:#000}
-    .progress{height:4px;background:#222;margin-right:178px}
-    .ticker-row{height:42px;display:flex;align-items:center;gap:14px;padding:0 16px;padding-right:190px}
+    .progress{height:4px;background:#222;margin-right:160px}
+    .ticker-row{height:42px;display:flex;align-items:center;gap:14px;padding:0 16px;padding-right:162px}
     .live{background:#FFD700;color:#000;font-weight:900;font-size:.9vw;padding:4px 10px;border-radius:999px;flex-shrink:0;display:flex;align-items:center;gap:6px}
     .live i{width:8px;height:8px;background:#FF0000;border-radius:50%;display:inline-block;animation:pulseDot 1s infinite}
     .ticker{flex:1;overflow:hidden;white-space:nowrap}
