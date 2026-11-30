@@ -68,6 +68,22 @@ alter table public.config add column if not exists cor_faixa_oferta_fundo text d
 alter table public.config add column if not exists cor_faixa_oferta_texto text default '#0A1E3C';
 alter table public.config add column if not exists cor_barra_progresso text default '#FFC98A';
 
+-- ---------- painel de LED (letreiro em tela cheia quando não há vídeo) ----------
+-- "videos_ativo" falso desliga os vídeos da TV; "letreiro_led_ativo" ligado faz a TV
+-- inteira virar um letreiro de LED nesse momento.
+alter table public.config add column if not exists videos_ativo boolean default true;
+alter table public.config add column if not exists letreiro_led_ativo boolean default false;
+alter table public.config add column if not exists letreiro_led_texto text default 'AUMENTE SUAS VENDAS';
+alter table public.config add column if not exists letreiro_led_texto2 text default '';
+alter table public.config add column if not exists letreiro_led_modelo text default 'pontos';            -- pontos | neon | classico | contorno | bloco
+alter table public.config add column if not exists letreiro_led_animacao text default 'rolar_esquerda'; -- rolar_esquerda | rolar_direita | piscar | estatico
+alter table public.config add column if not exists letreiro_led_piscar boolean default false;           -- pisca junto com o rolar/parado
+alter table public.config add column if not exists letreiro_led_velocidade integer default 10;          -- segundos para atravessar a tela
+alter table public.config add column if not exists letreiro_led_cor_fundo text default '#04071C';
+alter table public.config add column if not exists letreiro_led_cor_texto text default '#FFFFFF';
+alter table public.config add column if not exists letreiro_led_cor_acento text default '#2A46FF';      -- brilho, borda de pontos e sombra
+alter table public.config add column if not exists letreiro_led_tamanho integer default 90;             -- px da letra principal
+
 -- ---------- tabela de vídeos: campos que a TV já mostra ----------
 alter table public.videos add column if not exists titulo text default '';
 alter table public.videos add column if not exists video_url text default '';
