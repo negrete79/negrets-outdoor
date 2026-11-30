@@ -268,8 +268,8 @@ html,body{margin:0;background:#000;overflow:hidden;height:100%}
 /* A janela do texto começa depois do QR Code: o letreiro some ali em vez de passar por trás do código */
 .faixa-janela{flex:1;min-width:0;overflow:hidden;white-space:nowrap;margin-left:12px}
 @media (orientation: landscape){.faixa-janela{margin-left:var(--faixa-pad)}}
-.faixa-track{display:flex;width:max-content;white-space:nowrap;will-change:transform;animation:var(--anim-letreiro) var(--vel-letreiro) linear infinite}
-.faixa-track span{font-weight:900;white-space:nowrap;padding-right:0px;font-family:var(--fonte-letreiro);font-size:var(--tam-letreiro);color:var(--cor-faixa-texto)}
+.faixa-track{display:flex;white-space:nowrap;will-change:transform;animation:var(--anim-letreiro) var(--vel-letreiro) linear infinite}
+.faixa-track span{font-weight:900;white-space:nowrap;padding-right:20px;font-family:var(--fonte-letreiro);font-size:var(--tam-letreiro);color:var(--cor-faixa-texto)}
 .rodape{position:absolute;left:0;right:0;bottom:0;z-index:11;height:var(--rodape-h);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:var(--tam-rodape);padding:0 16px;text-align:center;white-space:nowrap;overflow:hidden;background:var(--cor-rodape);color:var(--cor-rodape-texto);font-family:var(--fonte-letreiro)}
 .rodape span{overflow:hidden;text-overflow:ellipsis}
 .progress{position:absolute;left:0;right:0;bottom:calc(var(--base-b) + var(--faixa-h));z-index:12;height:4px;background:rgba(255,255,255,.25)}
@@ -544,7 +544,17 @@ export default function Outdoor() {
   const corFaixaTexto = cor(cfg.cor_letreiro_texto || cfg.cor_faixa_oferta_texto, '#0A1E3C')
 
   // Uma cópia do texto precisa ser mais larga que a tela, senão o letreiro dá um salto no fim
-  const trechoLetreiro = ((textoLetreiro || "").trim() + "   ").repeat(4);
+  useEffect(() => {
+    const calcular = () => {
+      const larguraCopiada = textoLetreiro.length * tamLetreiro * 0.62 + 80
+      setCopias(limita(Math.ceil((window.innerWidth * 1.1) / larguraCopiada), 2, 24))
+    }
+    calcular()
+    window.addEventListener('resize', calcular)
+    return () => window.removeEventListener('resize', calcular)
+  }, [textoLetreiro, tamLetreiro])
+  const trechoLetreiro = `${textoLetreiro}   •   `
+
   const variaveis = {
     '--cor-topo': cor(cfg.cor_topo_fundo, '#FFC98A'),
     '--cor-topo-texto': cor(cfg.cor_topo_texto, '#0A1E3C'),
@@ -554,9 +564,6 @@ export default function Outdoor() {
     '--cor-titulo': cor(cfg.cor_titulo, '#FFC98A'),
     '--cor-preco': cor(cfg.cor_preco, '#FFC98A'),
     '--cor-preco-antigo': cor(cfg.cor_preco_antigo, '#FFFFFF'),
-    '--cor-faixa': corFaixaFundo,
-    '--cor-faixa-texto': corFaixaTexto,
-    '--cor-rodape': cor(cfg.cor_rodape_fundo, '#0A1E3C'),
     '--cor-faixa': corFaixaFundo,
     '--cor-faixa-texto': corFaixaTexto,
     '--cor-rodape': cor(cfg.cor_rodape_fundo, '#0A1E3C'),
@@ -660,8 +667,8 @@ export default function Outdoor() {
           <div className="faixa">
             <div className="faixa-janela">
               <div className="faixa-track">
-                <span>{trechoLetreiro}</span>
-                <span>{trechoLetreiro}</span>
+                <span>{Array(copias).fill(trechoLetreiro).join('')}</span>
+                <span>{Array(copias).fill(trechoLetreiro).join('')}</span>
               </div>
             </div>
           </div>
