@@ -21,7 +21,12 @@ const COLUNAS_NOVAS = [
   'videos_ativo', 'letreiro_led_ativo', 'letreiro_led_texto', 'letreiro_led_texto2',
   'letreiro_led_modelo', 'letreiro_led_animacao', 'letreiro_led_piscar', 'letreiro_led_velocidade',
   'letreiro_led_cor_fundo', 'letreiro_led_cor_texto', 'letreiro_led_cor_acento', 'letreiro_led_tamanho',
+  'letreiro_led_layout', 'letreiro_led_orientacao', 'letreiro_led_fonte', 'letreiro_led_gradiente',
+  'letreiro_led_cor_fundo2', 'letreiro_led_imagens', 'letreiro_led_imagem_intervalo', 'letreiro_led_imagem_ajuste',
 ]
+
+// Bucket onde as imagens do painel de LED ficam guardadas (criado pelo sql/storage_bucket.sql)
+const BUCKET_IMAGENS = 'imagens'
 
 // Na tela da TV, a letra do cabeçalho e do letreiro é multiplicada por isto.
 // Aqui no painel os controles mostram o tamanho real em pixels.
@@ -71,6 +76,11 @@ const MODELOS_LED = [
   { id: 'classico', rotulo: 'Clássico' },
   { id: 'contorno', rotulo: 'Contorno' },
   { id: 'bloco', rotulo: 'Bloco' },
+  { id: 'matriz', rotulo: 'Matriz de pontos' },
+  { id: 'plasma', rotulo: 'Plasma' },
+  { id: 'cromo', rotulo: 'Cromo' },
+  { id: 'sombra3d', rotulo: '3D' },
+  { id: 'onibus', rotulo: 'Ônibus' },
 ]
 
 // Animações do painel de LED
@@ -81,17 +91,45 @@ const ANIMACOES_LED = [
   { id: 'estatico', rotulo: 'Parado' },
 ]
 
+// Layouts do painel de LED: como o letreiro e as imagens dividem a tela
+const LAYOUTS_LED = [
+  { id: 'tela_cheia', rotulo: 'Tela cheia', dica: 'Só o letreiro, ocupando a TV inteira.' },
+  { id: 'ponto_onibus', rotulo: 'Ponto de ônibus', dica: 'Imagens em cima e faixa de letreiro embaixo, como nos painéis de parada.' },
+  { id: 'faixa', rotulo: 'Imagens + faixa', dica: 'Imagens na tela toda com uma faixa de letreiro na parte de baixo.' },
+  { id: 'sobre_imagem', rotulo: 'Letreiro sobre a imagem', dica: 'Letreiro grande no meio, por cima da imagem.' },
+]
+
+// Rotação do outdoor na TV
+const ORIENTACOES_LED = [
+  { id: 'auto', rotulo: 'Automática', dica: 'Segue a TV: deitada em tela deitada, em pé em tela vertical.' },
+  { id: 'horizontal', rotulo: 'Horizontal', dica: 'Sempre deitada. Se a TV estiver em pé, a imagem gira 90°.' },
+  { id: 'vertical', rotulo: 'Vertical (totem)', dica: 'Sempre em pé, estilo ponto de ônibus. Se a TV estiver deitada, a imagem gira 90°.' },
+]
+
+// Como a imagem preenche a área do painel
+const AJUSTES_IMG_LED = [
+  { id: 'cobrir', rotulo: 'Preencher (corta)' },
+  { id: 'conter', rotulo: 'Mostrar inteira (barras)' },
+]
+
 // Combinações de cores prontas do painel de LED (a primeira é a da foto da placa azul)
 const CORES_LED = [
   { nome: 'Azul placa', fundo: '#050A26', texto: '#FFFFFF', acento: '#2A46FF' },
   { nome: 'Vermelho', fundo: '#160404', texto: '#FFFFFF', acento: '#FF1E1E' },
   { nome: 'Verde', fundo: '#03140A', texto: '#FFFFFF', acento: '#00E676' },
-  { nome: 'Âmbar', fundo: '#140B00', texto: '#FFC400', acento: '#FF9500' },
+  { nome: 'Âmbar ônibus', fundo: '#140B00', texto: '#FFC400', acento: '#FF9500' },
   { nome: 'Ciano', fundo: '#021418', texto: '#FFFFFF', acento: '#00E5FF' },
   { nome: 'Roxo', fundo: '#0E0524', texto: '#FFFFFF', acento: '#B14EFF' },
   { nome: 'Gelo', fundo: '#06080C', texto: '#FFFFFF', acento: '#CFE8FF' },
   { nome: 'Alto brilho', fundo: '#FFD600', texto: '#141414', acento: '#141414' },
   { nome: 'Laranja', fundo: '#1C0800', texto: '#FFFFFF', acento: '#FF6D00' },
+  { nome: 'Rosa neon', fundo: '#12041A', texto: '#FFFFFF', acento: '#FF3DF2' },
+  { nome: 'Verde limão', fundo: '#0A1400', texto: '#D6FF4B', acento: '#7CFF00' },
+  { nome: 'Dourado', fundo: '#0D0900', texto: '#FFD700', acento: '#FFA000' },
+  { nome: 'Branco puro', fundo: '#0A0A0A', texto: '#FFFFFF', acento: '#FFFFFF' },
+  { nome: 'Magenta', fundo: '#16030F', texto: '#FFFFFF', acento: '#FF2E88' },
+  { nome: 'Turquesa', fundo: '#001412', texto: '#FFFFFF', acento: '#00FFC2' },
+  { nome: 'Cobalto', fundo: '#00091E', texto: '#9EC6FF', acento: '#1E6FFF' },
 ]
 
 const PADRAO = {
@@ -119,6 +157,14 @@ const PADRAO = {
   letreiro_led_cor_texto: '#FFFFFF',
   letreiro_led_cor_acento: '#2A46FF',
   letreiro_led_tamanho: 90,
+  letreiro_led_layout: 'tela_cheia',
+  letreiro_led_orientacao: 'auto',
+  letreiro_led_fonte: 'Anton',
+  letreiro_led_gradiente: false,
+  letreiro_led_cor_fundo2: '#0B1034',
+  letreiro_led_imagens: [],
+  letreiro_led_imagem_intervalo: 6,
+  letreiro_led_imagem_ajuste: 'cobrir',
 }
 
 const ytId = (url) => ((url || '').match(REGEX_YT) || [])[1] || ''
@@ -319,7 +365,7 @@ function CartaoPaleta({ nome, tag, cores, aoEscolher, aoApagar }) {
 }
 
 const css = `
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Archivo:wght@700;800;900&family=Alfa+Slab+One&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800;900&family=Lilita+One&family=Luckiest+Guy&family=Montserrat:wght@700;800;900&family=Poppins:wght@700;800;900&family=Righteous&family=Roboto+Condensed:wght@700&family=Russo+One&family=Titan+One&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Archivo:wght@700;800;900&family=Alfa+Slab+One&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800;900&family=Lilita+One&family=Luckiest+Guy&family=Montserrat:wght@700;800;900&family=Oswald:wght@600;700&family=Poppins:wght@700;800;900&family=Righteous&family=Roboto+Condensed:wght@700&family=Russo+One&family=Titan+One&display=swap');
 :root{--fundo:#0e1014;--card:#181a20;--caixa:#101216;--borda:#272b33;--texto:#f1f3f6;--suave:#9aa2b0;--azul:#7cc4ff;--verde:#25D366;--verm:#ff6b6b;--ambar:#FFC98A;--raio:14px}
 *{box-sizing:border-box} body{margin:0}
 .app{min-height:100vh;background:var(--fundo);font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--texto);font-size:14px;line-height:1.45}
@@ -471,12 +517,23 @@ input[type=range].slider{width:100%;accent-color:var(--azul);padding:0;border:0;
 }
 ${CSS_LED}
 /* Caixinha de teste do painel de LED, dentro da seção 4 */
-.led-caixa{position:relative;height:170px;border-radius:12px;overflow:hidden;border:1px solid #2b3039;background:#000}
+.led-caixa{position:relative;height:240px;border-radius:12px;overflow:hidden;border:1px solid #2b3039;background:#000}
 .cores-led{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .cores-led button{border:1px solid #2b3039;border-radius:10px;padding:10px 8px;text-align:center;cursor:pointer;background:var(--led-fundo, #000)}
 .cores-led button:hover{border-color:var(--azul)}
 .cores-led button b{display:block;font:900 16px 'Anton',Impact,sans-serif;text-transform:uppercase;letter-spacing:.03em}
 .cores-led button small{display:block;margin-top:3px;font-size:10px;color:#9aa2b0}
+/* imagens do painel de LED */
+.led-imagens{background:#0b0c10;border:1px solid #2b3039;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.led-imagens>b{font-size:14px}
+.led-imagens>small{color:var(--suave);font-size:12px;line-height:1.45}
+.led-imagens-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.led-img-item{position:relative;border:1px solid #2b3039;border-radius:10px;overflow:hidden;background:#000;aspect-ratio:16/10}
+.led-img-item img{width:100%;height:100%;object-fit:cover;display:block}
+.led-img-acoes{position:absolute;top:4px;right:4px;display:flex;gap:4px}
+.led-img-acoes button{width:26px;height:26px;border:0;border-radius:7px;background:rgba(0,0,0,.72);color:#fff;font:700 13px/1 Inter,sans-serif;cursor:pointer;padding:0}
+.led-img-acoes button:disabled{opacity:.35;cursor:default}
+.led-img-acoes button.perigo:hover{background:#B3001B}
 `
 
 export default function Admin() {
@@ -489,6 +546,8 @@ export default function Admin() {
   const [secaoAtiva, setSecaoAtiva] = useState('videos')
   const [previaVert, setPreviaVert] = useState(false)
   const [arrastando, setArrastando] = useState(false)
+  const [arrastandoImg, setArrastandoImg] = useState(false)
+  const [enviandoImg, setEnviandoImg] = useState(false)
   const [minhasPaletas, setMinhasPaletas] = useState([])
   const [nomePaleta, setNomePaleta] = useState('')
   const [ytLink, setYtLink] = useState('')
@@ -499,6 +558,7 @@ export default function Admin() {
   const colunasVideos = useRef(new Set())
   const timerMsg = useRef(null)
   const inputArquivo = useRef(null)
+  const inputImagens = useRef(null)
 
   // ---------- avisos ----------
   const avisa = useCallback((texto, tipo = 'ok', duracao = 4000) => {
@@ -695,6 +755,51 @@ export default function Admin() {
     const ok = await inserirVideo({ titulo: file.name.replace(/\.[^.]+$/, '').toUpperCase(), video_url: data.publicUrl })
     setEnviando(false)
     if (ok) avisa('✅ Vídeo enviado!')
+  }
+
+  // ---------- imagens do painel de LED ----------
+  const enviarImagensLed = async (files) => {
+    const lista = Array.from(files || []).filter((f) => /^image\//.test(f.type))
+    if (!lista.length) return avisa('Selecione arquivos de imagem (JPG, PNG, WebP ou GIF).', 'erro')
+    setEnviandoImg(true)
+    const urls = []
+    for (const arquivo of lista) {
+      const nome = `led-${Date.now()}-${arquivo.name.replace(/[^\w.-]+/g, '_')}`
+      const { error } = await supabase.storage.from(BUCKET_IMAGENS).upload(nome, arquivo, { cacheControl: '3600', upsert: false })
+      if (error) {
+        setEnviandoImg(false)
+        return avisa(`Erro no upload: ${error.message}. Se for "Bucket not found", rode o sql/storage_bucket.sql atualizado (ele cria também o bucket "imagens").`, 'erro', 9000)
+      }
+      urls.push(supabase.storage.from(BUCKET_IMAGENS).getPublicUrl(nome).data.publicUrl)
+    }
+    setEnviandoImg(false)
+    definir('letreiro_led_imagens', [...(cfg.letreiro_led_imagens || []), ...urls])
+    avisa(urls.length > 1 ? `✅ ${urls.length} imagens enviadas! Clique em Salvar para mandar para a TV.` : '✅ Imagem enviada! Clique em Salvar para mandar para a TV.')
+  }
+
+  const adicionarImagemUrl = () => {
+    const url = prompt('Cole o link da imagem (JPG, PNG ou WebP)')
+    if (!url || !url.trim()) return
+    definir('letreiro_led_imagens', [...(cfg.letreiro_led_imagens || []), url.trim()])
+  }
+
+  const moverImagemLed = (i, delta) => {
+    const lista = [...(cfg.letreiro_led_imagens || [])]
+    const alvo = i + delta
+    if (alvo < 0 || alvo >= lista.length) return
+    ;[lista[i], lista[alvo]] = [lista[alvo], lista[i]]
+    definir('letreiro_led_imagens', lista)
+  }
+
+  const removerImagemLed = (i) => {
+    definir('letreiro_led_imagens', (cfg.letreiro_led_imagens || []).filter((_, idx) => idx !== i))
+  }
+
+  // Arrastar e soltar imagens na caixa do painel de LED
+  const aoSoltarImagens = (e) => {
+    e.preventDefault()
+    setArrastandoImg(false)
+    if (e.dataTransfer.files?.length) enviarImagensLed(e.dataTransfer.files)
   }
 
   const salvarVideo = async (v, extra = {}) => {
@@ -990,7 +1095,7 @@ export default function Admin() {
             </div>
           </Secao>
 
-          <Secao id="led" numero="4" titulo="Painel de LED (sem vídeo)" descricao="Estilo placa de LED: quando não houver vídeo tocando, a TV inteira vira um letreiro luminoso, com texto rolando ou piscando. Para usar só o letreiro, desligue os vídeos na seção 1; deixado ligado, o painel também entra quando a lista de vídeos acabar.">
+          <Secao id="led" numero="4" titulo="Painel de LED (sem vídeo)" descricao="Quando não houver vídeo tocando, a TV inteira vira um letreiro luminoso — sozinho, com imagens passando em cima (estilo ponto de ônibus) ou por cima de uma foto. Você escolhe o formato, a rotação da tela, o modelo visual, as cores e a fonte. Para usar só o letreiro, desligue os vídeos na seção 1; deixado ligado, o painel também entra quando a lista de vídeos acabar.">
             <Alternar
               ativo={cfg.letreiro_led_ativo}
               aoMudar={(v) => definir('letreiro_led_ativo', v)}
@@ -1005,20 +1110,111 @@ export default function Admin() {
                 <Campo label="Segunda linha (opcional)" dica="Fica menor, embaixo da principal.">
                   <input value={cfg.letreiro_led_texto2 || ''} onChange={(e) => definir('letreiro_led_texto2', e.target.value)} placeholder="ENTRE 15% E 30%" />
                 </Campo>
-                <div className="linha">
-                  <Campo label="Modelo do painel">
-                    <div className="dir" style={{ flexWrap: 'wrap' }}>
-                      {MODELOS_LED.map((m) => (
-                        <button key={m.id} type="button" className={cfg.letreiro_led_modelo === m.id ? 'ativo' : ''} onClick={() => definir('letreiro_led_modelo', m.id)}>{m.rotulo}</button>
-                      ))}
+
+                <Campo label="Formato do painel" dica={(LAYOUTS_LED.find((l) => l.id === (cfg.letreiro_led_layout || 'tela_cheia')) || LAYOUTS_LED[0]).dica}>
+                  <div className="dir" style={{ flexWrap: 'wrap' }}>
+                    {LAYOUTS_LED.map((l) => (
+                      <button key={l.id} type="button" className={(cfg.letreiro_led_layout || 'tela_cheia') === l.id ? 'ativo' : ''} onClick={() => definir('letreiro_led_layout', l.id)}>{l.rotulo}</button>
+                    ))}
+                  </div>
+                </Campo>
+
+                {cfg.letreiro_led_layout !== 'tela_cheia' && (
+                  <div className="led-imagens">
+                    <b>🖼️ Imagens do painel</b>
+                    <small>As imagens passam sozinhas, uma depois da outra, como um slide. Envie do aparelho ou cole um link.</small>
+                    <div
+                      className={`drop${arrastandoImg ? ' sobre' : ''}`}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => inputImagens.current?.click()}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') inputImagens.current?.click() }}
+                      onDragOver={(e) => { e.preventDefault(); setArrastandoImg(true) }}
+                      onDragLeave={() => setArrastandoImg(false)}
+                      onDrop={aoSoltarImagens}
+                    >
+                      {enviandoImg ? 'Enviando as imagens… aguarde' : 'Arraste imagens aqui ou clique para escolher (JPG, PNG, WebP ou GIF)'}
                     </div>
-                  </Campo>
+                    <input
+                      ref={inputImagens}
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      hidden
+                      onChange={(e) => { enviarImagensLed(e.target.files); e.target.value = '' }}
+                    />
+                    <button type="button" className="botao escuro" onClick={adicionarImagemUrl}>🔗 Adicionar por link</button>
+                    {(cfg.letreiro_led_imagens || []).length > 0 && (
+                      <div className="led-imagens-grid">
+                        {(cfg.letreiro_led_imagens || []).map((url, i) => (
+                          <div key={`${i}-${url}`} className="led-img-item">
+                            <img src={url} alt={`Imagem ${i + 1} do painel`} />
+                            <div className="led-img-acoes">
+                              <button type="button" disabled={i === 0} title="Mover para antes" onClick={() => moverImagemLed(i, -1)}>↑</button>
+                              <button type="button" disabled={i === cfg.letreiro_led_imagens.length - 1} title="Mover para depois" onClick={() => moverImagemLed(i, 1)}>↓</button>
+                              <button type="button" className="perigo" title="Remover" onClick={() => removerImagemLed(i)}>✕</button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <div className="linha">
+                      <Faixa
+                        label="Tempo de cada imagem"
+                        min={2} max={60} valor={cfg.letreiro_led_imagem_intervalo} padrao={6}
+                        aoMudar={(v) => definir('letreiro_led_imagem_intervalo', v)}
+                        sufixo=" s"
+                      />
+                      <Campo label="Enquadramento da imagem">
+                        <div className="dir">
+                          {AJUSTES_IMG_LED.map((a) => (
+                            <button key={a.id} type="button" className={(cfg.letreiro_led_imagem_ajuste || 'cobrir') === a.id ? 'ativo' : ''} onClick={() => definir('letreiro_led_imagem_ajuste', a.id)}>{a.rotulo}</button>
+                          ))}
+                        </div>
+                      </Campo>
+                    </div>
+                    <small className="ajuda">Sem imagem na lista, a TV mostra só o letreiro, ocupando a tela inteira.</small>
+                  </div>
+                )}
+
+                <Campo label="Rotação do outdoor na TV" dica={(ORIENTACOES_LED.find((o) => o.id === (cfg.letreiro_led_orientacao || 'auto')) || ORIENTACOES_LED[0]).dica}>
+                  <div className="dir">
+                    {ORIENTACOES_LED.map((o) => (
+                      <button
+                        key={o.id}
+                        type="button"
+                        className={(cfg.letreiro_led_orientacao || 'auto') === o.id ? 'ativo' : ''}
+                        onClick={() => {
+                          definir('letreiro_led_orientacao', o.id)
+                          if (o.id === 'vertical') setPreviaVert(true)
+                          if (o.id === 'horizontal') setPreviaVert(false)
+                        }}
+                      >
+                        {o.rotulo}
+                      </button>
+                    ))}
+                  </div>
+                </Campo>
+
+                <Campo label="Modelo do painel">
+                  <div className="dir" style={{ flexWrap: 'wrap' }}>
+                    {MODELOS_LED.map((m) => (
+                      <button key={m.id} type="button" className={cfg.letreiro_led_modelo === m.id ? 'ativo' : ''} onClick={() => definir('letreiro_led_modelo', m.id)}>{m.rotulo}</button>
+                    ))}
+                  </div>
+                </Campo>
+                <div className="linha">
                   <Campo label="Animação">
                     <div className="dir" style={{ flexWrap: 'wrap' }}>
                       {ANIMACOES_LED.map((a) => (
                         <button key={a.id} type="button" className={cfg.letreiro_led_animacao === a.id ? 'ativo' : ''} onClick={() => definir('letreiro_led_animacao', a.id)}>{a.rotulo}</button>
                       ))}
                     </div>
+                  </Campo>
+                  <Campo label="Fonte do letreiro">
+                    <select value={cfg.letreiro_led_fonte || 'Anton'} onChange={(e) => definir('letreiro_led_fonte', e.target.value)}>
+                      {FONTES.map((f) => <option key={f} value={f}>{f}</option>)}
+                    </select>
                   </Campo>
                 </div>
                 {cfg.letreiro_led_animacao !== 'piscar' && (
@@ -1038,12 +1234,25 @@ export default function Admin() {
                   />
                   <Faixa label="Tamanho da letra" min={30} max={180} valor={cfg.letreiro_led_tamanho} padrao={90} aoMudar={(v) => definir('letreiro_led_tamanho', v)} sufixo=" px" />
                 </div>
+                <Alternar
+                  ativo={cfg.letreiro_led_gradiente === true}
+                  aoMudar={(v) => definir('letreiro_led_gradiente', v)}
+                  titulo="Fundo com gradiente"
+                  descricao="Mistura a cor do fundo com a segunda cor, na diagonal."
+                />
                 <div className="linha-3">
                   <SeletorCor label="Cor do fundo" valor={cfg.letreiro_led_cor_fundo} padrao="#04071C" aoMudar={(v) => definir('letreiro_led_cor_fundo', v)} />
-                  <SeletorCor label="Cor da letra" valor={cfg.letreiro_led_cor_texto} padrao="#FFFFFF" aoMudar={(v) => definir('letreiro_led_cor_texto', v)} />
+                  {cfg.letreiro_led_gradiente === true ? (
+                    <SeletorCor label="Segunda cor do fundo" valor={cfg.letreiro_led_cor_fundo2} padrao="#0B1034" aoMudar={(v) => definir('letreiro_led_cor_fundo2', v)} />
+                  ) : (
+                    <SeletorCor label="Cor da letra" valor={cfg.letreiro_led_cor_texto} padrao="#FFFFFF" aoMudar={(v) => definir('letreiro_led_cor_texto', v)} />
+                  )}
                   <SeletorCor label="Cor do brilho" valor={cfg.letreiro_led_cor_acento} padrao="#2A46FF" aoMudar={(v) => definir('letreiro_led_cor_acento', v)} />
                 </div>
-                <Campo label="Cores prontas" dica="A primeira é a da foto da placa azul.">
+                {cfg.letreiro_led_gradiente === true && (
+                  <SeletorCor label="Cor da letra" valor={cfg.letreiro_led_cor_texto} padrao="#FFFFFF" aoMudar={(v) => definir('letreiro_led_cor_texto', v)} />
+                )}
+                <Campo label="Cores prontas" dica="Toque em uma para aplicar as três cores de uma vez.">
                   <div className="cores-led">
                     {CORES_LED.map((c) => (
                       <button
@@ -1061,7 +1270,7 @@ export default function Admin() {
                 <div className="led-caixa">
                   <PainelLED cfg={cfg} demo />
                 </div>
-                <small className="ajuda">Prévia ao vivo do painel — na TV ele ocupa a tela inteira.</small>
+                <small className="ajuda">Prévia ao vivo do painel — na TV ele ocupa a tela inteira no formato escolhido acima.</small>
               </>
             )}
           </Secao>
