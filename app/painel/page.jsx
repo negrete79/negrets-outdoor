@@ -32,6 +32,18 @@ const CAMPOS_PALETA = [
 
 const FONTES = ['Anton', 'Archivo Black', 'Alfa Slab One', 'Bangers', 'Barlow Condensed', 'Bebas Neue', 'Fredoka', 'Inter', 'Lilita One', 'Luckiest Guy', 'Montserrat', 'Oswald', 'Poppins', 'Righteous', 'Roboto Condensed', 'Russo One', 'Titan One']
 
+// Seções da página, na ordem: alimentam o menu fixo de âncoras do topo
+const SECOES = [
+  { id: 'videos', numero: '1', rotulo: 'Vídeos' },
+  { id: 'lateral', numero: '2', rotulo: 'Barra lateral' },
+  { id: 'letreiro', numero: '3', rotulo: 'Letreiro' },
+  { id: 'qr', numero: '4', rotulo: 'QR Code' },
+  { id: 'rodape', numero: '5', rotulo: 'Rodapé' },
+  { id: 'redes', numero: '6', rotulo: 'WhatsApp e Instagram' },
+  { id: 'cores', numero: '7', rotulo: 'Paletas' },
+  { id: 'textos', numero: '8', rotulo: 'Textos' },
+]
+
 // Paletas profissionais: cada uma define a cor do painel (escura) e o destaque (claro).
 // O texto do cabeçalho e do letreiro usa a cor do painel sobre o destaque, e o rodapé o inverso.
 const PALETAS = [
@@ -152,6 +164,25 @@ function IconeInstagram() {
   )
 }
 
+// Ícone genérico de link (aparece no centro do QR Code quando o destino é outro site)
+function IconeLink() {
+  return (
+    <svg viewBox="0 0 24 24" width="100%" height="100%">
+      <rect width="24" height="24" rx="5" fill="#DCE3EA" />
+      <path fill="none" stroke="#2A3440" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+      <path fill="none" stroke="#2A3440" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </svg>
+  )
+}
+
+// Ícone da rede escolhida no QR Code: WhatsApp quando o destino é WhatsApp,
+// Instagram quando é Instagram, e o ícone de link quando é outro endereço
+function IconeDoQR(tipo) {
+  if (tipo === 'instagram') return <IconeInstagram />
+  if (tipo === 'link') return <IconeLink />
+  return <IconeWhatsApp />
+}
+
 // ---------- pedaços de interface ----------
 function Secao({ id, numero, titulo, descricao, children }) {
   return (
@@ -244,23 +275,22 @@ const css = `
 @import url('https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Archivo:wght@700;800;900&family=Alfa+Slab+One&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800;900&family=Lilita+One&family=Luckiest+Guy&family=Montserrat:wght@700;800;900&family=Poppins:wght@700;800;900&family=Righteous&family=Roboto+Condensed:wght@700&family=Russo+One&family=Titan+One&display=swap');
 :root{--fundo:#0e1014;--card:#181a20;--caixa:#101216;--borda:#272b33;--texto:#f1f3f6;--suave:#9aa2b0;--azul:#7cc4ff;--verde:#25D366;--verm:#ff6b6b;--ambar:#FFC98A;--raio:14px}
 *{box-sizing:border-box} body{margin:0}
-.app{display:flex;min-height:100vh;background:var(--fundo);font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--texto);font-size:14px;line-height:1.45}
-.side{width:236px;background:#0b0c10;padding:16px 12px;flex-shrink:0;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;border-right:1px solid #1a1d24;overflow-y:auto}
-.logo{font-size:19px;font-weight:900;margin-bottom:18px;padding:6px;display:flex;align-items:center;gap:2px} .logo b{color:var(--azul);font-size:26px}
-.side button,.side a{width:100%;text-align:left;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#b9c0cc;font-size:14px;cursor:pointer;display:block;text-decoration:none;font-family:inherit}
-.side button.ativo{background:var(--azul);color:#000;font-weight:800}
-.side .rotulo{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#5d6675;margin:14px 12px 4px}
-.side a.atalho{padding:7px 12px;font-size:13px}
-.side .fim{margin-top:auto;border-top:1px solid #1a1d24;padding-top:8px;display:flex;flex-direction:column;gap:2px}
-.side .fim .btn-instalar{margin:10px 0 0;width:100%;justify-content:center}
-.barra-mobile{display:none} .overlay{display:none}
-.menu-fechar{display:none}
+.app{min-height:100vh;background:var(--fundo);font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--texto);font-size:14px;line-height:1.45}
+.logo{font-size:19px;font-weight:900;padding:6px;display:flex;align-items:center;gap:2px} .logo b{color:var(--azul);font-size:26px}
+/* Menu fixo com âncoras: fica preso no topo enquanto a página rola, com um atalho para cada seção */
+.cabecalho{position:sticky;top:0;z-index:50;background:rgba(11,12,16,.97);backdrop-filter:blur(8px);border-bottom:1px solid #1a1d24}
+.menu-fixo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px 8px}
+.menu-fixo .logo{margin:0;padding:0}
+.ancoras{display:flex;gap:6px;overflow-x:auto;padding:0 12px 9px;scrollbar-width:none}
+.ancoras::-webkit-scrollbar{display:none}
+.ancoras a{flex-shrink:0;padding:7px 13px;border-radius:999px;background:#181a20;border:1px solid #2b3039;color:#c8cfda;font:700 12.5px Inter,sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer}
+.ancoras a.ativo{background:var(--azul);color:#000;border-color:var(--azul)}
 
-.main{flex:1;min-width:0;padding:18px 18px 96px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
+.main{min-width:0;padding:18px 18px 96px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
 .topo{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .topo h1{margin:0;font-size:22px} .topo .user{font-size:14px;color:#c8cfda;display:flex;gap:12px;align-items:center}
 .col{background:var(--card);border-radius:var(--raio);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
-.secao{background:var(--caixa);border:1px solid var(--borda);border-radius:var(--raio);padding:16px;scroll-margin-top:16px}
+.secao{background:var(--caixa);border:1px solid var(--borda);border-radius:var(--raio);padding:16px;scroll-margin-top:104px}
 .secao-titulo{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:10px}
 .secao-num{background:var(--azul);color:#000;font-weight:900;font-size:13px;width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
 .secao-desc{margin:0 0 14px;color:var(--suave);font-size:13px;line-height:1.45}
@@ -323,8 +353,7 @@ input[type=range].slider{width:100%;accent-color:var(--azul);padding:0;border:0;
    scale(), usando as mesmas medidas e cores da tela. O que se vê aqui é o que aparece na TV. */
 .outdoor{position:relative;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}
 .outdoor.vert{aspect-ratio:9/16;width:min(220px,100%);margin:0 auto}
-.stage{position:absolute;top:0;left:0;width:1280px;height:720px;transform-origin:top left;overflow:hidden;background:#000;color:#fff;font-family:var(--fonte-letreiro);--od-vw:12.8px;--faixa-pad:calc(var(--qr-w) + 122px);--pad-b-ret:calc(var(--qr-w) + 24px)}
-.stage.sem-icones{--faixa-pad:calc(var(--qr-w) + 34px)}
+.stage{position:absolute;top:0;left:0;width:1280px;height:720px;transform-origin:top left;overflow:hidden;background:#000;color:#fff;font-family:var(--fonte-letreiro);--od-vw:12.8px;--faixa-pad:calc(var(--qr-w) + 24px);--pad-b-ret:calc(var(--qr-w) + 24px)}
 .stage.sem-qr{--faixa-pad:12px;--pad-b-ret:20px}
 .stage.vert{width:720px;height:1280px;display:flex;flex-direction:column;--od-vw:7.2px;--tam-topo:33.12px;--tam-titulo:61.92px;--tam-preco:72px;--tam-letreiro:17px;--tam-rodape:13px;--faixa-pad:12px}
 .od-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -341,10 +370,10 @@ input[type=range].slider{width:100%;accent-color:var(--azul);padding:0;border:0;
 .od-qr{position:absolute;left:12px;bottom:var(--base-b);z-index:30;background:#fff;padding:5px;border-radius:8px;line-height:0;box-shadow:0 4px 24px rgba(0,0,0,.6)}
 .od-qr img{width:var(--qr-w);height:var(--qr-w);display:block;border-radius:3px}
 .od-qr small{display:block;line-height:1.2;font:800 11px/1.2 var(--fonte-letreiro);color:#111;text-align:center;padding-top:4px;white-space:nowrap;max-width:var(--qr-w);overflow:hidden;text-overflow:ellipsis}
-.od-icones{position:absolute;left:calc(var(--qr-w) + 34px);bottom:calc(var(--base-b) + var(--faixa-h));z-index:31;display:flex;flex-direction:column;gap:4px;align-items:center}
-.stage.sem-qr .od-icones{left:12px}
-.od-icone{width:38px;height:38px;border-radius:9px;overflow:hidden;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.5);background:#fff}
-.od-icone svg{width:100%;height:100%;display:block}
+.od-qr-img{position:relative;display:block;line-height:0}
+/* Ícone da rede (WhatsApp/Instagram) no centro do código, com fundo branco para não atrapalhar a leitura */
+.od-qr-icone{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:27%;aspect-ratio:1;background:#fff;border-radius:16%;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 6px rgba(0,0,0,.3)}
+.od-qr-icone svg{width:82%;height:82%;display:block}
 .od-selos{position:absolute;top:80px;right:14px;z-index:15;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:60%}
 .od-selo{background:#FF0000;color:#fff;font-weight:900;font-size:12px;padding:5px 10px;border-radius:999px;font-family:var(--fonte-titulo);letter-spacing:.3px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 .od-faixa{position:absolute;left:0;right:0;bottom:var(--base-b);z-index:11;height:var(--faixa-h);display:flex;align-items:center;background:var(--cor-faixa);box-shadow:0 -2px 12px rgba(0,0,0,.25)}
@@ -367,8 +396,6 @@ input[type=range].slider{width:100%;accent-color:var(--azul);padding:0;border:0;
 .stage.vert .od-pag{font-size:18px;padding:4px 10px;margin-top:8px}
 .stage.vert .od-subtitulo{font-size:20px;margin-top:6px}
 .stage.vert .od-qr{left:auto;right:12px;bottom:calc(var(--base-b) + var(--faixa-h) + 12px)}
-.stage.vert .od-icones{left:auto;right:calc(var(--qr-w) + 32px);bottom:calc(var(--base-b) + var(--faixa-h) + 12px);flex-direction:row;align-items:flex-end}
-.stage.vert.sem-qr .od-icones{right:12px}
 .stage.vert .od-selos{top:calc(var(--tam-topo) + 24px + 56.25 * var(--od-vw) - 12px);right:12px;max-width:70%}
 .stage.vert .od-faixa{position:relative;order:4;bottom:auto;flex-shrink:0}
 .stage.vert .od-rodape{position:relative;order:5;flex-shrink:0}
@@ -376,39 +403,24 @@ input[type=range].slider{width:100%;accent-color:var(--azul);padding:0;border:0;
 @keyframes od-marq-rev{from{transform:translateX(-50%)}to{transform:translateX(0)}}
 .preview p{font-size:12px;color:var(--suave);margin:12px 0 0;line-height:1.45}
 .barra-botoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.bottom-bar{position:fixed;bottom:0;left:236px;right:0;background:rgba(11,12,16,.94);backdrop-filter:blur(8px);padding:12px 18px;display:flex;justify-content:flex-end;align-items:center;gap:10px;border-top:1px solid #1a1d24;z-index:20}
+.bottom-bar{position:fixed;bottom:0;left:0;right:0;background:rgba(11,12,16,.94);backdrop-filter:blur(8px);padding:12px 18px;display:flex;justify-content:flex-end;align-items:center;gap:10px;row-gap:8px;flex-wrap:wrap;border-top:1px solid #1a1d24;z-index:20}
 .nao-salvo{font-size:13px;color:var(--ambar);display:flex;align-items:center;gap:6px;margin-right:auto}
 .msg{position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:12px 18px;border-radius:10px;font-weight:700;z-index:99;max-width:min(92vw,560px);box-shadow:0 8px 30px rgba(0,0,0,.45);font-size:14px;line-height:1.4}
 .msg.ok{background:#d4edda;color:#0f2d16} .msg.erro{background:#ffe3e3;color:#5a1212}
 .carregando{padding:40px;text-align:center;background:var(--fundo);color:#eee;min-height:100vh}
-/* tela baixa (notebook): o menu lateral fica mais compacto para caber sem rolagem */
-@media (max-height: 820px) and (min-width: 901px){
-  .side{padding:10px 10px;gap:0}
-  .logo{margin-bottom:8px} .side .rotulo{margin:8px 12px 2px}
-  .side button,.side a{padding:6px 12px} .side a.atalho{padding:4px 12px}
-}
-@media (max-height: 640px) and (min-width: 901px){
-  .side{padding:8px 10px}
-  .logo{font-size:16px;margin-bottom:4px} .logo b{font-size:20px}
-  .side button,.side a{padding:4px 12px;font-size:13px} .side a.atalho{padding:3px 12px}
-  .side .rotulo{margin:6px 12px 0;font-size:10px}
-}
 @media (max-width: 1100px){.main{grid-template-columns:minmax(0,1fr) 340px}}
 @media (max-width: 900px){
-  .side{position:fixed;left:0;top:0;bottom:0;z-index:70;transform:translateX(-100%);transition:transform .25s}
-  .side.aberto{transform:none}
-  .menu-fechar{display:block;position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:8px;border:1px solid #2b3039;background:#0b0c10;color:#eee;font-size:16px;cursor:pointer}
-  .overlay{display:block;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:60}
-  .barra-mobile{display:flex;justify-content:space-between;align-items:center;position:fixed;top:0;left:0;right:0;z-index:50;background:#0b0c10;border-bottom:1px solid #1a1d24;padding:10px 12px}
-  .barra-mobile .logo{margin:0;padding:0}
-  .barra-mobile button{background:transparent;border:1px solid #2b3039;color:#eee;border-radius:8px;padding:4px 10px;font-size:18px;cursor:pointer}
-  .main{grid-template-columns:minmax(0,1fr);padding:70px 12px 96px}
+  .main{grid-template-columns:minmax(0,1fr);padding:14px 12px 96px}
   /* no celular a prévia vem logo abaixo do título, antes do formulário */
   .main .topo{order:-2}
   .preview{position:static;order:-1}
-  .bottom-bar{left:0;padding:10px 12px} .nao-salvo{display:none}
+  .bottom-bar{padding:10px 12px}
   .linha,.linha-3{grid-template-columns:1fr}
   .vitem{flex-wrap:wrap} .vitem .acoes{flex-direction:row;flex-wrap:wrap;width:100%;justify-content:flex-end}
+}
+@media (max-width: 480px){
+  .topo h1{font-size:18px} .topo .user{font-size:12px}
+  .nao-salvo{font-size:11px} .bottom-bar .botao{padding:10px 12px;font-size:13px}
 }
 `
 
@@ -419,7 +431,7 @@ export default function Admin() {
   const [enviando, setEnviando] = useState(false)
   const [msg, setMsg] = useState(null)
   const [alterado, setAlterado] = useState(false)
-  const [menuAberto, setMenuAberto] = useState(false)
+  const [secaoAtiva, setSecaoAtiva] = useState('videos')
   const [previaVert, setPreviaVert] = useState(false)
   const [arrastando, setArrastando] = useState(false)
   const [minhasPaletas, setMinhasPaletas] = useState([])
@@ -477,6 +489,25 @@ export default function Admin() {
     return () => window.removeEventListener('beforeunload', aoSair)
   }, [alterado])
 
+  // Marca no menu fixo a seção visível conforme a página rola
+  useEffect(() => {
+    const medir = () => {
+      let atual = SECOES[0].id
+      SECOES.forEach((s) => {
+        const el = document.getElementById(s.id)
+        if (el && el.getBoundingClientRect().top <= 130) atual = s.id
+      })
+      setSecaoAtiva(atual)
+    }
+    medir()
+    window.addEventListener('scroll', medir, { passive: true })
+    window.addEventListener('resize', medir)
+    return () => {
+      window.removeEventListener('scroll', medir)
+      window.removeEventListener('resize', medir)
+    }
+  }, [])
+
   // ---------- edição da configuração ----------
   const definir = (chave, valor) => {
     setCfg((c) => ({ ...c, [chave]: valor }))
@@ -490,9 +521,11 @@ export default function Admin() {
 
   const salvar = async () => {
     setSalvando(true)
-    // Manda só o que o banco conhece, mais as colunas novas da migração
+    // Manda só o que o banco conhece, mais as colunas novas da migração.
+    // O "id" nunca vai: o Postgres não aceita atualizar a coluna de identidade.
     const dados = {}
     Object.entries(cfg).forEach(([chave, valor]) => {
+      if (chave === 'id') return
       if (colunasBanco.current.has(chave) || COLUNAS_NOVAS.includes(chave)) dados[chave] = valor
     })
     const { error } = await supabase.from('config').update(dados).eq('id', 1)
@@ -611,7 +644,9 @@ export default function Admin() {
 
   const salvarVideo = async (v, extra = {}) => {
     const dados = {}
+    // O "id" fica de fora: não se atualiza a coluna de identidade do Postgres
     Object.entries({ ...v, ...extra }).forEach(([chave, valor]) => {
+      if (chave === 'id') return
       if (colunasVideos.current.has(chave)) dados[chave] = valor
     })
     // Link do YouTube trocado no campo: atualiza também o id guardado
@@ -665,7 +700,6 @@ export default function Admin() {
   // ---------- valores usados na prévia ----------
   const mostrarPainel = cfg.mostrar_painel_esquerdo !== false
   const mostrarQR = cfg.mostrar_qr !== false
-  const mostrarIcones = cfg.mostrar_icones !== false
   const mostrarRodape = cfg.mostrar_rodape !== false
   const painelEstilo = ['solido', 'gradiente', 'vidro'].includes(cfg.painel_estilo) ? cfg.painel_estilo : 'gradiente'
   const rodapeAltura = Math.round(limita(numero(cfg.rodape_altura, 38), 28, 80))
@@ -731,37 +765,17 @@ export default function Admin() {
       <PWAMeta />
       {msg && <div className={`msg ${msg.tipo}`} role="status">{msg.texto}</div>}
 
-      <div className="barra-mobile">
-        <div className="logo"><b>C</b> ConnectMedia</div>
-        <button type="button" aria-label="Abrir menu" onClick={() => setMenuAberto(true)}>☰</button>
-      </div>
-
-      <aside className={`side${menuAberto ? ' aberto' : ''}`}>
-        <button type="button" className="menu-fechar" aria-label="Fechar menu" onClick={() => setMenuAberto(false)}>✕</button>
-        <div className="logo"><b>C</b> ConnectMedia</div>
-        <button className="ativo" type="button">⊞ Visão Geral</button>
-        <button type="button">◎ Outdoors</button>
-        <button type="button">⚐ Campanhas</button>
-        <button type="button">▽ Mídias ⌄</button>
-        <button type="button">💲 Financeiro</button>
-        <button type="button">📊 Relatórios</button>
-        <div className="rotulo">Nesta página</div>
-        <a className="atalho" href="#videos" onClick={() => setMenuAberto(false)}>1. Vídeos</a>
-        <a className="atalho" href="#lateral" onClick={() => setMenuAberto(false)}>2. Barra lateral</a>
-        <a className="atalho" href="#letreiro" onClick={() => setMenuAberto(false)}>3. Letreiro</a>
-        <a className="atalho" href="#qr" onClick={() => setMenuAberto(false)}>4. QR Code</a>
-        <a className="atalho" href="#rodape" onClick={() => setMenuAberto(false)}>5. Barra do rodapé</a>
-        <a className="atalho" href="#redes" onClick={() => setMenuAberto(false)}>6. Redes sociais</a>
-        <a className="atalho" href="#cores" onClick={() => setMenuAberto(false)}>7. Paletas de cores</a>
-        <a className="atalho" href="#textos" onClick={() => setMenuAberto(false)}>8. Textos e tamanhos</a>
-        <div className="fim">
+      <div className="cabecalho">
+        <header className="menu-fixo">
+          <div className="logo"><b>C</b> ConnectMedia</div>
           <InstallButton />
-          <button type="button">⛑ Suporte</button>
-          <button type="button">⚙ Configurações</button>
-          <button type="button">← Sair</button>
-        </div>
-      </aside>
-      {menuAberto && <div className="overlay" onClick={() => setMenuAberto(false)} />}
+        </header>
+        <nav className="ancoras" aria-label="Ir para uma seção da página">
+          {SECOES.map((s) => (
+            <a key={s.id} href={`#${s.id}`} className={secaoAtiva === s.id ? 'ativo' : ''}>{s.numero}. {s.rotulo}</a>
+          ))}
+        </nav>
+      </div>
 
       <div className="main">
         <div className="topo">
@@ -922,7 +936,7 @@ export default function Admin() {
             {mostrarQR && (
               <>
                 <div className="linha">
-                  <Campo label="Para onde o QR Code aponta">
+                  <Campo label="Para onde o QR Code aponta" dica="O ícone da rede escolhida aparece no centro do código.">
                     <select value={cfg.qr_tipo || 'whatsapp'} onChange={(e) => definir('qr_tipo', e.target.value)}>
                       <option value="whatsapp">💬 WhatsApp da loja</option>
                       <option value="instagram">📸 Instagram</option>
@@ -1000,8 +1014,7 @@ export default function Admin() {
             )}
           </Secao>
 
-          <Secao id="redes" numero="6" titulo="Ícones e redes sociais" descricao="Os ícones de WhatsApp e Instagram ao lado do QR Code, e o @ que aparece no rodapé.">
-            <Alternar ativo={mostrarIcones} aoMudar={(v) => definir('mostrar_icones', v)} titulo={mostrarIcones ? 'Ícones visíveis' : 'Ícones escondidos'} descricao="Ficam ao lado do QR Code, acima do letreiro." />
+          <Secao id="redes" numero="6" titulo="WhatsApp e Instagram" descricao="O número e o @ usados no QR Code e no texto do rodapé. O ícone da rede escolhida aparece dentro do QR Code: WhatsApp quando o destino é WhatsApp, Instagram quando o destino é Instagram.">
             <div className="linha">
               <Campo label="WhatsApp da loja"><input value={cfg.whatsapp_loja || ''} onChange={(e) => definir('whatsapp_loja', e.target.value)} placeholder="31999999999" /></Campo>
               <Campo label="Instagram @"><input value={cfg.instagram_nome || ''} onChange={(e) => definir('instagram_nome', e.target.value)} placeholder="@sualoja" /></Campo>
@@ -1091,7 +1104,7 @@ export default function Admin() {
           </div>
           <div ref={refPrevia} className={`outdoor${previaVert ? ' vert' : ''}`}>
             <div
-              className={`stage${previaVert ? ' vert' : ''}${temQR ? '' : ' sem-qr'}${mostrarPainel ? '' : ' sem-painel'}${mostrarIcones ? '' : ' sem-icones'}`}
+              className={`stage${previaVert ? ' vert' : ''}${temQR ? '' : ' sem-qr'}${mostrarPainel ? '' : ' sem-painel'}`}
               style={{ ...variaveisPrevia, transform: `scale(${escalaPrevia || 0.3})` }}
             >
               <img className="od-video" src={FOTO_PREVIA} alt="Espaço do vídeo" />
@@ -1118,14 +1131,11 @@ export default function Admin() {
               )}
               {temQR && (
                 <div className="od-qr">
-                  <img src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=1&ecc=M&color=${soHex(cfg.qr_cor)}&bgcolor=${soHex(cfg.qr_fundo)}&data=${encodeURIComponent(linkQR)}`} alt="QR Code" />
+                  <span className="od-qr-img">
+                    <img src={`https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=1&ecc=H&color=${soHex(cfg.qr_cor)}&bgcolor=${soHex(cfg.qr_fundo)}&data=${encodeURIComponent(linkQR)}`} alt="QR Code" />
+                    <span className="od-qr-icone">{IconeDoQR(cfg.qr_tipo)}</span>
+                  </span>
                   {cfg.qr_label && <small>{cfg.qr_label}</small>}
-                </div>
-              )}
-              {mostrarIcones && (
-                <div className="od-icones">
-                  <span className="od-icone"><IconeWhatsApp /></span>
-                  <span className="od-icone"><IconeInstagram /></span>
                 </div>
               )}
               <div className="od-faixa">
