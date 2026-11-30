@@ -16,7 +16,7 @@ const REGEX_HEXA = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
 // Colunas criadas pelo arquivo sql/migracao_config.sql
 const COLUNAS_NOVAS = [
   'mostrar_painel_esquerdo', 'mostrar_titulo', 'painel_estilo', 'direcao_letreiro',
-  'mostrar_qr', 'qr_cor', 'qr_fundo', 'qr_link', 'qr_label',
+  'mostrar_qr', 'qr_cor', 'qr_fundo', 'qr_link', 'qr_label', 'qr_posicao',
   'mostrar_icones', 'mostrar_rodape', 'rodape_texto', 'rodape_altura', 'tamanho_rodape',
   'videos_ativo', 'letreiro_led_ativo', 'letreiro_led_texto', 'letreiro_led_texto2',
   'letreiro_led_modelo', 'letreiro_led_animacao', 'letreiro_led_piscar', 'letreiro_led_velocidade',
@@ -112,6 +112,14 @@ const AJUSTES_IMG_LED = [
   { id: 'conter', rotulo: 'Mostrar inteira (barras)' },
 ]
 
+// Quinas da tela onde o QR Code pode ficar (seção 5)
+const CANTOS_QR = [
+  { id: 'inferior_esquerdo', rotulo: '↙ Baixo, esquerda', dica: 'Quina de baixo, do lado esquerdo — como é hoje.' },
+  { id: 'inferior_direito', rotulo: '↘ Baixo, direita', dica: 'Quina de baixo, do lado direito.' },
+  { id: 'superior_esquerdo', rotulo: '↖ Cima, esquerda', dica: 'Quina de cima, logo abaixo do cabeçalho.' },
+  { id: 'superior_direito', rotulo: '↗ Cima, direita', dica: 'Quina de cima, do lado direito. Se usar selos no vídeo, os selos ficam na mesma região.' },
+]
+
 // Combinações de cores prontas do painel de LED (a primeira é a da foto da placa azul)
 const CORES_LED = [
   { nome: 'Azul placa', fundo: '#050A26', texto: '#FFFFFF', acento: '#2A46FF' },
@@ -135,7 +143,7 @@ const CORES_LED = [
 const PADRAO = {
   topo_texto: '', ticker_texto: '', propaganda_titulo: '', propaganda_subtitulo: '',
   whatsapp_loja: '', whatsapp_mensagem: '', instagram_url: '', instagram_nome: '',
-  qr_tipo: 'whatsapp', qr_link: '', qr_label: '', qr_cor: '#0A1E3C', qr_fundo: '#FFFFFF', qr_tamanho: 130, mostrar_qr: true,
+  qr_tipo: 'whatsapp', qr_link: '', qr_label: '', qr_posicao: 'inferior_esquerdo', qr_cor: '#0A1E3C', qr_fundo: '#FFFFFF', qr_tamanho: 130, mostrar_qr: true,
   mostrar_icones: true, mostrar_rodape: true, rodape_texto: '', rodape_altura: 38, tamanho_rodape: 14,
   mostrar_painel_esquerdo: true, mostrar_titulo: true, painel_estilo: 'gradiente', direcao_letreiro: 'esquerda',
   velocidade_letreiro: 18, slider_imagens: [],
@@ -488,7 +496,15 @@ input[type=range].slider{width:100%;accent-color:var(--azul);padding:0;border:0;
 .stage.vert .od-antigo{font-size:22px}
 .stage.vert .od-pag{font-size:18px;padding:4px 10px;margin-top:8px}
 .stage.vert .od-subtitulo{font-size:20px;margin-top:6px}
-.stage.vert .od-qr{left:auto;right:12px;bottom:calc(var(--base-b) + var(--faixa-h) + 12px)}
+/* QR nas quatro quinas (seção 5). Nas de cima, logo abaixo do cabeçalho. */
+.stage.qr-id .od-qr{left:auto;right:12px}
+.stage.qr-se .od-qr{left:12px;bottom:auto;top:calc(var(--tam-topo) + 44px)}
+.stage.qr-sd .od-qr{left:auto;right:12px;bottom:auto;top:calc(var(--tam-topo) + 44px)}
+/* O letreiro desvia do código em qualquer quina (igual à TV) */
+.stage.qr-id .od-janela{margin-left:12px;margin-right:var(--faixa-pad)}
+.stage.qr-se .od-janela,.stage.qr-sd .od-janela{margin-left:12px;margin-right:12px}
+/* Em pé, as quinas de baixo sobem para ficar acima do letreiro */
+.stage.vert .od-qr{bottom:calc(var(--base-b) + var(--faixa-h) + 12px)}
 .stage.vert .od-selos{top:calc(var(--tam-topo) + 24px + 56.25 * var(--od-vw) - 12px);right:12px;max-width:70%}
 .stage.vert .od-faixa{position:relative;order:4;bottom:auto;flex-shrink:0}
 .stage.vert .od-rodape{position:relative;order:5;flex-shrink:0}
@@ -871,6 +887,9 @@ export default function Admin() {
   const textoRodape = (cfg.rodape_texto || '').trim() || `Siga-nos: ${cfg.instagram_nome || ''} | Acesse nosso site!`
   const linkQR = cfg.qr_tipo === 'instagram' ? cfg.instagram_url : cfg.qr_tipo === 'link' ? cfg.qr_link : (cfg.whatsapp_loja ? `https://wa.me/55${(cfg.whatsapp_loja || '').replace(/\D/g, '')}` : '')
   const contrasteQR = contraste(cfg.qr_cor, cfg.qr_fundo)
+  const classeQRPrevia = ['inferior_direito', 'superior_esquerdo', 'superior_direito'].includes(cfg.qr_posicao)
+    ? ` qr-${{ inferior_direito: 'id', superior_esquerdo: 'se', superior_direito: 'sd' }[cfg.qr_posicao]}`
+    : ''
   const temColuna = (nome) => colunasVideos.current.has(nome)
   const veiculoLabel = (v) => (ytId(v.video_url) ? 'YouTube' : v.video_url?.includes('drive.google.com') ? 'Google Drive' : 'MP4')
   const corPainel = cor(cfg.cor_painel_esquerdo, '#0A1E3C')
@@ -1292,6 +1311,13 @@ export default function Admin() {
                       <option value="link">🔗 Outro link</option>
                     </select>
                   </Campo>
+                  <Campo label="Canto da tela" dica={(CANTOS_QR.find((c) => c.id === (cfg.qr_posicao || 'inferior_esquerdo')) || CANTOS_QR[0]).dica}>
+                    <div className="dir">
+                      {CANTOS_QR.map((c) => (
+                        <button key={c.id} type="button" className={(cfg.qr_posicao || 'inferior_esquerdo') === c.id ? 'ativo' : ''} onClick={() => definir('qr_posicao', c.id)}>{c.rotulo}</button>
+                      ))}
+                    </div>
+                  </Campo>
                   {cfg.qr_tipo === 'link' && (
                     <Campo label="Link"><input value={cfg.qr_link || ''} onChange={(e) => definir('qr_link', e.target.value)} placeholder="https://www.sualoja.com/promocao" /></Campo>
                   )}
@@ -1453,7 +1479,7 @@ export default function Admin() {
           </div>
           <div ref={refPrevia} className={`outdoor${previaVert ? ' vert' : ''}`}>
             <div
-              className={`stage${previaVert ? ' vert' : ''}${temQR ? '' : ' sem-qr'}${mostrarPainel ? '' : ' sem-painel'}`}
+              className={`stage${previaVert ? ' vert' : ''}${temQR ? '' : ' sem-qr'}${mostrarPainel ? '' : ' sem-painel'}${classeQRPrevia}`}
               style={{ ...variaveisPrevia, transform: `scale(${escalaPrevia || 0.3})` }}
             >
               <img className="od-video" src={FOTO_PREVIA} alt="Espaço do vídeo" />
