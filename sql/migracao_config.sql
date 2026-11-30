@@ -25,6 +25,7 @@ alter table public.config add column if not exists qr_label text default '';
 alter table public.config add column if not exists qr_cor text default '#0A1E3C';
 alter table public.config add column if not exists qr_fundo text default '#FFFFFF';
 alter table public.config add column if not exists qr_tamanho integer default 130;
+alter table public.config add column if not exists qr_posicao text default 'inferior_esquerdo'; -- canto da tela: inferior_esquerdo | inferior_direito | superior_esquerdo | superior_direito
 alter table public.config add column if not exists whatsapp_loja text default '';
 alter table public.config add column if not exists whatsapp_mensagem text default '';
 alter table public.config add column if not exists instagram_url text default '';
