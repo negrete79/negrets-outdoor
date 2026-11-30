@@ -479,7 +479,7 @@ input[type=range].slider{width:100%;accent-color:var(--azul);padding:0;border:0;
 .od-selo{background:#FF0000;color:#fff;font-weight:900;font-size:12px;padding:5px 10px;border-radius:999px;font-family:var(--fonte-titulo);letter-spacing:.3px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 .od-faixa{position:absolute;left:0;right:0;bottom:var(--base-b);z-index:11;height:var(--faixa-h);display:flex;align-items:center;background:var(--cor-faixa);box-shadow:0 -2px 12px rgba(0,0,0,.25)}
 .od-janela{flex:1;min-width:0;overflow:hidden;white-space:nowrap;margin-left:var(--faixa-pad)}
-.od-track{display:flex;width:max-content;white-space:nowrap;will-change:transform;animation:var(--od-anim) var(--od-vel) linear infinite}
+.od-track{display:flex;white-space:nowrap;will-change:transform;animation:var(--od-anim) var(--od-vel) linear infinite}
 .od-track span{font-weight:900;white-space:nowrap;padding-right:20px;font-family:var(--fonte-letreiro);font-size:var(--tam-letreiro);color:var(--cor-faixa-texto)}
 .od-rodape{position:absolute;left:0;right:0;bottom:0;z-index:11;height:var(--rodape-h);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:var(--tam-rodape);padding:0 16px;text-align:center;white-space:nowrap;overflow:hidden;background:var(--cor-rodape);color:var(--cor-rodape-texto);font-family:var(--fonte-letreiro)}
 .od-rodape span{overflow:hidden;text-overflow:ellipsis}
@@ -908,7 +908,8 @@ export default function Admin() {
   const temQR = mostrarQR && !!linkQR
   const selosPrevia = videoExemplo ? (videoExemplo.selo || '').split(',').map((s) => s.trim()).filter(Boolean) : []
   // o texto do letreiro é repetido até passar da largura da tela, senão o rolê dá um salto no fim
-const trechoLetreiro = `${textoTicker}   •   `.repeat(6)
+  const copiasLetreiro = Math.max(2, Math.ceil((1280 * 1.1) / (textoTicker.length * tamLetreiro * 0.62 + 80)))
+  const trechoLetreiro = `${textoTicker}   •   `.repeat(copiasLetreiro)
   const variaveisPrevia = {
     '--cor-topo': cor(cfg.cor_topo_fundo, '#FFC98A'),
     '--cor-topo-texto': cor(cfg.cor_topo_texto, '#0A1E3C'),
