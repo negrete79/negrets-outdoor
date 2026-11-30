@@ -1,15 +1,30 @@
 {
-  "name": "Negret's Painel - Controle do Outdoor",
-  "short_name": "Negret's Painel",
-  "description": "Controle do outdoor da loja Negret's Celulares",
-  "start_url": "/painel",
+  "id": "/outdoor",
+  "name": "ConnectMedia – Tela de TV",
+  "short_name": "ConnectMedia",
+  "description": "Painel digital da ConnectMedia para TVs, totens e telas de loja.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "/outdoor",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#111111",
-  "theme_color": "#FFD700",
-  "orientation": "portrait",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#0A1E3C",
+  "categories": ["business", "entertainment"],
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Personalizar telas",
+      "short_name": "Admin",
+      "description": "Abrir o painel de personalização",
+      "url": "/admin",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
   ]
 }
