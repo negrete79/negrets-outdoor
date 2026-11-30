@@ -24,6 +24,7 @@ const PADRAO = {
   qr_tipo: 'whatsapp',
   qr_link: '',
   qr_label: '',
+  qr_posicao: 'inferior_esquerdo',
   qr_cor: '#0A1E3C',
   qr_fundo: '#FFFFFF',
   qr_tamanho: 130,
@@ -220,7 +221,12 @@ html,body{margin:0;background:#000;overflow:hidden;height:100%}
 .tv{width:100%;height:100%;position:relative;overflow:hidden;cursor:pointer}
 
 .video-bg{position:absolute;inset:0;z-index:1;background:#000;overflow:hidden}
-.video-bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.video-bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+/* Alguns navegadores de TV e box mostram por cima do vídeo os controles deles
+   (botão "Tela cheia", barra do vídeo, botão de play). O vídeo já fica preso no
+   modo cinema por conta da própria página, então este sumidouro esconde os
+   controles nativos do Chromium/WebView — e o vídeo nem recebe mais cliques. */
+.video-bg video::-webkit-media-controls,.video-bg video::-webkit-media-controls-enclosure,.video-bg video::-webkit-media-controls-panel,.video-bg video::-webkit-media-controls-overlay-enclosure,.video-bg video::-webkit-media-controls-overlay-play-button,.video-bg video::-webkit-media-controls-fullscreen-button{display:none!important}
 /* Player do YouTube em 16:9 cobrindo a tela: 25% maior, para o painel não tampar o centro do vídeo */
 .video-bg iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(1.25);width:177.78vh;height:100vh;min-width:100vw;min-height:56.25vw;border:0;pointer-events:none}
 .video-bg .bgimg,.slider-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -245,6 +251,15 @@ html,body{margin:0;background:#000;overflow:hidden;height:100%}
 .qr-icone{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:27%;aspect-ratio:1;background:#fff;border-radius:16%;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 6px rgba(0,0,0,.3)}
 .qr-icone svg{width:82%;height:82%;display:block}
 .qr-label{line-height:1.2;font:800 11px/1.2 var(--fonte-letreiro);color:#111;text-align:center;padding-top:4px;white-space:nowrap;max-width:var(--qr-w);overflow:hidden;text-overflow:ellipsis}
+/* QR nas quatro quinas da tela, escolhido na seção 5 do painel (padrão: inferior esquerdo).
+   Nas quinas de cima o código fica logo abaixo do cabeçalho. */
+.raiz.qr-id .qr-box{left:auto;right:12px}
+.raiz.qr-se .qr-box{left:12px;bottom:auto;top:calc(var(--tam-topo) + 44px)}
+.raiz.qr-sd .qr-box{left:auto;right:12px;bottom:auto;top:calc(var(--tam-topo) + 44px)}
+/* O letreiro desvia do código em qualquer quina: na de baixo à direita, a janela termina
+   antes dele; com o código em uma quina de cima, a janela ocupa a faixa inteira. */
+.raiz.qr-id .faixa-janela{margin-left:12px;margin-right:var(--faixa-pad)}
+.raiz.qr-se .faixa-janela,.raiz.qr-sd .faixa-janela{margin-left:12px;margin-right:12px}
 
 .selos{position:absolute;top:80px;right:14px;z-index:15;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:60%}
 .selo{background:#FF0000;color:#fff;font-weight:900;font-size:12px;padding:5px 10px;border-radius:999px;font-family:var(--fonte-titulo);letter-spacing:.3px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
@@ -262,7 +277,7 @@ html,body{margin:0;background:#000;overflow:hidden;height:100%}
 
 .play-btn{position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;border:0;width:100%;color:#fff;font:500 16px var(--fonte-letreiro)}
 .play-btn b{font-size:3vw;background:#FFC98A;color:#000;padding:1vw 2vw;border-radius:999px;font-family:var(--fonte-titulo)}
-.instalar-wrap{position:absolute;right:14px;bottom:calc(var(--base-b) + var(--faixa-h) + 10px);z-index:70}
+.instalar-wrap{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--base-b) + var(--faixa-h) + 10px);z-index:70;width:max-content;max-width:92vw}
 
 /* MODO VERTICAL (em pé): a classe .vert na .raiz é colocada sozinha quando a TV está
    em pé, ou de propósito quando "vertical" é escolhido na seção 4 do painel.
@@ -287,7 +302,8 @@ html,body{margin:0;background:#000;overflow:hidden;height:100%}
 .girar .antigo{font-size:clamp(13px,3.6vh,22px)}
 .vert .pagamento{font-size:clamp(12px,3.2vw,18px);padding:4px 10px;margin-top:8px}
 .girar .pagamento{font-size:clamp(12px,3.2vh,18px)}
-.vert .qr-box{left:auto;right:12px;bottom:calc(var(--base-b) + var(--faixa-h) + 12px)}
+/* Em telas em pé, as quinas de baixo sobem para ficar acima do letreiro; a quina escolhida é respeitada */
+.vert .qr-box{bottom:calc(var(--base-b) + var(--faixa-h) + 12px)}
 .vert .selos{top:calc(var(--tam-topo) + var(--tv-w) * .5625 - 12px);right:12px;max-width:70%}
 .vert .faixa{position:relative;order:4;bottom:auto;flex-shrink:0}
 .vert .rodape{position:relative;order:5;flex-shrink:0}
@@ -501,6 +517,10 @@ export default function Outdoor() {
   const modoVert = orientacao === 'vertical' ? true : orientacao === 'horizontal' ? false : !paisagem
   const girar = orientacao === 'vertical' ? paisagem : orientacao === 'horizontal' ? !paisagem : false
 
+  // Canto da tela onde o QR Code fica (seção 5 do painel)
+  const posicaoQR = ['inferior_esquerdo', 'inferior_direito', 'superior_esquerdo', 'superior_direito'].includes(cfg.qr_posicao) ? cfg.qr_posicao : 'inferior_esquerdo'
+  const classeQR = posicaoQR === 'inferior_direito' ? ' qr-id' : posicaoQR === 'superior_esquerdo' ? ' qr-se' : posicaoQR === 'superior_direito' ? ' qr-sd' : ''
+
   const tamTopo = numero(cfg.tamanho_topo, 28) * 1.35
   const tamTitulo = numero(cfg.tamanho_titulo, 68)
   const tamLetreiro = numero(cfg.tamanho_letreiro, 20) * 1.35
@@ -570,7 +590,7 @@ export default function Outdoor() {
     <>
       <PWAMeta />
       <style>{css}</style>
-      <div className={`raiz${mostrarQR ? '' : ' sem-qr'}${mostrarPainel ? '' : ' sem-painel'}${modoVert ? ' vert' : ''}${girar ? ' girar' : ''}`} style={variaveis}>
+      <div className={`raiz${mostrarQR ? '' : ' sem-qr'}${mostrarPainel ? '' : ' sem-painel'}${modoVert ? ' vert' : ''}${girar ? ' girar' : ''}${classeQR}`} style={variaveis}>
         <div className="tv" onClick={destravar}>
           <div className="video-bg">
             {videoAtual && !falhou && vInfo.tipo === 'youtube' && (
@@ -585,6 +605,8 @@ export default function Outdoor() {
                 muted
                 playsInline
                 preload="auto"
+                disablePictureInPicture
+                controlsList="nodownload nofullscreen noplaybackrate noremoteplayback"
                 onEnded={() => setIndice((i) => i + 1)}
                 onError={() => setFalhou(true)}
                 onTimeUpdate={(e) => {
