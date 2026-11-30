@@ -84,6 +84,21 @@ alter table public.config add column if not exists letreiro_led_cor_texto text d
 alter table public.config add column if not exists letreiro_led_cor_acento text default '#2A46FF';      -- brilho, borda de pontos e sombra
 alter table public.config add column if not exists letreiro_led_tamanho integer default 90;             -- px da letra principal
 
+-- ---------- painel de LED v2: formatos com imagem, rotação e fonte ----------
+-- layout: tela_cheia | ponto_onibus (imagens em cima, letreiro embaixo)
+--         | faixa (imagens na tela toda, letreiro na faixa de baixo)
+--         | sobre_imagem (letreiro por cima da imagem)
+alter table public.config add column if not exists letreiro_led_layout text default 'tela_cheia';
+-- rotação do outdoor: auto (segue a TV) | horizontal | vertical (totem em pé, gira 90°)
+alter table public.config add column if not exists letreiro_led_orientacao text default 'auto';
+alter table public.config add column if not exists letreiro_led_fonte text default 'Anton';
+alter table public.config add column if not exists letreiro_led_gradiente boolean default false;
+alter table public.config add column if not exists letreiro_led_cor_fundo2 text default '#0B1034';      -- segunda cor do gradiente
+-- imagens que passam no painel (slider) e como elas aparecem
+alter table public.config add column if not exists letreiro_led_imagens jsonb default '[]'::jsonb;
+alter table public.config add column if not exists letreiro_led_imagem_intervalo integer default 6;     -- segundos por imagem
+alter table public.config add column if not exists letreiro_led_imagem_ajuste text default 'cobrir';    -- cobrir | conter
+
 -- ---------- tabela de vídeos: campos que a TV já mostra ----------
 alter table public.videos add column if not exists titulo text default '';
 alter table public.videos add column if not exists video_url text default '';
