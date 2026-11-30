@@ -3,6 +3,7 @@ import { useEffect, useState, useRef, useCallback, useId, cloneElement, isValidE
 import { supabase } from '../../lib/supabase'
 import PWAMeta from '../../components/PWAMeta'
 import InstallButton from '../../components/InstallButton'
+import PainelLED, { CSS_LED } from '../../components/PainelLED'
 
 // Bucket do Supabase Storage onde os vídeos enviados por upload ficam guardados
 const BUCKET = 'videos'
@@ -17,6 +18,9 @@ const COLUNAS_NOVAS = [
   'mostrar_painel_esquerdo', 'mostrar_titulo', 'painel_estilo', 'direcao_letreiro',
   'mostrar_qr', 'qr_cor', 'qr_fundo', 'qr_link', 'qr_label',
   'mostrar_icones', 'mostrar_rodape', 'rodape_texto', 'rodape_altura', 'tamanho_rodape',
+  'videos_ativo', 'letreiro_led_ativo', 'letreiro_led_texto', 'letreiro_led_texto2',
+  'letreiro_led_modelo', 'letreiro_led_animacao', 'letreiro_led_piscar', 'letreiro_led_velocidade',
+  'letreiro_led_cor_fundo', 'letreiro_led_cor_texto', 'letreiro_led_cor_acento', 'letreiro_led_tamanho',
 ]
 
 // Na tela da TV, a letra do cabeçalho e do letreiro é multiplicada por isto.
@@ -37,11 +41,12 @@ const SECOES = [
   { id: 'videos', numero: '1', rotulo: 'Vídeos' },
   { id: 'lateral', numero: '2', rotulo: 'Barra lateral' },
   { id: 'letreiro', numero: '3', rotulo: 'Letreiro' },
-  { id: 'qr', numero: '4', rotulo: 'QR Code' },
-  { id: 'rodape', numero: '5', rotulo: 'Rodapé' },
-  { id: 'redes', numero: '6', rotulo: 'WhatsApp e Instagram' },
-  { id: 'cores', numero: '7', rotulo: 'Paletas' },
-  { id: 'textos', numero: '8', rotulo: 'Textos' },
+  { id: 'led', numero: '4', rotulo: 'Painel de LED' },
+  { id: 'qr', numero: '5', rotulo: 'QR Code' },
+  { id: 'rodape', numero: '6', rotulo: 'Rodapé' },
+  { id: 'redes', numero: '7', rotulo: 'WhatsApp e Instagram' },
+  { id: 'cores', numero: '8', rotulo: 'Paletas' },
+  { id: 'textos', numero: '9', rotulo: 'Textos' },
 ]
 
 // Paletas profissionais: cada uma define a cor do painel (escura) e o destaque (claro).
@@ -59,6 +64,36 @@ const PALETAS = [
   { nome: 'Cinza & Branco', tag: 'Minimalista', painel: '#22252A', destaque: '#F2F2F2' },
 ]
 
+// Modelos visuais do painel de LED (mesmos nomes aceitos pela TV)
+const MODELOS_LED = [
+  { id: 'pontos', rotulo: 'Pontos de LED' },
+  { id: 'neon', rotulo: 'Neon' },
+  { id: 'classico', rotulo: 'Clássico' },
+  { id: 'contorno', rotulo: 'Contorno' },
+  { id: 'bloco', rotulo: 'Bloco' },
+]
+
+// Animações do painel de LED
+const ANIMACOES_LED = [
+  { id: 'rolar_esquerda', rotulo: '← Rolar' },
+  { id: 'rolar_direita', rotulo: 'Rolar →' },
+  { id: 'piscar', rotulo: 'Piscar' },
+  { id: 'estatico', rotulo: 'Parado' },
+]
+
+// Combinações de cores prontas do painel de LED (a primeira é a da foto da placa azul)
+const CORES_LED = [
+  { nome: 'Azul placa', fundo: '#050A26', texto: '#FFFFFF', acento: '#2A46FF' },
+  { nome: 'Vermelho', fundo: '#160404', texto: '#FFFFFF', acento: '#FF1E1E' },
+  { nome: 'Verde', fundo: '#03140A', texto: '#FFFFFF', acento: '#00E676' },
+  { nome: 'Âmbar', fundo: '#140B00', texto: '#FFC400', acento: '#FF9500' },
+  { nome: 'Ciano', fundo: '#021418', texto: '#FFFFFF', acento: '#00E5FF' },
+  { nome: 'Roxo', fundo: '#0E0524', texto: '#FFFFFF', acento: '#B14EFF' },
+  { nome: 'Gelo', fundo: '#06080C', texto: '#FFFFFF', acento: '#CFE8FF' },
+  { nome: 'Alto brilho', fundo: '#FFD600', texto: '#141414', acento: '#141414' },
+  { nome: 'Laranja', fundo: '#1C0800', texto: '#FFFFFF', acento: '#FF6D00' },
+]
+
 const PADRAO = {
   topo_texto: '', ticker_texto: '', propaganda_titulo: '', propaganda_subtitulo: '',
   whatsapp_loja: '', whatsapp_mensagem: '', instagram_url: '', instagram_nome: '',
@@ -72,6 +107,18 @@ const PADRAO = {
   cor_painel_esquerdo: '#0A1E3C', cor_letreiro_fundo: '#FFC98A', cor_letreiro_texto: '#0A1E3C',
   cor_faixa_oferta_fundo: '#FFC98A', cor_faixa_oferta_texto: '#0A1E3C',
   cor_rodape_fundo: '#0A1E3C', cor_rodape_texto: '#FFFFFF', cor_barra_progresso: '#FFC98A',
+  videos_ativo: true,
+  letreiro_led_ativo: false,
+  letreiro_led_texto: 'AUMENTE SUAS VENDAS',
+  letreiro_led_texto2: '',
+  letreiro_led_modelo: 'pontos',
+  letreiro_led_animacao: 'rolar_esquerda',
+  letreiro_led_piscar: false,
+  letreiro_led_velocidade: 10,
+  letreiro_led_cor_fundo: '#04071C',
+  letreiro_led_cor_texto: '#FFFFFF',
+  letreiro_led_cor_acento: '#2A46FF',
+  letreiro_led_tamanho: 90,
 }
 
 const ytId = (url) => ((url || '').match(REGEX_YT) || [])[1] || ''
@@ -422,6 +469,14 @@ input[type=range].slider{width:100%;accent-color:var(--azul);padding:0;border:0;
   .topo h1{font-size:18px} .topo .user{font-size:12px}
   .nao-salvo{font-size:11px} .bottom-bar .botao{padding:10px 12px;font-size:13px}
 }
+${CSS_LED}
+/* Caixinha de teste do painel de LED, dentro da seção 4 */
+.led-caixa{position:relative;height:170px;border-radius:12px;overflow:hidden;border:1px solid #2b3039;background:#000}
+.cores-led{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.cores-led button{border:1px solid #2b3039;border-radius:10px;padding:10px 8px;text-align:center;cursor:pointer;background:var(--led-fundo, #000)}
+.cores-led button:hover{border-color:var(--azul)}
+.cores-led button b{display:block;font:900 16px 'Anton',Impact,sans-serif;text-transform:uppercase;letter-spacing:.03em}
+.cores-led button small{display:block;margin-top:3px;font-size:10px;color:#9aa2b0}
 `
 
 export default function Admin() {
@@ -716,6 +771,9 @@ export default function Admin() {
   const corPainel = cor(cfg.cor_painel_esquerdo, '#0A1E3C')
   const corFaixa = cor(cfg.cor_letreiro_fundo, '#FFC98A')
   const videoExemplo = videos.find((v) => v.ativo) || videos[0]
+  // A prévia mostra o painel de LED nas mesmas condições da TV: ligado e sem vídeo
+  // (vídeos desligados ou lista vazia).
+  const ledPrevia = cfg.letreiro_led_ativo && (cfg.videos_ativo === false || !videoExemplo)
 
   // ---------- medidas da prévia: as mesmas contas da tela da TV, no tamanho real ----------
   // A prévia é montada em 1280x720 (ou 720x1280 na vertical) e reduzida com scale().
@@ -785,6 +843,12 @@ export default function Admin() {
 
         <div className="col">
           <Secao id="videos" numero="1" titulo="Vídeos da TV" descricao="Adicione links do YouTube ou envie arquivos de vídeo. O título e os preços aparecem na barra lateral, um vídeo de cada vez, na ordem da lista.">
+            <Alternar
+              ativo={cfg.videos_ativo !== false}
+              aoMudar={(v) => definir('videos_ativo', v)}
+              titulo={cfg.videos_ativo !== false ? 'Vídeos passando na TV' : 'Vídeos desligados'}
+              descricao={cfg.videos_ativo !== false ? 'A lista de vídeos toca um após o outro, na ordem.' : 'A TV não toca vídeo: mostra o painel de LED (seção 4) ou a propaganda.'}
+            />
             <div className="yt-box">
               <b>▶ Adicionar vídeo do YouTube</b>
               <small>Cole o link, o título e o preço. Aceita link normal, Shorts e youtu.be</small>
@@ -926,7 +990,83 @@ export default function Admin() {
             </div>
           </Secao>
 
-          <Secao id="qr" numero="4" titulo="QR Code" descricao="O código que o cliente aponta a câmera do celular. Escolha para onde ele aponta e como ele fica.">
+          <Secao id="led" numero="4" titulo="Painel de LED (sem vídeo)" descricao="Estilo placa de LED: quando não houver vídeo tocando, a TV inteira vira um letreiro luminoso, com texto rolando ou piscando. Para usar só o letreiro, desligue os vídeos na seção 1; deixado ligado, o painel também entra quando a lista de vídeos acabar.">
+            <Alternar
+              ativo={cfg.letreiro_led_ativo}
+              aoMudar={(v) => definir('letreiro_led_ativo', v)}
+              titulo={cfg.letreiro_led_ativo ? 'Painel de LED ligado' : 'Painel de LED desligado'}
+              descricao={cfg.letreiro_led_ativo ? 'Sem vídeo na TV, o letreiro ocupa a tela toda.' : 'Sem vídeo, a TV mostra a propaganda comum.'}
+            />
+            {cfg.letreiro_led_ativo && (
+              <>
+                <Campo label="Linha principal">
+                  <input value={cfg.letreiro_led_texto || ''} onChange={(e) => definir('letreiro_led_texto', e.target.value)} placeholder="AUMENTE SUAS VENDAS" />
+                </Campo>
+                <Campo label="Segunda linha (opcional)" dica="Fica menor, embaixo da principal.">
+                  <input value={cfg.letreiro_led_texto2 || ''} onChange={(e) => definir('letreiro_led_texto2', e.target.value)} placeholder="ENTRE 15% E 30%" />
+                </Campo>
+                <div className="linha">
+                  <Campo label="Modelo do painel">
+                    <div className="dir" style={{ flexWrap: 'wrap' }}>
+                      {MODELOS_LED.map((m) => (
+                        <button key={m.id} type="button" className={cfg.letreiro_led_modelo === m.id ? 'ativo' : ''} onClick={() => definir('letreiro_led_modelo', m.id)}>{m.rotulo}</button>
+                      ))}
+                    </div>
+                  </Campo>
+                  <Campo label="Animação">
+                    <div className="dir" style={{ flexWrap: 'wrap' }}>
+                      {ANIMACOES_LED.map((a) => (
+                        <button key={a.id} type="button" className={cfg.letreiro_led_animacao === a.id ? 'ativo' : ''} onClick={() => definir('letreiro_led_animacao', a.id)}>{a.rotulo}</button>
+                      ))}
+                    </div>
+                  </Campo>
+                </div>
+                {cfg.letreiro_led_animacao !== 'piscar' && (
+                  <Alternar
+                    ativo={cfg.letreiro_led_piscar === true}
+                    aoMudar={(v) => definir('letreiro_led_piscar', v)}
+                    titulo="Piscar junto"
+                    descricao="O texto pisca enquanto rola ou fica parado."
+                  />
+                )}
+                <div className="linha">
+                  <Faixa
+                    label="Velocidade"
+                    min={3} max={40} valor={cfg.letreiro_led_velocidade} padrao={10}
+                    aoMudar={(v) => definir('letreiro_led_velocidade', v)}
+                    textoMin="Rápida" textoMax="Lenta"
+                  />
+                  <Faixa label="Tamanho da letra" min={30} max={180} valor={cfg.letreiro_led_tamanho} padrao={90} aoMudar={(v) => definir('letreiro_led_tamanho', v)} sufixo=" px" />
+                </div>
+                <div className="linha-3">
+                  <SeletorCor label="Cor do fundo" valor={cfg.letreiro_led_cor_fundo} padrao="#04071C" aoMudar={(v) => definir('letreiro_led_cor_fundo', v)} />
+                  <SeletorCor label="Cor da letra" valor={cfg.letreiro_led_cor_texto} padrao="#FFFFFF" aoMudar={(v) => definir('letreiro_led_cor_texto', v)} />
+                  <SeletorCor label="Cor do brilho" valor={cfg.letreiro_led_cor_acento} padrao="#2A46FF" aoMudar={(v) => definir('letreiro_led_cor_acento', v)} />
+                </div>
+                <Campo label="Cores prontas" dica="A primeira é a da foto da placa azul.">
+                  <div className="cores-led">
+                    {CORES_LED.map((c) => (
+                      <button
+                        key={c.nome}
+                        type="button"
+                        style={{ '--led-fundo': c.fundo }}
+                        onClick={() => definirVarios({ letreiro_led_cor_fundo: c.fundo, letreiro_led_cor_texto: c.texto, letreiro_led_cor_acento: c.acento })}
+                      >
+                        <b style={{ color: c.texto }}>Aa</b>
+                        <small>{c.nome}</small>
+                      </button>
+                    ))}
+                  </div>
+                </Campo>
+                <div className="led-caixa">
+                  <PainelLED cfg={cfg} demo />
+                </div>
+                <small className="ajuda">Prévia ao vivo do painel — na TV ele ocupa a tela inteira.</small>
+              </>
+            )}
+          </Secao>
+
+          <Secao id="qr" numero="5" titulo="QR Code" descricao="O código que o cliente aponta a câmera do celular. Escolha para onde ele aponta e como ele fica.">
             <Alternar
               ativo={mostrarQR}
               aoMudar={(v) => definir('mostrar_qr', v)}
@@ -977,7 +1117,7 @@ export default function Admin() {
             )}
           </Secao>
 
-          <Secao id="rodape" numero="5" titulo="Barra do rodapé" descricao="A faixa fina na parte de baixo da TV, embaixo do letreiro.">
+          <Secao id="rodape" numero="6" titulo="Barra do rodapé" descricao="A faixa fina na parte de baixo da TV, embaixo do letreiro.">
             <Alternar
               ativo={mostrarRodape}
               aoMudar={(v) => definir('mostrar_rodape', v)}
@@ -1014,7 +1154,7 @@ export default function Admin() {
             )}
           </Secao>
 
-          <Secao id="redes" numero="6" titulo="WhatsApp e Instagram" descricao="O número e o @ usados no QR Code e no texto do rodapé. O ícone da rede escolhida aparece dentro do QR Code: WhatsApp quando o destino é WhatsApp, Instagram quando o destino é Instagram.">
+          <Secao id="redes" numero="7" titulo="WhatsApp e Instagram" descricao="O número e o @ usados no QR Code e no texto do rodapé. O ícone da rede escolhida aparece dentro do QR Code: WhatsApp quando o destino é WhatsApp, Instagram quando o destino é Instagram.">
             <div className="linha">
               <Campo label="WhatsApp da loja"><input value={cfg.whatsapp_loja || ''} onChange={(e) => definir('whatsapp_loja', e.target.value)} placeholder="31999999999" /></Campo>
               <Campo label="Instagram @"><input value={cfg.instagram_nome || ''} onChange={(e) => definir('instagram_nome', e.target.value)} placeholder="@sualoja" /></Campo>
@@ -1022,7 +1162,7 @@ export default function Admin() {
             <Campo label="Link do Instagram"><input value={cfg.instagram_url || ''} onChange={(e) => definir('instagram_url', e.target.value)} placeholder="https://instagram.com/sualoja" /></Campo>
           </Secao>
 
-          <Secao id="cores" numero="7" titulo="Paletas de cores" descricao="Toque em uma paleta para aplicar todas as cores da TV de uma vez: barra lateral, cabeçalho, letreiro, rodapé e QR Code. Depois ajuste cada cor na sua seção, se quiser.">
+          <Secao id="cores" numero="8" titulo="Paletas de cores" descricao="Toque em uma paleta para aplicar todas as cores da TV de uma vez: barra lateral, cabeçalho, letreiro, rodapé e QR Code. Depois ajuste cada cor na sua seção, se quiser.">
             <div className="paletas">
               {PALETAS.map((p) => (
                 <CartaoPaleta key={p.nome} nome={p.nome} tag={p.tag} cores={[p.painel, p.destaque, '#FFFFFF']} aoEscolher={() => aplicarPaleta(p)} />
@@ -1051,7 +1191,7 @@ export default function Admin() {
             </div>
           </Secao>
 
-          <Secao id="textos" numero="8" titulo="Textos e tamanhos" descricao="Cabeçalho do topo, textos da propaganda e tamanho das letras. O título e o preço de cada vídeo são editados na lista de vídeos.">
+          <Secao id="textos" numero="9" titulo="Textos e tamanhos" descricao="Cabeçalho do topo, textos da propaganda e tamanho das letras. O título e o preço de cada vídeo são editados na lista de vídeos.">
             <div className="linha">
               <Campo label="Texto do cabeçalho (topo)">
                 <input value={cfg.topo_texto || ''} onChange={(e) => definir('topo_texto', e.target.value)} placeholder="Nome da loja" />
@@ -1145,6 +1285,7 @@ export default function Admin() {
               </div>
               {videoExemplo && <div className="od-progress"><i /></div>}
               {mostrarRodape && <div className="od-rodape"><span>{textoRodape}</span></div>}
+              {ledPrevia && <PainelLED cfg={cfg} />}
             </div>
           </div>
           <p>Mudou aqui, já muda na prévia. Clicou em Salvar, aparece na TV em até 7 segundos. A prévia 9:16 mostra como fica em celular e totem vertical.</p>
