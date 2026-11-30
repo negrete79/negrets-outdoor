@@ -3,6 +3,7 @@ import { useEffect, useState, useRef, useCallback, useId, cloneElement, isValidE
 import { supabase } from '../../lib/supabase'
 import PWAMeta from '../../components/PWAMeta'
 import InstallButton from '../../components/InstallButton'
+import PainelLED, { CSS_LED } from '../../components/PainelLED'
 
 // Bucket do Supabase Storage onde os vídeos enviados por upload ficam guardados
 const BUCKET = 'videos'
@@ -15,9 +16,17 @@ const REGEX_HEXA = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
 // Colunas criadas pelo arquivo sql/migracao_config.sql
 const COLUNAS_NOVAS = [
   'mostrar_painel_esquerdo', 'mostrar_titulo', 'painel_estilo', 'direcao_letreiro',
-  'mostrar_qr', 'qr_cor', 'qr_fundo', 'qr_link', 'qr_label',
+  'mostrar_qr', 'qr_cor', 'qr_fundo', 'qr_link', 'qr_label', 'qr_posicao',
   'mostrar_icones', 'mostrar_rodape', 'rodape_texto', 'rodape_altura', 'tamanho_rodape',
+  'videos_ativo', 'letreiro_led_ativo', 'letreiro_led_texto', 'letreiro_led_texto2',
+  'letreiro_led_modelo', 'letreiro_led_animacao', 'letreiro_led_piscar', 'letreiro_led_velocidade',
+  'letreiro_led_cor_fundo', 'letreiro_led_cor_texto', 'letreiro_led_cor_acento', 'letreiro_led_tamanho',
+  'letreiro_led_layout', 'letreiro_led_orientacao', 'letreiro_led_fonte', 'letreiro_led_gradiente',
+  'letreiro_led_cor_fundo2', 'letreiro_led_imagens', 'letreiro_led_imagem_intervalo', 'letreiro_led_imagem_ajuste',
 ]
+
+// Bucket onde as imagens do painel de LED ficam guardadas (criado pelo sql/storage_bucket.sql)
+const BUCKET_IMAGENS = 'imagens'
 
 // Na tela da TV, a letra do cabeçalho e do letreiro é multiplicada por isto.
 // Aqui no painel os controles mostram o tamanho real em pixels.
@@ -31,6 +40,19 @@ const CAMPOS_PALETA = [
 ]
 
 const FONTES = ['Anton', 'Archivo Black', 'Alfa Slab One', 'Bangers', 'Barlow Condensed', 'Bebas Neue', 'Fredoka', 'Inter', 'Lilita One', 'Luckiest Guy', 'Montserrat', 'Oswald', 'Poppins', 'Righteous', 'Roboto Condensed', 'Russo One', 'Titan One']
+
+// Seções da página, na ordem: alimentam o menu fixo de âncoras do topo
+const SECOES = [
+  { id: 'videos', numero: '1', rotulo: 'Vídeos' },
+  { id: 'lateral', numero: '2', rotulo: 'Barra lateral' },
+  { id: 'letreiro', numero: '3', rotulo: 'Letreiro' },
+  { id: 'led', numero: '4', rotulo: 'Painel de LED' },
+  { id: 'qr', numero: '5', rotulo: 'QR Code' },
+  { id: 'rodape', numero: '6', rotulo: 'Rodapé' },
+  { id: 'redes', numero: '7', rotulo: 'WhatsApp e Instagram' },
+  { id: 'cores', numero: '8', rotulo: 'Paletas' },
+  { id: 'textos', numero: '9', rotulo: 'Textos' },
+]
 
 // Paletas profissionais: cada uma define a cor do painel (escura) e o destaque (claro).
 // O texto do cabeçalho e do letreiro usa a cor do painel sobre o destaque, e o rodapé o inverso.
@@ -47,10 +69,81 @@ const PALETAS = [
   { nome: 'Cinza & Branco', tag: 'Minimalista', painel: '#22252A', destaque: '#F2F2F2' },
 ]
 
+// Modelos visuais do painel de LED (mesmos nomes aceitos pela TV)
+const MODELOS_LED = [
+  { id: 'pontos', rotulo: 'Pontos de LED' },
+  { id: 'neon', rotulo: 'Neon' },
+  { id: 'classico', rotulo: 'Clássico' },
+  { id: 'contorno', rotulo: 'Contorno' },
+  { id: 'bloco', rotulo: 'Bloco' },
+  { id: 'matriz', rotulo: 'Matriz de pontos' },
+  { id: 'plasma', rotulo: 'Plasma' },
+  { id: 'cromo', rotulo: 'Cromo' },
+  { id: 'sombra3d', rotulo: '3D' },
+  { id: 'onibus', rotulo: 'Ônibus' },
+]
+
+// Animações do painel de LED
+const ANIMACOES_LED = [
+  { id: 'rolar_esquerda', rotulo: '← Rolar' },
+  { id: 'rolar_direita', rotulo: 'Rolar →' },
+  { id: 'piscar', rotulo: 'Piscar' },
+  { id: 'estatico', rotulo: 'Parado' },
+]
+
+// Layouts do painel de LED: como o letreiro e as imagens dividem a tela
+const LAYOUTS_LED = [
+  { id: 'tela_cheia', rotulo: 'Tela cheia', dica: 'Só o letreiro, ocupando a TV inteira.' },
+  { id: 'ponto_onibus', rotulo: 'Ponto de ônibus', dica: 'Imagens em cima e faixa de letreiro embaixo, como nos painéis de parada.' },
+  { id: 'faixa', rotulo: 'Imagens + faixa', dica: 'Imagens na tela toda com uma faixa de letreiro na parte de baixo.' },
+  { id: 'sobre_imagem', rotulo: 'Letreiro sobre a imagem', dica: 'Letreiro grande no meio, por cima da imagem.' },
+]
+
+// Rotação do outdoor na TV
+const ORIENTACOES_LED = [
+  { id: 'auto', rotulo: 'Automática', dica: 'Segue a TV: deitada em tela deitada, em pé em tela vertical.' },
+  { id: 'horizontal', rotulo: 'Horizontal', dica: 'Sempre deitada. Se a TV estiver em pé, a imagem gira 90°.' },
+  { id: 'vertical', rotulo: 'Vertical (totem)', dica: 'Sempre em pé, estilo ponto de ônibus. Se a TV estiver deitada, a imagem gira 90°.' },
+]
+
+// Como a imagem preenche a área do painel
+const AJUSTES_IMG_LED = [
+  { id: 'cobrir', rotulo: 'Preencher (corta)' },
+  { id: 'conter', rotulo: 'Mostrar inteira (barras)' },
+]
+
+// Quinas da tela onde o QR Code pode ficar (seção 5)
+const CANTOS_QR = [
+  { id: 'inferior_esquerdo', rotulo: '↙ Baixo, esquerda', dica: 'Quina de baixo, do lado esquerdo — como é hoje.' },
+  { id: 'inferior_direito', rotulo: '↘ Baixo, direita', dica: 'Quina de baixo, do lado direito.' },
+  { id: 'superior_esquerdo', rotulo: '↖ Cima, esquerda', dica: 'Quina de cima, logo abaixo do cabeçalho.' },
+  { id: 'superior_direito', rotulo: '↗ Cima, direita', dica: 'Quina de cima, do lado direito. Se usar selos no vídeo, os selos ficam na mesma região.' },
+]
+
+// Combinações de cores prontas do painel de LED (a primeira é a da foto da placa azul)
+const CORES_LED = [
+  { nome: 'Azul placa', fundo: '#050A26', texto: '#FFFFFF', acento: '#2A46FF' },
+  { nome: 'Vermelho', fundo: '#160404', texto: '#FFFFFF', acento: '#FF1E1E' },
+  { nome: 'Verde', fundo: '#03140A', texto: '#FFFFFF', acento: '#00E676' },
+  { nome: 'Âmbar ônibus', fundo: '#140B00', texto: '#FFC400', acento: '#FF9500' },
+  { nome: 'Ciano', fundo: '#021418', texto: '#FFFFFF', acento: '#00E5FF' },
+  { nome: 'Roxo', fundo: '#0E0524', texto: '#FFFFFF', acento: '#B14EFF' },
+  { nome: 'Gelo', fundo: '#06080C', texto: '#FFFFFF', acento: '#CFE8FF' },
+  { nome: 'Alto brilho', fundo: '#FFD600', texto: '#141414', acento: '#141414' },
+  { nome: 'Laranja', fundo: '#1C0800', texto: '#FFFFFF', acento: '#FF6D00' },
+  { nome: 'Rosa neon', fundo: '#12041A', texto: '#FFFFFF', acento: '#FF3DF2' },
+  { nome: 'Verde limão', fundo: '#0A1400', texto: '#D6FF4B', acento: '#7CFF00' },
+  { nome: 'Dourado', fundo: '#0D0900', texto: '#FFD700', acento: '#FFA000' },
+  { nome: 'Branco puro', fundo: '#0A0A0A', texto: '#FFFFFF', acento: '#FFFFFF' },
+  { nome: 'Magenta', fundo: '#16030F', texto: '#FFFFFF', acento: '#FF2E88' },
+  { nome: 'Turquesa', fundo: '#001412', texto: '#FFFFFF', acento: '#00FFC2' },
+  { nome: 'Cobalto', fundo: '#00091E', texto: '#9EC6FF', acento: '#1E6FFF' },
+]
+
 const PADRAO = {
   topo_texto: '', ticker_texto: '', propaganda_titulo: '', propaganda_subtitulo: '',
   whatsapp_loja: '', whatsapp_mensagem: '', instagram_url: '', instagram_nome: '',
-  qr_tipo: 'whatsapp', qr_link: '', qr_label: '', qr_cor: '#0A1E3C', qr_fundo: '#FFFFFF', qr_tamanho: 130, mostrar_qr: true,
+  qr_tipo: 'whatsapp', qr_link: '', qr_label: '', qr_posicao: 'inferior_esquerdo', qr_cor: '#0A1E3C', qr_fundo: '#FFFFFF', qr_tamanho: 130, mostrar_qr: true,
   mostrar_icones: true, mostrar_rodape: true, rodape_texto: '', rodape_altura: 38, tamanho_rodape: 14,
   mostrar_painel_esquerdo: true, mostrar_titulo: true, painel_estilo: 'gradiente', direcao_letreiro: 'esquerda',
   velocidade_letreiro: 18, slider_imagens: [],
@@ -60,6 +153,26 @@ const PADRAO = {
   cor_painel_esquerdo: '#0A1E3C', cor_letreiro_fundo: '#FFC98A', cor_letreiro_texto: '#0A1E3C',
   cor_faixa_oferta_fundo: '#FFC98A', cor_faixa_oferta_texto: '#0A1E3C',
   cor_rodape_fundo: '#0A1E3C', cor_rodape_texto: '#FFFFFF', cor_barra_progresso: '#FFC98A',
+  videos_ativo: true,
+  letreiro_led_ativo: false,
+  letreiro_led_texto: 'AUMENTE SUAS VENDAS',
+  letreiro_led_texto2: '',
+  letreiro_led_modelo: 'pontos',
+  letreiro_led_animacao: 'rolar_esquerda',
+  letreiro_led_piscar: false,
+  letreiro_led_velocidade: 10,
+  letreiro_led_cor_fundo: '#04071C',
+  letreiro_led_cor_texto: '#FFFFFF',
+  letreiro_led_cor_acento: '#2A46FF',
+  letreiro_led_tamanho: 90,
+  letreiro_led_layout: 'tela_cheia',
+  letreiro_led_orientacao: 'auto',
+  letreiro_led_fonte: 'Anton',
+  letreiro_led_gradiente: false,
+  letreiro_led_cor_fundo2: '#0B1034',
+  letreiro_led_imagens: [],
+  letreiro_led_imagem_intervalo: 6,
+  letreiro_led_imagem_ajuste: 'cobrir',
 }
 
 const ytId = (url) => ((url || '').match(REGEX_YT) || [])[1] || ''
@@ -152,6 +265,25 @@ function IconeInstagram() {
   )
 }
 
+// Ícone genérico de link (aparece no centro do QR Code quando o destino é outro site)
+function IconeLink() {
+  return (
+    <svg viewBox="0 0 24 24" width="100%" height="100%">
+      <rect width="24" height="24" rx="5" fill="#DCE3EA" />
+      <path fill="none" stroke="#2A3440" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+      <path fill="none" stroke="#2A3440" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </svg>
+  )
+}
+
+// Ícone da rede escolhida no QR Code: WhatsApp quando o destino é WhatsApp,
+// Instagram quando é Instagram, e o ícone de link quando é outro endereço
+function IconeDoQR(tipo) {
+  if (tipo === 'instagram') return <IconeInstagram />
+  if (tipo === 'link') return <IconeLink />
+  return <IconeWhatsApp />
+}
+
 // ---------- pedaços de interface ----------
 function Secao({ id, numero, titulo, descricao, children }) {
   return (
@@ -241,26 +373,25 @@ function CartaoPaleta({ nome, tag, cores, aoEscolher, aoApagar }) {
 }
 
 const css = `
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Archivo:wght@700;800;900&family=Alfa+Slab+One&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800;900&family=Lilita+One&family=Luckiest+Guy&family=Montserrat:wght@700;800;900&family=Poppins:wght@700;800;900&family=Righteous&family=Roboto+Condensed:wght@700&family=Russo+One&family=Titan+One&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Archivo:wght@700;800;900&family=Alfa+Slab+One&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800;900&family=Lilita+One&family=Luckiest+Guy&family=Montserrat:wght@700;800;900&family=Oswald:wght@600;700&family=Poppins:wght@700;800;900&family=Righteous&family=Roboto+Condensed:wght@700&family=Russo+One&family=Titan+One&display=swap');
 :root{--fundo:#0e1014;--card:#181a20;--caixa:#101216;--borda:#272b33;--texto:#f1f3f6;--suave:#9aa2b0;--azul:#7cc4ff;--verde:#25D366;--verm:#ff6b6b;--ambar:#FFC98A;--raio:14px}
 *{box-sizing:border-box} body{margin:0}
-.app{display:flex;min-height:100vh;background:var(--fundo);font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--texto);font-size:14px;line-height:1.45}
-.side{width:236px;background:#0b0c10;padding:16px 12px;flex-shrink:0;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;border-right:1px solid #1a1d24;overflow-y:auto}
-.logo{font-size:19px;font-weight:900;margin-bottom:18px;padding:6px;display:flex;align-items:center;gap:2px} .logo b{color:var(--azul);font-size:26px}
-.side button,.side a{width:100%;text-align:left;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#b9c0cc;font-size:14px;cursor:pointer;display:block;text-decoration:none;font-family:inherit}
-.side button.ativo{background:var(--azul);color:#000;font-weight:800}
-.side .rotulo{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#5d6675;margin:14px 12px 4px}
-.side a.atalho{padding:7px 12px;font-size:13px}
-.side .fim{margin-top:auto;border-top:1px solid #1a1d24;padding-top:8px;display:flex;flex-direction:column;gap:2px}
-.side .fim .btn-instalar{margin:10px 0 0;width:100%;justify-content:center}
-.barra-mobile{display:none} .overlay{display:none}
-.menu-fechar{display:none}
+.app{min-height:100vh;background:var(--fundo);font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--texto);font-size:14px;line-height:1.45}
+.logo{font-size:19px;font-weight:900;padding:6px;display:flex;align-items:center;gap:2px} .logo b{color:var(--azul);font-size:26px}
+/* Menu fixo com âncoras: fica preso no topo enquanto a página rola, com um atalho para cada seção */
+.cabecalho{position:sticky;top:0;z-index:50;background:rgba(11,12,16,.97);backdrop-filter:blur(8px);border-bottom:1px solid #1a1d24}
+.menu-fixo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px 8px}
+.menu-fixo .logo{margin:0;padding:0}
+.ancoras{display:flex;gap:6px;overflow-x:auto;padding:0 12px 9px;scrollbar-width:none}
+.ancoras::-webkit-scrollbar{display:none}
+.ancoras a{flex-shrink:0;padding:7px 13px;border-radius:999px;background:#181a20;border:1px solid #2b3039;color:#c8cfda;font:700 12.5px Inter,sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer}
+.ancoras a.ativo{background:var(--azul);color:#000;border-color:var(--azul)}
 
-.main{flex:1;min-width:0;padding:18px 18px 96px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
+.main{min-width:0;padding:18px 18px 96px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
 .topo{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .topo h1{margin:0;font-size:22px} .topo .user{font-size:14px;color:#c8cfda;display:flex;gap:12px;align-items:center}
 .col{background:var(--card);border-radius:var(--raio);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
-.secao{background:var(--caixa);border:1px solid var(--borda);border-radius:var(--raio);padding:16px;scroll-margin-top:16px}
+.secao{background:var(--caixa);border:1px solid var(--borda);border-radius:var(--raio);padding:16px;scroll-margin-top:104px}
 .secao-titulo{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:10px}
 .secao-num{background:var(--azul);color:#000;font-weight:900;font-size:13px;width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
 .secao-desc{margin:0 0 14px;color:var(--suave);font-size:13px;line-height:1.45}
@@ -323,8 +454,7 @@ input[type=range].slider{width:100%;accent-color:var(--azul);padding:0;border:0;
    scale(), usando as mesmas medidas e cores da tela. O que se vê aqui é o que aparece na TV. */
 .outdoor{position:relative;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}
 .outdoor.vert{aspect-ratio:9/16;width:min(220px,100%);margin:0 auto}
-.stage{position:absolute;top:0;left:0;width:1280px;height:720px;transform-origin:top left;overflow:hidden;background:#000;color:#fff;font-family:var(--fonte-letreiro);--od-vw:12.8px;--faixa-pad:calc(var(--qr-w) + 122px);--pad-b-ret:calc(var(--qr-w) + 24px)}
-.stage.sem-icones{--faixa-pad:calc(var(--qr-w) + 34px)}
+.stage{position:absolute;top:0;left:0;width:1280px;height:720px;transform-origin:top left;overflow:hidden;background:#000;color:#fff;font-family:var(--fonte-letreiro);--od-vw:12.8px;--faixa-pad:calc(var(--qr-w) + 24px);--pad-b-ret:calc(var(--qr-w) + 24px)}
 .stage.sem-qr{--faixa-pad:12px;--pad-b-ret:20px}
 .stage.vert{width:720px;height:1280px;display:flex;flex-direction:column;--od-vw:7.2px;--tam-topo:33.12px;--tam-titulo:61.92px;--tam-preco:72px;--tam-letreiro:17px;--tam-rodape:13px;--faixa-pad:12px}
 .od-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -341,10 +471,10 @@ input[type=range].slider{width:100%;accent-color:var(--azul);padding:0;border:0;
 .od-qr{position:absolute;left:12px;bottom:var(--base-b);z-index:30;background:#fff;padding:5px;border-radius:8px;line-height:0;box-shadow:0 4px 24px rgba(0,0,0,.6)}
 .od-qr img{width:var(--qr-w);height:var(--qr-w);display:block;border-radius:3px}
 .od-qr small{display:block;line-height:1.2;font:800 11px/1.2 var(--fonte-letreiro);color:#111;text-align:center;padding-top:4px;white-space:nowrap;max-width:var(--qr-w);overflow:hidden;text-overflow:ellipsis}
-.od-icones{position:absolute;left:calc(var(--qr-w) + 34px);bottom:calc(var(--base-b) + var(--faixa-h));z-index:31;display:flex;flex-direction:column;gap:4px;align-items:center}
-.stage.sem-qr .od-icones{left:12px}
-.od-icone{width:38px;height:38px;border-radius:9px;overflow:hidden;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.5);background:#fff}
-.od-icone svg{width:100%;height:100%;display:block}
+.od-qr-img{position:relative;display:block;line-height:0}
+/* Ícone da rede (WhatsApp/Instagram) no centro do código, com fundo branco para não atrapalhar a leitura */
+.od-qr-icone{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:27%;aspect-ratio:1;background:#fff;border-radius:16%;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 6px rgba(0,0,0,.3)}
+.od-qr-icone svg{width:82%;height:82%;display:block}
 .od-selos{position:absolute;top:80px;right:14px;z-index:15;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:60%}
 .od-selo{background:#FF0000;color:#fff;font-weight:900;font-size:12px;padding:5px 10px;border-radius:999px;font-family:var(--fonte-titulo);letter-spacing:.3px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 .od-faixa{position:absolute;left:0;right:0;bottom:var(--base-b);z-index:11;height:var(--faixa-h);display:flex;align-items:center;background:var(--cor-faixa);box-shadow:0 -2px 12px rgba(0,0,0,.25)}
@@ -366,9 +496,15 @@ input[type=range].slider{width:100%;accent-color:var(--azul);padding:0;border:0;
 .stage.vert .od-antigo{font-size:22px}
 .stage.vert .od-pag{font-size:18px;padding:4px 10px;margin-top:8px}
 .stage.vert .od-subtitulo{font-size:20px;margin-top:6px}
-.stage.vert .od-qr{left:auto;right:12px;bottom:calc(var(--base-b) + var(--faixa-h) + 12px)}
-.stage.vert .od-icones{left:auto;right:calc(var(--qr-w) + 32px);bottom:calc(var(--base-b) + var(--faixa-h) + 12px);flex-direction:row;align-items:flex-end}
-.stage.vert.sem-qr .od-icones{right:12px}
+/* QR nas quatro quinas (seção 5). Nas de cima, logo abaixo do cabeçalho. */
+.stage.qr-id .od-qr{left:auto;right:12px}
+.stage.qr-se .od-qr{left:12px;bottom:auto;top:calc(var(--tam-topo) + 44px)}
+.stage.qr-sd .od-qr{left:auto;right:12px;bottom:auto;top:calc(var(--tam-topo) + 44px)}
+/* O letreiro desvia do código em qualquer quina (igual à TV) */
+.stage.qr-id .od-janela{margin-left:12px;margin-right:var(--faixa-pad)}
+.stage.qr-se .od-janela,.stage.qr-sd .od-janela{margin-left:12px;margin-right:12px}
+/* Em pé, as quinas de baixo sobem para ficar acima do letreiro */
+.stage.vert .od-qr{bottom:calc(var(--base-b) + var(--faixa-h) + 12px)}
 .stage.vert .od-selos{top:calc(var(--tam-topo) + 24px + 56.25 * var(--od-vw) - 12px);right:12px;max-width:70%}
 .stage.vert .od-faixa{position:relative;order:4;bottom:auto;flex-shrink:0}
 .stage.vert .od-rodape{position:relative;order:5;flex-shrink:0}
@@ -376,40 +512,44 @@ input[type=range].slider{width:100%;accent-color:var(--azul);padding:0;border:0;
 @keyframes od-marq-rev{from{transform:translateX(-50%)}to{transform:translateX(0)}}
 .preview p{font-size:12px;color:var(--suave);margin:12px 0 0;line-height:1.45}
 .barra-botoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.bottom-bar{position:fixed;bottom:0;left:236px;right:0;background:rgba(11,12,16,.94);backdrop-filter:blur(8px);padding:12px 18px;display:flex;justify-content:flex-end;align-items:center;gap:10px;border-top:1px solid #1a1d24;z-index:20}
+.bottom-bar{position:fixed;bottom:0;left:0;right:0;background:rgba(11,12,16,.94);backdrop-filter:blur(8px);padding:12px 18px;display:flex;justify-content:flex-end;align-items:center;gap:10px;row-gap:8px;flex-wrap:wrap;border-top:1px solid #1a1d24;z-index:20}
 .nao-salvo{font-size:13px;color:var(--ambar);display:flex;align-items:center;gap:6px;margin-right:auto}
 .msg{position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:12px 18px;border-radius:10px;font-weight:700;z-index:99;max-width:min(92vw,560px);box-shadow:0 8px 30px rgba(0,0,0,.45);font-size:14px;line-height:1.4}
 .msg.ok{background:#d4edda;color:#0f2d16} .msg.erro{background:#ffe3e3;color:#5a1212}
 .carregando{padding:40px;text-align:center;background:var(--fundo);color:#eee;min-height:100vh}
-/* tela baixa (notebook): o menu lateral fica mais compacto para caber sem rolagem */
-@media (max-height: 820px) and (min-width: 901px){
-  .side{padding:10px 10px;gap:0}
-  .logo{margin-bottom:8px} .side .rotulo{margin:8px 12px 2px}
-  .side button,.side a{padding:6px 12px} .side a.atalho{padding:4px 12px}
-}
-@media (max-height: 640px) and (min-width: 901px){
-  .side{padding:8px 10px}
-  .logo{font-size:16px;margin-bottom:4px} .logo b{font-size:20px}
-  .side button,.side a{padding:4px 12px;font-size:13px} .side a.atalho{padding:3px 12px}
-  .side .rotulo{margin:6px 12px 0;font-size:10px}
-}
 @media (max-width: 1100px){.main{grid-template-columns:minmax(0,1fr) 340px}}
 @media (max-width: 900px){
-  .side{position:fixed;left:0;top:0;bottom:0;z-index:70;transform:translateX(-100%);transition:transform .25s}
-  .side.aberto{transform:none}
-  .menu-fechar{display:block;position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:8px;border:1px solid #2b3039;background:#0b0c10;color:#eee;font-size:16px;cursor:pointer}
-  .overlay{display:block;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:60}
-  .barra-mobile{display:flex;justify-content:space-between;align-items:center;position:fixed;top:0;left:0;right:0;z-index:50;background:#0b0c10;border-bottom:1px solid #1a1d24;padding:10px 12px}
-  .barra-mobile .logo{margin:0;padding:0}
-  .barra-mobile button{background:transparent;border:1px solid #2b3039;color:#eee;border-radius:8px;padding:4px 10px;font-size:18px;cursor:pointer}
-  .main{grid-template-columns:minmax(0,1fr);padding:70px 12px 96px}
+  .main{grid-template-columns:minmax(0,1fr);padding:14px 12px 96px}
   /* no celular a prévia vem logo abaixo do título, antes do formulário */
   .main .topo{order:-2}
   .preview{position:static;order:-1}
-  .bottom-bar{left:0;padding:10px 12px} .nao-salvo{display:none}
+  .bottom-bar{padding:10px 12px}
   .linha,.linha-3{grid-template-columns:1fr}
   .vitem{flex-wrap:wrap} .vitem .acoes{flex-direction:row;flex-wrap:wrap;width:100%;justify-content:flex-end}
 }
+@media (max-width: 480px){
+  .topo h1{font-size:18px} .topo .user{font-size:12px}
+  .nao-salvo{font-size:11px} .bottom-bar .botao{padding:10px 12px;font-size:13px}
+}
+${CSS_LED}
+/* Caixinha de teste do painel de LED, dentro da seção 4 */
+.led-caixa{position:relative;height:240px;border-radius:12px;overflow:hidden;border:1px solid #2b3039;background:#000}
+.cores-led{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.cores-led button{border:1px solid #2b3039;border-radius:10px;padding:10px 8px;text-align:center;cursor:pointer;background:var(--led-fundo, #000)}
+.cores-led button:hover{border-color:var(--azul)}
+.cores-led button b{display:block;font:900 16px 'Anton',Impact,sans-serif;text-transform:uppercase;letter-spacing:.03em}
+.cores-led button small{display:block;margin-top:3px;font-size:10px;color:#9aa2b0}
+/* imagens do painel de LED */
+.led-imagens{background:#0b0c10;border:1px solid #2b3039;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.led-imagens>b{font-size:14px}
+.led-imagens>small{color:var(--suave);font-size:12px;line-height:1.45}
+.led-imagens-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.led-img-item{position:relative;border:1px solid #2b3039;border-radius:10px;overflow:hidden;background:#000;aspect-ratio:16/10}
+.led-img-item img{width:100%;height:100%;object-fit:cover;display:block}
+.led-img-acoes{position:absolute;top:4px;right:4px;display:flex;gap:4px}
+.led-img-acoes button{width:26px;height:26px;border:0;border-radius:7px;background:rgba(0,0,0,.72);color:#fff;font:700 13px/1 Inter,sans-serif;cursor:pointer;padding:0}
+.led-img-acoes button:disabled{opacity:.35;cursor:default}
+.led-img-acoes button.perigo:hover{background:#B3001B}
 `
 
 export default function Admin() {
@@ -419,9 +559,11 @@ export default function Admin() {
   const [enviando, setEnviando] = useState(false)
   const [msg, setMsg] = useState(null)
   const [alterado, setAlterado] = useState(false)
-  const [menuAberto, setMenuAberto] = useState(false)
+  const [secaoAtiva, setSecaoAtiva] = useState('videos')
   const [previaVert, setPreviaVert] = useState(false)
   const [arrastando, setArrastando] = useState(false)
+  const [arrastandoImg, setArrastandoImg] = useState(false)
+  const [enviandoImg, setEnviandoImg] = useState(false)
   const [minhasPaletas, setMinhasPaletas] = useState([])
   const [nomePaleta, setNomePaleta] = useState('')
   const [ytLink, setYtLink] = useState('')
@@ -432,6 +574,7 @@ export default function Admin() {
   const colunasVideos = useRef(new Set())
   const timerMsg = useRef(null)
   const inputArquivo = useRef(null)
+  const inputImagens = useRef(null)
 
   // ---------- avisos ----------
   const avisa = useCallback((texto, tipo = 'ok', duracao = 4000) => {
@@ -477,6 +620,25 @@ export default function Admin() {
     return () => window.removeEventListener('beforeunload', aoSair)
   }, [alterado])
 
+  // Marca no menu fixo a seção visível conforme a página rola
+  useEffect(() => {
+    const medir = () => {
+      let atual = SECOES[0].id
+      SECOES.forEach((s) => {
+        const el = document.getElementById(s.id)
+        if (el && el.getBoundingClientRect().top <= 130) atual = s.id
+      })
+      setSecaoAtiva(atual)
+    }
+    medir()
+    window.addEventListener('scroll', medir, { passive: true })
+    window.addEventListener('resize', medir)
+    return () => {
+      window.removeEventListener('scroll', medir)
+      window.removeEventListener('resize', medir)
+    }
+  }, [])
+
   // ---------- edição da configuração ----------
   const definir = (chave, valor) => {
     setCfg((c) => ({ ...c, [chave]: valor }))
@@ -490,9 +652,11 @@ export default function Admin() {
 
   const salvar = async () => {
     setSalvando(true)
-    // Manda só o que o banco conhece, mais as colunas novas da migração
+    // Manda só o que o banco conhece, mais as colunas novas da migração.
+    // O "id" nunca vai: o Postgres não aceita atualizar a coluna de identidade.
     const dados = {}
     Object.entries(cfg).forEach(([chave, valor]) => {
+      if (chave === 'id') return
       if (colunasBanco.current.has(chave) || COLUNAS_NOVAS.includes(chave)) dados[chave] = valor
     })
     const { error } = await supabase.from('config').update(dados).eq('id', 1)
@@ -609,9 +773,56 @@ export default function Admin() {
     if (ok) avisa('✅ Vídeo enviado!')
   }
 
+  // ---------- imagens do painel de LED ----------
+  const enviarImagensLed = async (files) => {
+    const lista = Array.from(files || []).filter((f) => /^image\//.test(f.type))
+    if (!lista.length) return avisa('Selecione arquivos de imagem (JPG, PNG, WebP ou GIF).', 'erro')
+    setEnviandoImg(true)
+    const urls = []
+    for (const arquivo of lista) {
+      const nome = `led-${Date.now()}-${arquivo.name.replace(/[^\w.-]+/g, '_')}`
+      const { error } = await supabase.storage.from(BUCKET_IMAGENS).upload(nome, arquivo, { cacheControl: '3600', upsert: false })
+      if (error) {
+        setEnviandoImg(false)
+        return avisa(`Erro no upload: ${error.message}. Se for "Bucket not found", rode o sql/storage_bucket.sql atualizado (ele cria também o bucket "imagens").`, 'erro', 9000)
+      }
+      urls.push(supabase.storage.from(BUCKET_IMAGENS).getPublicUrl(nome).data.publicUrl)
+    }
+    setEnviandoImg(false)
+    definir('letreiro_led_imagens', [...(cfg.letreiro_led_imagens || []), ...urls])
+    avisa(urls.length > 1 ? `✅ ${urls.length} imagens enviadas! Clique em Salvar para mandar para a TV.` : '✅ Imagem enviada! Clique em Salvar para mandar para a TV.')
+  }
+
+  const adicionarImagemUrl = () => {
+    const url = prompt('Cole o link da imagem (JPG, PNG ou WebP)')
+    if (!url || !url.trim()) return
+    definir('letreiro_led_imagens', [...(cfg.letreiro_led_imagens || []), url.trim()])
+  }
+
+  const moverImagemLed = (i, delta) => {
+    const lista = [...(cfg.letreiro_led_imagens || [])]
+    const alvo = i + delta
+    if (alvo < 0 || alvo >= lista.length) return
+    ;[lista[i], lista[alvo]] = [lista[alvo], lista[i]]
+    definir('letreiro_led_imagens', lista)
+  }
+
+  const removerImagemLed = (i) => {
+    definir('letreiro_led_imagens', (cfg.letreiro_led_imagens || []).filter((_, idx) => idx !== i))
+  }
+
+  // Arrastar e soltar imagens na caixa do painel de LED
+  const aoSoltarImagens = (e) => {
+    e.preventDefault()
+    setArrastandoImg(false)
+    if (e.dataTransfer.files?.length) enviarImagensLed(e.dataTransfer.files)
+  }
+
   const salvarVideo = async (v, extra = {}) => {
     const dados = {}
+    // O "id" fica de fora: não se atualiza a coluna de identidade do Postgres
     Object.entries({ ...v, ...extra }).forEach(([chave, valor]) => {
+      if (chave === 'id') return
       if (colunasVideos.current.has(chave)) dados[chave] = valor
     })
     // Link do YouTube trocado no campo: atualiza também o id guardado
@@ -665,7 +876,6 @@ export default function Admin() {
   // ---------- valores usados na prévia ----------
   const mostrarPainel = cfg.mostrar_painel_esquerdo !== false
   const mostrarQR = cfg.mostrar_qr !== false
-  const mostrarIcones = cfg.mostrar_icones !== false
   const mostrarRodape = cfg.mostrar_rodape !== false
   const painelEstilo = ['solido', 'gradiente', 'vidro'].includes(cfg.painel_estilo) ? cfg.painel_estilo : 'gradiente'
   const rodapeAltura = Math.round(limita(numero(cfg.rodape_altura, 38), 28, 80))
@@ -677,11 +887,17 @@ export default function Admin() {
   const textoRodape = (cfg.rodape_texto || '').trim() || `Siga-nos: ${cfg.instagram_nome || ''} | Acesse nosso site!`
   const linkQR = cfg.qr_tipo === 'instagram' ? cfg.instagram_url : cfg.qr_tipo === 'link' ? cfg.qr_link : (cfg.whatsapp_loja ? `https://wa.me/55${(cfg.whatsapp_loja || '').replace(/\D/g, '')}` : '')
   const contrasteQR = contraste(cfg.qr_cor, cfg.qr_fundo)
+  const classeQRPrevia = ['inferior_direito', 'superior_esquerdo', 'superior_direito'].includes(cfg.qr_posicao)
+    ? ` qr-${{ inferior_direito: 'id', superior_esquerdo: 'se', superior_direito: 'sd' }[cfg.qr_posicao]}`
+    : ''
   const temColuna = (nome) => colunasVideos.current.has(nome)
   const veiculoLabel = (v) => (ytId(v.video_url) ? 'YouTube' : v.video_url?.includes('drive.google.com') ? 'Google Drive' : 'MP4')
   const corPainel = cor(cfg.cor_painel_esquerdo, '#0A1E3C')
   const corFaixa = cor(cfg.cor_letreiro_fundo, '#FFC98A')
   const videoExemplo = videos.find((v) => v.ativo) || videos[0]
+  // A prévia mostra o painel de LED nas mesmas condições da TV: ligado e sem vídeo
+  // (vídeos desligados ou lista vazia).
+  const ledPrevia = cfg.letreiro_led_ativo && (cfg.videos_ativo === false || !videoExemplo)
 
   // ---------- medidas da prévia: as mesmas contas da tela da TV, no tamanho real ----------
   // A prévia é montada em 1280x720 (ou 720x1280 na vertical) e reduzida com scale().
@@ -731,37 +947,17 @@ export default function Admin() {
       <PWAMeta />
       {msg && <div className={`msg ${msg.tipo}`} role="status">{msg.texto}</div>}
 
-      <div className="barra-mobile">
-        <div className="logo"><b>C</b> ConnectMedia</div>
-        <button type="button" aria-label="Abrir menu" onClick={() => setMenuAberto(true)}>☰</button>
-      </div>
-
-      <aside className={`side${menuAberto ? ' aberto' : ''}`}>
-        <button type="button" className="menu-fechar" aria-label="Fechar menu" onClick={() => setMenuAberto(false)}>✕</button>
-        <div className="logo"><b>C</b> ConnectMedia</div>
-        <button className="ativo" type="button">⊞ Visão Geral</button>
-        <button type="button">◎ Outdoors</button>
-        <button type="button">⚐ Campanhas</button>
-        <button type="button">▽ Mídias ⌄</button>
-        <button type="button">💲 Financeiro</button>
-        <button type="button">📊 Relatórios</button>
-        <div className="rotulo">Nesta página</div>
-        <a className="atalho" href="#videos" onClick={() => setMenuAberto(false)}>1. Vídeos</a>
-        <a className="atalho" href="#lateral" onClick={() => setMenuAberto(false)}>2. Barra lateral</a>
-        <a className="atalho" href="#letreiro" onClick={() => setMenuAberto(false)}>3. Letreiro</a>
-        <a className="atalho" href="#qr" onClick={() => setMenuAberto(false)}>4. QR Code</a>
-        <a className="atalho" href="#rodape" onClick={() => setMenuAberto(false)}>5. Barra do rodapé</a>
-        <a className="atalho" href="#redes" onClick={() => setMenuAberto(false)}>6. Redes sociais</a>
-        <a className="atalho" href="#cores" onClick={() => setMenuAberto(false)}>7. Paletas de cores</a>
-        <a className="atalho" href="#textos" onClick={() => setMenuAberto(false)}>8. Textos e tamanhos</a>
-        <div className="fim">
+      <div className="cabecalho">
+        <header className="menu-fixo">
+          <div className="logo"><b>C</b> ConnectMedia</div>
           <InstallButton />
-          <button type="button">⛑ Suporte</button>
-          <button type="button">⚙ Configurações</button>
-          <button type="button">← Sair</button>
-        </div>
-      </aside>
-      {menuAberto && <div className="overlay" onClick={() => setMenuAberto(false)} />}
+        </header>
+        <nav className="ancoras" aria-label="Ir para uma seção da página">
+          {SECOES.map((s) => (
+            <a key={s.id} href={`#${s.id}`} className={secaoAtiva === s.id ? 'ativo' : ''}>{s.numero}. {s.rotulo}</a>
+          ))}
+        </nav>
+      </div>
 
       <div className="main">
         <div className="topo">
@@ -771,6 +967,12 @@ export default function Admin() {
 
         <div className="col">
           <Secao id="videos" numero="1" titulo="Vídeos da TV" descricao="Adicione links do YouTube ou envie arquivos de vídeo. O título e os preços aparecem na barra lateral, um vídeo de cada vez, na ordem da lista.">
+            <Alternar
+              ativo={cfg.videos_ativo !== false}
+              aoMudar={(v) => definir('videos_ativo', v)}
+              titulo={cfg.videos_ativo !== false ? 'Vídeos passando na TV' : 'Vídeos desligados'}
+              descricao={cfg.videos_ativo !== false ? 'A lista de vídeos toca um após o outro, na ordem.' : 'A TV não toca vídeo: mostra o painel de LED (seção 4) ou a propaganda.'}
+            />
             <div className="yt-box">
               <b>▶ Adicionar vídeo do YouTube</b>
               <small>Cole o link, o título e o preço. Aceita link normal, Shorts e youtu.be</small>
@@ -912,7 +1114,187 @@ export default function Admin() {
             </div>
           </Secao>
 
-          <Secao id="qr" numero="4" titulo="QR Code" descricao="O código que o cliente aponta a câmera do celular. Escolha para onde ele aponta e como ele fica.">
+          <Secao id="led" numero="4" titulo="Painel de LED (sem vídeo)" descricao="Quando não houver vídeo tocando, a TV inteira vira um letreiro luminoso — sozinho, com imagens passando em cima (estilo ponto de ônibus) ou por cima de uma foto. Você escolhe o formato, a rotação da tela, o modelo visual, as cores e a fonte. Para usar só o letreiro, desligue os vídeos na seção 1; deixado ligado, o painel também entra quando a lista de vídeos acabar.">
+            <Alternar
+              ativo={cfg.letreiro_led_ativo}
+              aoMudar={(v) => definir('letreiro_led_ativo', v)}
+              titulo={cfg.letreiro_led_ativo ? 'Painel de LED ligado' : 'Painel de LED desligado'}
+              descricao={cfg.letreiro_led_ativo ? 'Sem vídeo na TV, o letreiro ocupa a tela toda.' : 'Sem vídeo, a TV mostra a propaganda comum.'}
+            />
+            {cfg.letreiro_led_ativo && (
+              <>
+                <Campo label="Linha principal">
+                  <input value={cfg.letreiro_led_texto || ''} onChange={(e) => definir('letreiro_led_texto', e.target.value)} placeholder="AUMENTE SUAS VENDAS" />
+                </Campo>
+                <Campo label="Segunda linha (opcional)" dica="Fica menor, embaixo da principal.">
+                  <input value={cfg.letreiro_led_texto2 || ''} onChange={(e) => definir('letreiro_led_texto2', e.target.value)} placeholder="ENTRE 15% E 30%" />
+                </Campo>
+
+                <Campo label="Formato do painel" dica={(LAYOUTS_LED.find((l) => l.id === (cfg.letreiro_led_layout || 'tela_cheia')) || LAYOUTS_LED[0]).dica}>
+                  <div className="dir" style={{ flexWrap: 'wrap' }}>
+                    {LAYOUTS_LED.map((l) => (
+                      <button key={l.id} type="button" className={(cfg.letreiro_led_layout || 'tela_cheia') === l.id ? 'ativo' : ''} onClick={() => definir('letreiro_led_layout', l.id)}>{l.rotulo}</button>
+                    ))}
+                  </div>
+                </Campo>
+
+                {cfg.letreiro_led_layout !== 'tela_cheia' && (
+                  <div className="led-imagens">
+                    <b>🖼️ Imagens do painel</b>
+                    <small>As imagens passam sozinhas, uma depois da outra, como um slide. Envie do aparelho ou cole um link.</small>
+                    <div
+                      className={`drop${arrastandoImg ? ' sobre' : ''}`}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => inputImagens.current?.click()}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') inputImagens.current?.click() }}
+                      onDragOver={(e) => { e.preventDefault(); setArrastandoImg(true) }}
+                      onDragLeave={() => setArrastandoImg(false)}
+                      onDrop={aoSoltarImagens}
+                    >
+                      {enviandoImg ? 'Enviando as imagens… aguarde' : 'Arraste imagens aqui ou clique para escolher (JPG, PNG, WebP ou GIF)'}
+                    </div>
+                    <input
+                      ref={inputImagens}
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      hidden
+                      onChange={(e) => { enviarImagensLed(e.target.files); e.target.value = '' }}
+                    />
+                    <button type="button" className="botao escuro" onClick={adicionarImagemUrl}>🔗 Adicionar por link</button>
+                    {(cfg.letreiro_led_imagens || []).length > 0 && (
+                      <div className="led-imagens-grid">
+                        {(cfg.letreiro_led_imagens || []).map((url, i) => (
+                          <div key={`${i}-${url}`} className="led-img-item">
+                            <img src={url} alt={`Imagem ${i + 1} do painel`} />
+                            <div className="led-img-acoes">
+                              <button type="button" disabled={i === 0} title="Mover para antes" onClick={() => moverImagemLed(i, -1)}>↑</button>
+                              <button type="button" disabled={i === cfg.letreiro_led_imagens.length - 1} title="Mover para depois" onClick={() => moverImagemLed(i, 1)}>↓</button>
+                              <button type="button" className="perigo" title="Remover" onClick={() => removerImagemLed(i)}>✕</button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <div className="linha">
+                      <Faixa
+                        label="Tempo de cada imagem"
+                        min={2} max={60} valor={cfg.letreiro_led_imagem_intervalo} padrao={6}
+                        aoMudar={(v) => definir('letreiro_led_imagem_intervalo', v)}
+                        sufixo=" s"
+                      />
+                      <Campo label="Enquadramento da imagem">
+                        <div className="dir">
+                          {AJUSTES_IMG_LED.map((a) => (
+                            <button key={a.id} type="button" className={(cfg.letreiro_led_imagem_ajuste || 'cobrir') === a.id ? 'ativo' : ''} onClick={() => definir('letreiro_led_imagem_ajuste', a.id)}>{a.rotulo}</button>
+                          ))}
+                        </div>
+                      </Campo>
+                    </div>
+                    <small className="ajuda">Sem imagem na lista, a TV mostra só o letreiro, ocupando a tela inteira.</small>
+                  </div>
+                )}
+
+                <Campo label="Rotação do outdoor na TV" dica={(ORIENTACOES_LED.find((o) => o.id === (cfg.letreiro_led_orientacao || 'auto')) || ORIENTACOES_LED[0]).dica}>
+                  <div className="dir">
+                    {ORIENTACOES_LED.map((o) => (
+                      <button
+                        key={o.id}
+                        type="button"
+                        className={(cfg.letreiro_led_orientacao || 'auto') === o.id ? 'ativo' : ''}
+                        onClick={() => {
+                          definir('letreiro_led_orientacao', o.id)
+                          if (o.id === 'vertical') setPreviaVert(true)
+                          if (o.id === 'horizontal') setPreviaVert(false)
+                        }}
+                      >
+                        {o.rotulo}
+                      </button>
+                    ))}
+                  </div>
+                </Campo>
+
+                <Campo label="Modelo do painel">
+                  <div className="dir" style={{ flexWrap: 'wrap' }}>
+                    {MODELOS_LED.map((m) => (
+                      <button key={m.id} type="button" className={cfg.letreiro_led_modelo === m.id ? 'ativo' : ''} onClick={() => definir('letreiro_led_modelo', m.id)}>{m.rotulo}</button>
+                    ))}
+                  </div>
+                </Campo>
+                <div className="linha">
+                  <Campo label="Animação">
+                    <div className="dir" style={{ flexWrap: 'wrap' }}>
+                      {ANIMACOES_LED.map((a) => (
+                        <button key={a.id} type="button" className={cfg.letreiro_led_animacao === a.id ? 'ativo' : ''} onClick={() => definir('letreiro_led_animacao', a.id)}>{a.rotulo}</button>
+                      ))}
+                    </div>
+                  </Campo>
+                  <Campo label="Fonte do letreiro">
+                    <select value={cfg.letreiro_led_fonte || 'Anton'} onChange={(e) => definir('letreiro_led_fonte', e.target.value)}>
+                      {FONTES.map((f) => <option key={f} value={f}>{f}</option>)}
+                    </select>
+                  </Campo>
+                </div>
+                {cfg.letreiro_led_animacao !== 'piscar' && (
+                  <Alternar
+                    ativo={cfg.letreiro_led_piscar === true}
+                    aoMudar={(v) => definir('letreiro_led_piscar', v)}
+                    titulo="Piscar junto"
+                    descricao="O texto pisca enquanto rola ou fica parado."
+                  />
+                )}
+                <div className="linha">
+                  <Faixa
+                    label="Velocidade"
+                    min={3} max={40} valor={cfg.letreiro_led_velocidade} padrao={10}
+                    aoMudar={(v) => definir('letreiro_led_velocidade', v)}
+                    textoMin="Rápida" textoMax="Lenta"
+                  />
+                  <Faixa label="Tamanho da letra" min={30} max={180} valor={cfg.letreiro_led_tamanho} padrao={90} aoMudar={(v) => definir('letreiro_led_tamanho', v)} sufixo=" px" />
+                </div>
+                <Alternar
+                  ativo={cfg.letreiro_led_gradiente === true}
+                  aoMudar={(v) => definir('letreiro_led_gradiente', v)}
+                  titulo="Fundo com gradiente"
+                  descricao="Mistura a cor do fundo com a segunda cor, na diagonal."
+                />
+                <div className="linha-3">
+                  <SeletorCor label="Cor do fundo" valor={cfg.letreiro_led_cor_fundo} padrao="#04071C" aoMudar={(v) => definir('letreiro_led_cor_fundo', v)} />
+                  {cfg.letreiro_led_gradiente === true ? (
+                    <SeletorCor label="Segunda cor do fundo" valor={cfg.letreiro_led_cor_fundo2} padrao="#0B1034" aoMudar={(v) => definir('letreiro_led_cor_fundo2', v)} />
+                  ) : (
+                    <SeletorCor label="Cor da letra" valor={cfg.letreiro_led_cor_texto} padrao="#FFFFFF" aoMudar={(v) => definir('letreiro_led_cor_texto', v)} />
+                  )}
+                  <SeletorCor label="Cor do brilho" valor={cfg.letreiro_led_cor_acento} padrao="#2A46FF" aoMudar={(v) => definir('letreiro_led_cor_acento', v)} />
+                </div>
+                {cfg.letreiro_led_gradiente === true && (
+                  <SeletorCor label="Cor da letra" valor={cfg.letreiro_led_cor_texto} padrao="#FFFFFF" aoMudar={(v) => definir('letreiro_led_cor_texto', v)} />
+                )}
+                <Campo label="Cores prontas" dica="Toque em uma para aplicar as três cores de uma vez.">
+                  <div className="cores-led">
+                    {CORES_LED.map((c) => (
+                      <button
+                        key={c.nome}
+                        type="button"
+                        style={{ '--led-fundo': c.fundo }}
+                        onClick={() => definirVarios({ letreiro_led_cor_fundo: c.fundo, letreiro_led_cor_texto: c.texto, letreiro_led_cor_acento: c.acento })}
+                      >
+                        <b style={{ color: c.texto }}>Aa</b>
+                        <small>{c.nome}</small>
+                      </button>
+                    ))}
+                  </div>
+                </Campo>
+                <div className="led-caixa">
+                  <PainelLED cfg={cfg} demo />
+                </div>
+                <small className="ajuda">Prévia ao vivo do painel — na TV ele ocupa a tela inteira no formato escolhido acima.</small>
+              </>
+            )}
+          </Secao>
+
+          <Secao id="qr" numero="5" titulo="QR Code" descricao="O código que o cliente aponta a câmera do celular. Escolha para onde ele aponta e como ele fica.">
             <Alternar
               ativo={mostrarQR}
               aoMudar={(v) => definir('mostrar_qr', v)}
@@ -922,12 +1304,19 @@ export default function Admin() {
             {mostrarQR && (
               <>
                 <div className="linha">
-                  <Campo label="Para onde o QR Code aponta">
+                  <Campo label="Para onde o QR Code aponta" dica="O ícone da rede escolhida aparece no centro do código.">
                     <select value={cfg.qr_tipo || 'whatsapp'} onChange={(e) => definir('qr_tipo', e.target.value)}>
                       <option value="whatsapp">💬 WhatsApp da loja</option>
                       <option value="instagram">📸 Instagram</option>
                       <option value="link">🔗 Outro link</option>
                     </select>
+                  </Campo>
+                  <Campo label="Canto da tela" dica={(CANTOS_QR.find((c) => c.id === (cfg.qr_posicao || 'inferior_esquerdo')) || CANTOS_QR[0]).dica}>
+                    <div className="dir">
+                      {CANTOS_QR.map((c) => (
+                        <button key={c.id} type="button" className={(cfg.qr_posicao || 'inferior_esquerdo') === c.id ? 'ativo' : ''} onClick={() => definir('qr_posicao', c.id)}>{c.rotulo}</button>
+                      ))}
+                    </div>
                   </Campo>
                   {cfg.qr_tipo === 'link' && (
                     <Campo label="Link"><input value={cfg.qr_link || ''} onChange={(e) => definir('qr_link', e.target.value)} placeholder="https://www.sualoja.com/promocao" /></Campo>
@@ -963,7 +1352,7 @@ export default function Admin() {
             )}
           </Secao>
 
-          <Secao id="rodape" numero="5" titulo="Barra do rodapé" descricao="A faixa fina na parte de baixo da TV, embaixo do letreiro.">
+          <Secao id="rodape" numero="6" titulo="Barra do rodapé" descricao="A faixa fina na parte de baixo da TV, embaixo do letreiro.">
             <Alternar
               ativo={mostrarRodape}
               aoMudar={(v) => definir('mostrar_rodape', v)}
@@ -1000,8 +1389,7 @@ export default function Admin() {
             )}
           </Secao>
 
-          <Secao id="redes" numero="6" titulo="Ícones e redes sociais" descricao="Os ícones de WhatsApp e Instagram ao lado do QR Code, e o @ que aparece no rodapé.">
-            <Alternar ativo={mostrarIcones} aoMudar={(v) => definir('mostrar_icones', v)} titulo={mostrarIcones ? 'Ícones visíveis' : 'Ícones escondidos'} descricao="Ficam ao lado do QR Code, acima do letreiro." />
+          <Secao id="redes" numero="7" titulo="WhatsApp e Instagram" descricao="O número e o @ usados no QR Code e no texto do rodapé. O ícone da rede escolhida aparece dentro do QR Code: WhatsApp quando o destino é WhatsApp, Instagram quando o destino é Instagram.">
             <div className="linha">
               <Campo label="WhatsApp da loja"><input value={cfg.whatsapp_loja || ''} onChange={(e) => definir('whatsapp_loja', e.target.value)} placeholder="31999999999" /></Campo>
               <Campo label="Instagram @"><input value={cfg.instagram_nome || ''} onChange={(e) => definir('instagram_nome', e.target.value)} placeholder="@sualoja" /></Campo>
@@ -1009,7 +1397,7 @@ export default function Admin() {
             <Campo label="Link do Instagram"><input value={cfg.instagram_url || ''} onChange={(e) => definir('instagram_url', e.target.value)} placeholder="https://instagram.com/sualoja" /></Campo>
           </Secao>
 
-          <Secao id="cores" numero="7" titulo="Paletas de cores" descricao="Toque em uma paleta para aplicar todas as cores da TV de uma vez: barra lateral, cabeçalho, letreiro, rodapé e QR Code. Depois ajuste cada cor na sua seção, se quiser.">
+          <Secao id="cores" numero="8" titulo="Paletas de cores" descricao="Toque em uma paleta para aplicar todas as cores da TV de uma vez: barra lateral, cabeçalho, letreiro, rodapé e QR Code. Depois ajuste cada cor na sua seção, se quiser.">
             <div className="paletas">
               {PALETAS.map((p) => (
                 <CartaoPaleta key={p.nome} nome={p.nome} tag={p.tag} cores={[p.painel, p.destaque, '#FFFFFF']} aoEscolher={() => aplicarPaleta(p)} />
@@ -1038,7 +1426,7 @@ export default function Admin() {
             </div>
           </Secao>
 
-          <Secao id="textos" numero="8" titulo="Textos e tamanhos" descricao="Cabeçalho do topo, textos da propaganda e tamanho das letras. O título e o preço de cada vídeo são editados na lista de vídeos.">
+          <Secao id="textos" numero="9" titulo="Textos e tamanhos" descricao="Cabeçalho do topo, textos da propaganda e tamanho das letras. O título e o preço de cada vídeo são editados na lista de vídeos.">
             <div className="linha">
               <Campo label="Texto do cabeçalho (topo)">
                 <input value={cfg.topo_texto || ''} onChange={(e) => definir('topo_texto', e.target.value)} placeholder="Nome da loja" />
@@ -1091,7 +1479,7 @@ export default function Admin() {
           </div>
           <div ref={refPrevia} className={`outdoor${previaVert ? ' vert' : ''}`}>
             <div
-              className={`stage${previaVert ? ' vert' : ''}${temQR ? '' : ' sem-qr'}${mostrarPainel ? '' : ' sem-painel'}${mostrarIcones ? '' : ' sem-icones'}`}
+              className={`stage${previaVert ? ' vert' : ''}${temQR ? '' : ' sem-qr'}${mostrarPainel ? '' : ' sem-painel'}${classeQRPrevia}`}
               style={{ ...variaveisPrevia, transform: `scale(${escalaPrevia || 0.3})` }}
             >
               <img className="od-video" src={FOTO_PREVIA} alt="Espaço do vídeo" />
@@ -1118,14 +1506,11 @@ export default function Admin() {
               )}
               {temQR && (
                 <div className="od-qr">
-                  <img src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=1&ecc=M&color=${soHex(cfg.qr_cor)}&bgcolor=${soHex(cfg.qr_fundo)}&data=${encodeURIComponent(linkQR)}`} alt="QR Code" />
+                  <span className="od-qr-img">
+                    <img src={`https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=1&ecc=H&color=${soHex(cfg.qr_cor)}&bgcolor=${soHex(cfg.qr_fundo)}&data=${encodeURIComponent(linkQR)}`} alt="QR Code" />
+                    <span className="od-qr-icone">{IconeDoQR(cfg.qr_tipo)}</span>
+                  </span>
                   {cfg.qr_label && <small>{cfg.qr_label}</small>}
-                </div>
-              )}
-              {mostrarIcones && (
-                <div className="od-icones">
-                  <span className="od-icone"><IconeWhatsApp /></span>
-                  <span className="od-icone"><IconeInstagram /></span>
                 </div>
               )}
               <div className="od-faixa">
@@ -1135,6 +1520,7 @@ export default function Admin() {
               </div>
               {videoExemplo && <div className="od-progress"><i /></div>}
               {mostrarRodape && <div className="od-rodape"><span>{textoRodape}</span></div>}
+              {ledPrevia && <PainelLED cfg={cfg} />}
             </div>
           </div>
           <p>Mudou aqui, já muda na prévia. Clicou em Salvar, aparece na TV em até 7 segundos. A prévia 9:16 mostra como fica em celular e totem vertical.</p>
