@@ -141,8 +141,8 @@ export default function Admin() {
 
   const mudarCfg = (patch) => { setCfg(c => ({ ...c, ...patch })); setSujo(true) }
   const mudarVideo = (id, patch) => { setVideos(vs => vs.map(x => x.id === id ? { ...x, ...patch } : x)); setSujo(true) }
+  const fecharMenu = () => setMenuAberto(false)
 
-  // ✅ CORRIGIDO - NÃO MANDA O ID
   const salvar = async () => {
     if (!cfg) return
     setSalvando(true); setErro(''); setMsg('')
@@ -154,20 +154,10 @@ export default function Admin() {
     setTimeout(() => setMsg(''), 4000)
   }
 
-  // ✅ CORRIGIDO - SÓ OS CAMPOS PERMITIDOS, SEM ID
   const salvarVideo = async (v) => {
     const { error } = await supabase.from('videos').update({
-      titulo: v.titulo,
-      video_url: v.video_url,
-      youtube_url: v.youtube_url,
-      youtube_id: v.youtube_id,
-      preco_antigo: v.preco_antigo,
-      preco_novo: v.preco_novo,
-      pagamento: v.pagamento,
-      selo: v.selo,
-      whatsapp: v.whatsapp,
-      ativo: v.ativo,
-      ordem: v.ordem,
+      titulo: v.titulo, video_url: v.video_url, youtube_url: v.youtube_url, youtube_id: v.youtube_id,
+      preco_antigo: v.preco_antigo, preco_novo: v.preco_novo, pagamento: v.pagamento, selo: v.selo, whatsapp: v.whatsapp, ativo: v.ativo, ordem: v.ordem,
     }).eq('id', v.id)
     if (error) { setErro('Erro ao salvar vídeo: ' + error.message); return }
     setMsg('✅ Vídeo salvo!'); setSujo(false)
@@ -246,8 +236,8 @@ export default function Admin() {
 :root{--fundo:#0e1014;--card:#181a20;--caixa:#101216;--borda:#272b33;--texto:#f1f3f6;--suave:#9aa2b0;--azul:#7cc4ff;--verde:#25D366;--verm:#ff6b6b;--ambar:#FFC98A;--raio:14px}
 *{box-sizing:border-box} body{margin:0}
 .app{display:flex;min-height:100vh;background:var(--fundo);font-family:Inter,system-ui,sans-serif;color:var(--texto);font-size:14px}
-.side{width:236px;background:#0b0c10;padding:16px 12px;flex-shrink:0;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;border-right:1px solid #1a1d24;overflow-y:auto}
-.logo{font-size:19px;font-weight:900;margin-bottom:18px;padding:6px} .logo b{color:var(--azul);font-size:26px}
+.side{width:236px;background:#0b0c10;padding:16px 12px;flex-shrink:0;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;border-right:1px solid #1a1d24;overflow-y:auto;z-index:60}
+.logo{font-size:19px;font-weight:900;margin-bottom:18px;padding:6px;display:flex;justify-content:space-between;align-items:center} .logo b{color:var(--azul);font-size:26px}
 .side button,.side a{width:100%;text-align:left;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#b9c0cc;font-size:14px;cursor:pointer;display:block;text-decoration:none;font-family:inherit}
 .side button.ativo{background:var(--azul);color:#000;font-weight:800}
 .side .rotulo{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#5d6675;margin:14px 12px 4px}
@@ -258,7 +248,7 @@ export default function Admin() {
 .topo{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .topo h1{margin:0;font-size:22px} .topo .user{font-size:14px;color:#c8cfda;display:flex;gap:12px;align-items:center}
 .col{background:var(--card);border-radius:var(--raio);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
-.secao{background:var(--caixa);border:1px solid var(--borda);border-radius:var(--raio);padding:16px}
+.secao{background:var(--caixa);border:1px solid var(--borda);border-radius:var(--raio);padding:16px;scroll-margin-top:16px}
 .secao-titulo{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:10px}
 .secao-num{background:var(--azul);color:#000;font-weight:900;font-size:13px;width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
 .secao-desc{margin:0 0 14px;color:var(--suave);font-size:13px}
@@ -272,7 +262,6 @@ input[type=range].slider{width:100%;accent-color:var(--azul)}
 .aviso{padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:12px} .aviso.ambar{background:rgba(255,201,138,.12);color:var(--ambar);border:1px solid rgba(255,201,138,.35)} .aviso.erro{background:rgba(255,107,107,.12);color:var(--verm);border:1px solid rgba(255,107,107,.4)} .aviso.ok{background:rgba(37,211,102,.12);color:var(--verde);border:1px solid rgba(37,211,102,.4)}
 .yt-box{background:#0b0c10;border:1px solid #2b3039;border-radius:12px;padding:14px} .yt-box>b{font-size:15px} .yt-box>small{color:var(--suave);display:block;margin:3px 0 12px}
 .yt-previa{display:flex;gap:10px;align-items:center;margin-bottom:10px} .yt-previa img{width:110px;height:62px;border-radius:6px;object-fit:cover}
-/* LAYOUT ORIGINAL - CARTÃO EMPILHADO, NÃO ESPREMIDO */
 .vitem{display:block;padding:16px 0;border-top:1px solid #22262d}
 .vthumb{width:100%;height:160px;object-fit:cover;border-radius:8px;background:#0b0c10;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:12px}
 .vitem .info{width:100%;min-width:0} .vitem .info>small{color:var(--suave);font-size:11px;display:block;margin-bottom:6px} .vitem .mini{width:100%;margin-top:6px;padding:8px 10px;font-size:13px} .vitem .precos{display:flex;gap:6px;margin-top:6px}
@@ -284,32 +273,49 @@ input[type=range].slider{width:100%;accent-color:var(--azul)}
 .cor-presets{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap} .cor-presets button{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0}
 .paletas{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px} .paleta{cursor:pointer;border:1px solid #2b3039;border-radius:12px;padding:8px;text-align:left;background:#0b0c10;color:#eee;font:inherit;position:relative} .paleta:hover{border-color:var(--azul)} .paleta .faixa{height:44px;border-radius:8px;overflow:hidden;display:flex;margin-bottom:8px} .paleta .faixa i{flex:1} .paleta b{display:block;font-size:12px} .paleta small{display:block;color:var(--suave);font-size:11px} .paleta .apagar{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;cursor:pointer}
 .previa{position:sticky;top:18px;background:var(--card);border-radius:var(--raio);padding:14px} .previa h3{margin:0 0 12px;font-size:14px}
-.barra-fixa{position:fixed;bottom:0;left:236px;right:0;background:#111;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #222;z-index:20}
-.msg{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#d4edda;color:#000;padding:10px 16px;border-radius:8px;font-weight:700;z-index:99}
-@media (max-width:1000px){.side{display:none} .main{grid-template-columns:1fr} .previa{position:static} .barra-fixa{left:0} .barra-mobile{display:flex} .linha,.linha-3{grid-template-columns:1fr} .vitem .precos{flex-direction:column} }
+.barra-fixa{position:fixed;bottom:0;left:236px;right:0;background:#111;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #222;z-index:40}
+.barra-fixa .botoes{display:flex;gap:8px}
+.msg{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#d4edda;color:#000;padding:10px 16px;border-radius:8px;font-weight:700;z-index:99;max-width:92vw;text-align:center}
+@media (max-width:1000px){
+  .side{position:fixed;left:0;top:0;bottom:0;transform:translateX(-110%);transition:transform .25s ease;box-shadow:20px 0 60px rgba(0,0,0,.6)}
+  .side.aberto{transform:translateX(0)}
+  .overlay{display:block;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50}
+  .menu-fechar{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:0;border-radius:8px;background:#2b3039;color:#fff;cursor:pointer;font-size:16px;flex-shrink:0}
+  .barra-mobile{display:flex}
+  .main{grid-template-columns:1fr;padding:12px 12px 170px}
+  .topo h1{font-size:18px}
+  .previa{position:static}
+  .linha,.linha-3{grid-template-columns:1fr}
+  .vitem .precos{flex-direction:column}
+  .barra-fixa{left:0;right:0;flex-direction:column;align-items:stretch;padding:10px 12px;gap:8px}
+  .barra-fixa .botoes{flex-direction:column;width:100%}
+  .barra-fixa .botoes .botao{width:100%;padding:13px}
+  .vitem .acoes button{flex:1 1 40%}
+}
 `
 
   const estiloPainel = cfg.painel_estilo === 'vidro' ? { background: hexRgba(corPainel, 0.82), backdropFilter: 'blur(10px)' } : cfg.painel_estilo === 'gradiente' ? { background: `linear-gradient(180deg, ${corPainel}, #000)` } : { background: corPainel }
 
   return (<div className="app"><PWAMeta /><style>{css}</style>
     {msg && <div className="msg">{msg}</div>}
-    <div className="side">
-      <div className="logo"><b>C</b> ConnectMedia</div>
-      <button className="ativo">⊞ Visão Geral</button>
+    {menuAberto && <div className="overlay" onClick={fecharMenu} />}
+    <div className={`side${menuAberto ? ' aberto' : ''}`}>
+      <div className="logo"><span><b>C</b> ConnectMedia</span><button type="button" className="menu-fechar" onClick={fecharMenu}>✕</button></div>
+      <button className="ativo" onClick={fecharMenu}>⊞ Visão Geral</button>
       <div className="rotulo">Atalhos</div>
-      <a className="atalho" href="#videos">1. Vídeos da TV</a>
-      <a className="atalho" href="#barra">2. Barra lateral</a>
-      <a className="atalho" href="#letreiro">3. Letreiro</a>
-      <a className="atalho" href="#qr">4. QR Code</a>
-      <a className="atalho" href="#rodape">5. Rodapé</a>
-      <a className="atalho" href="#redes">6. Redes sociais</a>
-      <a className="atalho" href="#paletas">7. Paletas</a>
-      <a className="atalho" href="#textos">8. Textos</a>
+      <a className="atalho" href="#videos" onClick={fecharMenu}>1. Vídeos da TV</a>
+      <a className="atalho" href="#barra" onClick={fecharMenu}>2. Barra lateral</a>
+      <a className="atalho" href="#letreiro" onClick={fecharMenu}>3. Letreiro</a>
+      <a className="atalho" href="#qr" onClick={fecharMenu}>4. QR Code</a>
+      <a className="atalho" href="#rodape" onClick={fecharMenu}>5. Rodapé</a>
+      <a className="atalho" href="#redes" onClick={fecharMenu}>6. Redes sociais</a>
+      <a className="atalho" href="#paletas" onClick={fecharMenu}>7. Paletas</a>
+      <a className="atalho" href="#textos" onClick={fecharMenu}>8. Textos</a>
       <div className="fim"><button>⛑ Suporte</button><button>⚙ Configurações</button><button>← Sair</button></div>
     </div>
 
     <div className="main">
-      <div className="topo"><h1>Personalização e Conteúdo de Tela</h1><div className="user"><span>👤 Carlos Mendes</span><span>🔔</span><button className="botao escuro" onClick={() => setMenuAberto(!menuAberto)}>☰ Menu</button></div></div>
+      <div className="topo"><h1>Personalização e Conteúdo de Tela</h1><div className="user"><span>👤 Carlos Mendes</span><span>🔔</span><button className="botao escuro" onClick={() => setMenuAberto(true)}>☰ Menu</button></div></div>
 
       <div className="col">
         {erro && <div className="aviso erro">{erro} <button onClick={() => setErro('')} style={{ background: 'none', border: 0, color: 'inherit', cursor: 'pointer', float: 'right' }}>✕</button></div>}
@@ -421,7 +427,7 @@ input[type=range].slider{width:100%;accent-color:var(--azul)}
       </div>
 
       <div className="previa" ref={refPrevia}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><h3>Pré-visualização em tempo real</h3><button className="botao escuro" onClick={() => setPreVisualizacaoVertical(!preVisualizacaoVertical)}>{preVisualizacaoVertical ? '📺 16:9' : '📱 9:16'}</button></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}><h3>Pré-visualização em tempo real</h3><button className="botao escuro" onClick={() => setPreVisualizacaoVertical(!preVisualizacaoVertical)}>{preVisualizacaoVertical ? '📺 16:9' : '📱 9:16'}</button></div>
         <div style={{ width: '100%', aspectRatio: preVisualizacaoVertical ? '9 / 16' : '16 / 9', background: '#000', borderRadius: 10, overflow: 'hidden', position: 'relative', fontFamily: fonte(cfg.fonte_titulo, 'Anton') }}>
           <img src={FOTO_PREVIA} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', position: 'absolute', inset: 0 }} />
           <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', transform: `scale(${escala || 0})`, transformOrigin: 'top left', width: preVisualizacaoVertical ? 720 : 1280, height: preVisualizacaoVertical ? 1280 : 720 }}>
@@ -442,7 +448,7 @@ input[type=range].slider{width:100%;accent-color:var(--azul)}
         <InstallButton />
       </div>
 
-      <div className="barra-fixa"><div style={{ fontSize: 13 }}>{sujo ? '● Alterações não salvas' : '✓ Tudo salvo'}</div><div style={{ display: 'flex', gap: 8 }}><button className="botao escuro" onClick={() => carregar()}>Desfazer</button><button className="botao" onClick={salvar} disabled={salvando}>{salvando ? 'Salvando...' : 'Salvar Alterações'}</button><a className="botao escuro" href="/outdoor" target="_blank">Pré-visualização</a></div></div>
+      <div className="barra-fixa"><div style={{ fontSize: 13, whiteSpace: 'nowrap' }}>{sujo ? '● Alterações não salvas' : '✓ Tudo salvo'}</div><div className="botoes"><button className="botao escuro" onClick={() => carregar()}>Desfazer</button><button className="botao" onClick={salvar} disabled={salvando}>{salvando ? 'Salvando...' : 'Salvar Alterações'}</button><a className="botao escuro" href="/outdoor" target="_blank">Pré-visualização</a></div></div>
     </div>
   </div>)
 }
