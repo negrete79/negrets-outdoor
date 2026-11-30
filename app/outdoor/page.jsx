@@ -3,6 +3,7 @@ import { useEffect, useState, useRef, useCallback, useMemo } from 'react'
 import { supabase } from '../../lib/supabase'
 import PWAMeta from '../../components/PWAMeta'
 import InstallButton from '../../components/InstallButton'
+import PainelLED, { CSS_LED } from '../../components/PainelLED'
 
 // Tudo o que a TV mostra vem da tabela "config" (id = 1). Estes valores só são usados
 // enquanto o banco não responde, ou para campos que ainda não existem lá.
@@ -58,6 +59,18 @@ const PADRAO = {
   cor_rodape_fundo: '#0A1E3C',
   cor_rodape_texto: '#FFFFFF',
   cor_barra_progresso: '#FFC98A',
+  videos_ativo: true,
+  letreiro_led_ativo: false,
+  letreiro_led_texto: 'AUMENTE SUAS VENDAS',
+  letreiro_led_texto2: '',
+  letreiro_led_modelo: 'pontos',
+  letreiro_led_animacao: 'rolar_esquerda',
+  letreiro_led_piscar: false,
+  letreiro_led_velocidade: 10,
+  letreiro_led_cor_fundo: '#04071C',
+  letreiro_led_cor_texto: '#FFFFFF',
+  letreiro_led_cor_acento: '#2A46FF',
+  letreiro_led_tamanho: 90,
 }
 
 const REGEX_YT = /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
@@ -241,7 +254,7 @@ html,body{margin:0;background:#000;overflow:hidden;height:100%}
 
 .play-btn{position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;border:0;width:100%;color:#fff;font:500 16px var(--fonte-letreiro)}
 .play-btn b{font-size:3vw;background:#FFC98A;color:#000;padding:1vw 2vw;border-radius:999px;font-family:var(--fonte-titulo)}
-.instalar-wrap{position:absolute;right:14px;bottom:calc(var(--base-b) + var(--faixa-h) + 10px);z-index:50}
+.instalar-wrap{position:absolute;right:14px;bottom:calc(var(--base-b) + var(--faixa-h) + 10px);z-index:70}
 
 /* TELAS EM PÉ (celular, totem vertical): tudo em coluna, vídeo em 16:9 no topo */
 @media (orientation: portrait){
@@ -280,6 +293,7 @@ html,body{margin:0;background:#000;overflow:hidden;height:100%}
   .qr-label{display:none}
   .play-btn b{font-size:16px;padding:8px 16px}
 }
+${CSS_LED}
 `
 
 export default function Outdoor() {
@@ -315,8 +329,14 @@ export default function Outdoor() {
   }, [carregar])
 
   const videosAtivos = useMemo(() => videos.filter((v) => v.ativo), [videos])
-  const videoAtual = videosAtivos.length ? videosAtivos[indice % videosAtivos.length] : null
+  // "Desativar o vídeo": com videos_ativo falso a TV não toca nenhum vídeo,
+  // e mostra o painel de LED (se ligado) ou a propaganda.
+  const passarVideos = cfg.videos_ativo !== false
+  const videoAtual = passarVideos && videosAtivos.length ? videosAtivos[indice % videosAtivos.length] : null
   const usarPropaganda = cfg.usar_propaganda || !videoAtual
+  // O painel de LED entra em cena quando não há vídeo tocando: seja porque os
+  // vídeos foram desligados, seja porque a lista terminou ou veio vazia.
+  const painelLEDAtivo = cfg.letreiro_led_ativo && !videoAtual
   const vInfo = useMemo(() => (videoAtual ? tipoVideo(videoAtual.video_url) : { tipo: 'nenhum' }), [videoAtual])
 
   const imagensSlider = useMemo(() => {
@@ -607,6 +627,9 @@ export default function Outdoor() {
               <small>Só 1 vez</small>
             </button>
           )}
+
+          {/* Letreiro de LED em tela cheia: aparece quando não há vídeo para passar */}
+          {painelLEDAtivo && <PainelLED cfg={cfg} />}
         </div>
 
         <InstallButton flutuante />
