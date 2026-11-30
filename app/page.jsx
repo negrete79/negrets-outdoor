@@ -1,9 +1,9 @@
 'use client'
 import { useEffect, useState, useRef, useCallback, useId, cloneElement, isValidElement } from 'react'
-import { supabase } from '../../lib/supabase'
-import PWAMeta from '../../components/PWAMeta'
-import InstallButton from '../../components/InstallButton'
-import PainelLED, { CSS_LED } from '../../components/PainelLED'
+import { supabase } from '../lib/supabase'
+import PWAMeta from '../components/PWAMeta'
+import InstallButton from '../components/InstallButton'
+import PainelLED, { CSS_LED } from '../components/PainelLED'
 
 // Bucket do Supabase Storage onde os vídeos enviados por upload ficam guardados
 const BUCKET = 'videos'
