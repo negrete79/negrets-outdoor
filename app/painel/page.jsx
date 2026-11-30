@@ -244,18 +244,18 @@ export default function Admin() {
 @import url('https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Alfa+Slab+One&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800;900&family=Lilita+One&family=Luckiest+Guy&family=Montserrat:wght@700;800;900&family=Poppins:wght@700;800;900&family=Righteous&family=Roboto+Condensed:wght@700&family=Russo+One&family=Titan+One&display=swap');
 :root{--fundo:#0e1014;--card:#181a20;--caixa:#101216;--borda:#272b33;--texto:#f1f3f6;--suave:#9aa2b0;--azul:#7cc4ff;--verde:#25D366;--verm:#ff6b6b;--ambar:#FFC98A;--raio:14px}
 *{box-sizing:border-box} html{scroll-behavior:smooth} body{margin:0}
-.app{min-height:100vh;background:var(--fundo);font-family:Inter,system-ui,sans-serif;color:var(--texto);font-size:14px}
-/* MENU DE ÂNCORA FIXO NO TOPO */
-.topo-fixo{position:sticky;top:0;z-index:50;background:#0b0c10;border-bottom:1px solid #1a1d24}
-.topo{max-width:1400px;margin:0 auto;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.app{min-height:100vh;background:var(--fundo);font-family:Inter,system-ui,sans-serif;color:var(--texto);font-size:14px;padding-top:112px;padding-bottom:70px}
+/* MENU DE ÂNCORA FIXO EM CIMA */
+.topo-fixo{position:fixed;top:0;left:0;right:0;z-index:50;background:#0b0c10;border-bottom:1px solid #1a1d24}
+.topo{max-width:1400px;margin:0 auto;padding:12px 16px 8px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .topo h1{margin:0;font-size:20px} .topo .user{font-size:14px;color:#c8cfda;display:flex;gap:12px;align-items:center}
 .menu-ancora{max-width:1400px;margin:0 auto;padding:0 16px 10px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 .menu-ancora::-webkit-scrollbar{display:none}
 .menu-ancora a{flex-shrink:0;padding:8px 14px;border-radius:99px;background:#1a1e26;color:#c8cfda;text-decoration:none;font-size:13px;font-weight:700;white-space:nowrap}
-.menu-ancora a:hover,.menu-ancora a:active{background:var(--azul);color:#000}
-.main{max-width:1400px;margin:0 auto;padding:18px 16px 170px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
+.menu-ancora a:active{background:var(--azul);color:#000}
+.main{max-width:1400px;margin:0 auto;padding:18px 16px 20px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
 .col{background:var(--card);border-radius:var(--raio);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
-.secao{background:var(--caixa);border:1px solid var(--borda);border-radius:var(--raio);padding:16px;scroll-margin-top:118px}
+.secao{background:var(--caixa);border:1px solid var(--borda);border-radius:var(--raio);padding:16px;scroll-margin-top:130px}
 .secao-titulo{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:10px}
 .secao-num{background:var(--azul);color:#000;font-weight:900;font-size:13px;width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
 .secao-desc{margin:0 0 14px;color:var(--suave);font-size:13px}
@@ -279,20 +279,23 @@ input[type=range].slider{width:100%;accent-color:var(--azul)}
 .cor-row{display:flex;gap:10px;align-items:center} .cor-row input[type=color]{width:46px;height:36px;padding:2px;background:#0b0c10;border:1px solid #2b3039;border-radius:8px;cursor:pointer} .cor-row code{font:600 13px monospace;color:#c8cfda}
 .cor-presets{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap} .cor-presets button{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0}
 .paletas{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px} .paleta{cursor:pointer;border:1px solid #2b3039;border-radius:12px;padding:8px;text-align:left;background:#0b0c10;color:#eee;font:inherit;position:relative} .paleta:hover{border-color:var(--azul)} .paleta .faixa{height:44px;border-radius:8px;overflow:hidden;display:flex;margin-bottom:8px} .paleta .faixa i{flex:1} .paleta b{display:block;font-size:12px} .paleta small{display:block;color:var(--suave);font-size:11px} .paleta .apagar{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;cursor:pointer}
-.previa{position:sticky;top:118px;background:var(--card);border-radius:var(--raio);padding:14px} .previa h3{margin:0 0 12px;font-size:14px}
-.barra-fixa{position:fixed;bottom:0;left:0;right:0;background:#111;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #222;z-index:40}
-.barra-fixa .botoes{display:flex;gap:8px}
-.msg{position:fixed;top:118px;left:50%;transform:translateX(-50%);background:#d4edda;color:#000;padding:10px 16px;border-radius:8px;font-weight:700;z-index:99;max-width:92vw;text-align:center}
+.previa{position:sticky;top:130px;background:var(--card);border-radius:var(--raio);padding:14px} .previa h3{margin:0 0 12px;font-size:14px}
+/* BARRA DE BAIXO - MENU DESLIZANTE PRA LATERAL, 1 LINHA SÓ, NÃO TAMPA A PRÉVIA */
+.barra-fixa{position:fixed;bottom:0;left:0;right:0;z-index:40;background:#111;border-top:1px solid #222;padding:8px 12px;display:flex;align-items:center;gap:10px;height:58px}
+.barra-fixa .status{font-size:12px;white-space:nowrap;flex-shrink:0}
+.barra-fixa .botoes{display:flex;gap:8px;overflow-x:auto;flex:1;scrollbar-width:none;padding-bottom:2px}
+.barra-fixa .botoes::-webkit-scrollbar{display:none}
+.barra-fixa .botoes .botao{flex-shrink:0;padding:10px 16px}
+.msg{position:fixed;top:124px;left:50%;transform:translateX(-50%);background:#d4edda;color:#000;padding:10px 16px;border-radius:8px;font-weight:700;z-index:99;max-width:92vw;text-align:center}
 @media (max-width:1000px){
-  .main{grid-template-columns:1fr;padding:12px 12px 170px}
+  .main{grid-template-columns:1fr;padding:12px 12px 20px}
   .topo h1{font-size:17px}
   .previa{position:static}
   .linha,.linha-3{grid-template-columns:1fr}
   .vitem .precos{flex-direction:column}
-  .barra-fixa{flex-direction:column;align-items:stretch;padding:10px 12px;gap:8px}
-  .barra-fixa .botoes{flex-direction:column;width:100%}
-  .barra-fixa .botoes .botao{width:100%;padding:13px}
   .vitem .acoes button{flex:1 1 40%}
+  .barra-fixa .status{display:none}
+  .barra-fixa .botoes{justify-content:flex-start}
 }
 `
 
@@ -440,7 +443,7 @@ input[type=range].slider{width:100%;accent-color:var(--azul)}
         <InstallButton />
       </div>
 
-      <div className="barra-fixa"><div style={{ fontSize: 13, whiteSpace: 'nowrap' }}>{sujo ? '● Alterações não salvas' : '✓ Tudo salvo'}</div><div className="botoes"><button className="botao escuro" onClick={() => carregar()}>Desfazer</button><button className="botao" onClick={salvar} disabled={salvando}>{salvando ? 'Salvando...' : 'Salvar Alterações'}</button><a className="botao escuro" href="/outdoor" target="_blank">Pré-visualização</a></div></div>
+      <div className="barra-fixa"><div className="status">{sujo ? '● Não salvo' : '✓ Salvo'}</div><div className="botoes"><button className="botao escuro" onClick={() => carregar()}>Desfazer</button><button className="botao" onClick={salvar} disabled={salvando}>{salvando ? 'Salvando...' : 'Salvar Alterações'}</button><a className="botao escuro" href="/outdoor" target="_blank">Pré-visualização</a></div></div>
     </div>
   </div>)
 }
