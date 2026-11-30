@@ -553,7 +553,8 @@ export default function Outdoor() {
     window.addEventListener('resize', calcular)
     return () => window.removeEventListener('resize', calcular)
   }, [textoLetreiro, tamLetreiro])
-const trechoLetreiro = `${textoLetreiro}   •   `.repeat(10)
+const trechoLetreiro =
+  `${textoLetreiro}   •   `
   const variaveis = {
     '--cor-topo': cor(cfg.cor_topo_fundo, '#FFC98A'),
     '--cor-topo-texto': cor(cfg.cor_topo_texto, '#0A1E3C'),
