@@ -7,7 +7,7 @@
  *
  * Só mexa em VERSAO quando quiser forçar a atualização do cache em todas as TVs.
  */
-const VERSAO = 'connectmedia-v1'
+const VERSAO = 'connectmedia-v2'
 const CACHE_PAGINAS = `${VERSAO}-paginas`
 const CACHE_ESTATICO = `${VERSAO}-estatico`
 
