@@ -104,12 +104,13 @@ function thumb(url) {
   return id ? `https://i.ytimg.com/vi/${id}/maxresdefault.jpg` : url || ''
 }
 
-// QR Code colorido: o serviço pede a cor sem o "#"
+// QR Code colorido: o serviço pede a cor sem o "#". A correção de erro fica em "H"
+// (a mais forte) para o código continuar legível com o ícone da rede no centro.
 function qrUrl(link, cfg) {
   if (!link) return ''
   const escura = cor(cfg.qr_cor, '#000000').slice(1)
   const clara = cor(cfg.qr_fundo, '#FFFFFF').slice(1)
-  return `https://api.qrserver.com/v1/create-qr-code/?size=800x800&margin=1&ecc=M&color=${escura}&bgcolor=${clara}&data=${encodeURIComponent(link)}`
+  return `https://api.qrserver.com/v1/create-qr-code/?size=800x800&margin=1&ecc=H&color=${escura}&bgcolor=${clara}&data=${encodeURIComponent(link)}`
 }
 
 function tipoVideo(url) {
@@ -164,6 +165,24 @@ function IconeInstagram() {
   )
 }
 
+function IconeLink() {
+  return (
+    <svg viewBox="0 0 24 24" width="100%" height="100%">
+      <rect width="24" height="24" rx="5" fill="#DCE3EA" />
+      <path fill="none" stroke="#2A3440" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+      <path fill="none" stroke="#2A3440" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </svg>
+  )
+}
+
+// Ícone da rede escolhida no QR Code: WhatsApp quando o destino é WhatsApp,
+// Instagram quando é Instagram, e o ícone de link quando é outro endereço
+function IconeDoQR(tipo) {
+  if (tipo === 'instagram') return <IconeInstagram />
+  if (tipo === 'link') return <IconeLink />
+  return <IconeWhatsApp />
+}
+
 // Todas as medidas e cores entram como variáveis CSS no elemento de fora (.raiz).
 // Assim o bloco "@media (orientation: portrait)" pode trocar só o que precisa na vertical.
 const css = `
@@ -173,11 +192,10 @@ html,body{margin:0;background:#000;overflow:hidden;height:100%}
 @keyframes marq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @keyframes marq-rev{from{transform:translateX(-50%)}to{transform:translateX(0)}}
 .raiz{position:relative;width:100vw;height:100vh;height:100dvh;background:#000;color:#fff;font-family:var(--fonte-letreiro)}
-/* Coluna do QR Code no canto esquerdo: o letreiro e os ícones se posicionam a partir do tamanho do código.
-   Os valores são calculados em .tv porque é lá que --qr-w pode ser reduzido em telas baixas. */
-.tv{--faixa-pad:calc(var(--qr-w) + 122px);--icones-esq:calc(var(--qr-w) + 34px);--pad-b-ret:calc(var(--qr-w) + 24px)}
-.raiz.sem-icones .tv{--faixa-pad:calc(var(--qr-w) + 34px)}
-.raiz.sem-qr .tv{--faixa-pad:12px;--icones-esq:12px;--pad-b-ret:20px}
+/* Coluna do QR Code no canto esquerdo: o letreiro começa depois dela, para não passar por trás do código.
+   Os valores ficam em .tv porque é lá que --qr-w pode ser reduzido em telas baixas. */
+.tv{--faixa-pad:calc(var(--qr-w) + 24px);--pad-b-ret:calc(var(--qr-w) + 24px)}
+.raiz.sem-qr .tv{--faixa-pad:12px;--pad-b-ret:20px}
 .tv{width:100%;height:100%;position:relative;overflow:hidden;cursor:pointer}
 
 .video-bg{position:absolute;inset:0;z-index:1;background:#000;overflow:hidden}
@@ -199,13 +217,13 @@ html,body{margin:0;background:#000;overflow:hidden;height:100%}
 .preco{font-weight:900;line-height:.9;font-family:var(--fonte-preco);font-size:var(--tam-preco);color:var(--cor-preco);text-shadow:0 2px 12px rgba(0,0,0,.3)}
 .pagamento{font-size:1.15vw;font-weight:800;margin-top:.7vw;background:var(--cor-faixa);color:var(--cor-faixa-texto);display:inline-block;padding:.35vw .8vw;border-radius:999px;font-family:var(--fonte-letreiro);width:max-content;max-width:100%}
 
-/* QR Code e ícones formam uma coluna no canto inferior esquerdo; o letreiro começa depois dela */
+/* QR Code no canto inferior esquerdo, com o ícone da rede no centro; o letreiro começa depois dele */
 .qr-box{position:absolute;left:12px;bottom:var(--base-b);z-index:30;background:#fff;padding:5px;border-radius:8px;line-height:0;box-shadow:0 4px 24px rgba(0,0,0,.6)}
+.qr-img{position:relative;display:block;line-height:0}
 .qr-box img{width:var(--qr-w);height:var(--qr-w);display:block;border-radius:3px}
+.qr-icone{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:27%;aspect-ratio:1;background:#fff;border-radius:16%;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 6px rgba(0,0,0,.3)}
+.qr-icone svg{width:82%;height:82%;display:block}
 .qr-label{line-height:1.2;font:800 11px/1.2 var(--fonte-letreiro);color:#111;text-align:center;padding-top:4px;white-space:nowrap;max-width:var(--qr-w);overflow:hidden;text-overflow:ellipsis}
-.icones{position:absolute;left:var(--icones-esq);bottom:calc(var(--base-b) + var(--faixa-h));z-index:31;display:flex;flex-direction:column;gap:4px;align-items:center}
-.icone{width:38px;height:38px;border-radius:9px;overflow:hidden;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.5);background:#fff}
-.icone svg{width:100%;height:100%;display:block}
 
 .selos{position:absolute;top:80px;right:14px;z-index:15;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:60%}
 .selo{background:#FF0000;color:#fff;font-weight:900;font-size:12px;padding:5px 10px;border-radius:999px;font-family:var(--fonte-titulo);letter-spacing:.3px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
@@ -241,8 +259,6 @@ html,body{margin:0;background:#000;overflow:hidden;height:100%}
   .antigo{font-size:clamp(13px,3.6vw,22px)}
   .pagamento{font-size:clamp(12px,3.2vw,18px);padding:4px 10px;margin-top:8px}
   .qr-box{left:auto;right:12px;bottom:calc(var(--base-b) + var(--faixa-h) + 12px)}
-  .icones{left:auto;right:calc(var(--qr-w) + 32px);bottom:calc(var(--base-b) + var(--faixa-h) + 12px);flex-direction:row;align-items:flex-end}
-  .raiz.sem-qr .icones{right:12px}
   .selos{top:calc(var(--tam-topo) + 56.25vw - 12px);right:12px;max-width:70%}
   .faixa{position:relative;order:4;bottom:auto;flex-shrink:0}
   .rodape{position:relative;order:5;flex-shrink:0}
@@ -261,7 +277,6 @@ html,body{margin:0;background:#000;overflow:hidden;height:100%}
   .pagamento{font-size:11px;margin-top:5px;padding:2px 8px}
   .selos{top:46px}
   .selo{font-size:10px;padding:3px 8px}
-  .icone{width:28px;height:28px;border-radius:7px}
   .qr-label{display:none}
   .play-btn b{font-size:16px;padding:8px 16px}
 }
@@ -428,7 +443,6 @@ export default function Outdoor() {
   const corPainel = cor(cfg.cor_painel_esquerdo, PADRAO.cor_painel_esquerdo)
   const mostrarPainel = cfg.mostrar_painel_esquerdo !== false
   const mostrarQR = cfg.mostrar_qr !== false
-  const mostrarIcones = cfg.mostrar_icones !== false
   const mostrarRodape = cfg.mostrar_rodape !== false
   const painelEstilo = ['solido', 'gradiente', 'vidro'].includes(cfg.painel_estilo) ? cfg.painel_estilo : 'gradiente'
 
@@ -501,7 +515,7 @@ export default function Outdoor() {
     <>
       <PWAMeta />
       <style>{css}</style>
-      <div className={`raiz${mostrarQR ? '' : ' sem-qr'}${mostrarPainel ? '' : ' sem-painel'}${mostrarIcones ? '' : ' sem-icones'}`} style={variaveis}>
+      <div className={`raiz${mostrarQR ? '' : ' sem-qr'}${mostrarPainel ? '' : ' sem-painel'}`} style={variaveis}>
         <div className="tv" onClick={destravar}>
           <div className="video-bg">
             {videoAtual && !falhou && vInfo.tipo === 'youtube' && (
@@ -562,14 +576,11 @@ export default function Outdoor() {
 
           {mostrarQR && linkQR && (
             <div className="qr-box">
-              <img src={qrUrl(linkQR, cfg)} alt="QR Code" />
+              <span className="qr-img">
+                <img src={qrUrl(linkQR, cfg)} alt="QR Code" />
+                <span className="qr-icone">{IconeDoQR(cfg.qr_tipo)}</span>
+              </span>
               {qrLabel && <div className="qr-label">{qrLabel}</div>}
-            </div>
-          )}
-          {mostrarIcones && (
-            <div className="icones">
-              <div className="icone"><IconeWhatsApp /></div>
-              <div className="icone"><IconeInstagram /></div>
             </div>
           )}
           {selosAtual.length > 0 && !usarPropaganda && (
