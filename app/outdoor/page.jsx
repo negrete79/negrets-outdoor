@@ -268,7 +268,7 @@ html,body{margin:0;background:#000;overflow:hidden;height:100%}
 /* A janela do texto começa depois do QR Code: o letreiro some ali em vez de passar por trás do código */
 .faixa-janela{flex:1;min-width:0;overflow:hidden;white-space:nowrap;margin-left:12px}
 @media (orientation: landscape){.faixa-janela{margin-left:var(--faixa-pad)}}
-.faixa-track{display:flex;white-space:nowrap;will-change:transform;animation:var(--anim-letreiro) var(--vel-letreiro) linear infinite}
+.faixa-track{display:flex;width:max-content;white-space:nowrap;will-change:transform;animation:var(--anim-letreiro) var(--vel-letreiro) linear infinite}
 .faixa-track span{font-weight:900;white-space:nowrap;padding-right:20px;font-family:var(--fonte-letreiro);font-size:var(--tam-letreiro);color:var(--cor-faixa-texto)}
 .rodape{position:absolute;left:0;right:0;bottom:0;z-index:11;height:var(--rodape-h);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:var(--tam-rodape);padding:0 16px;text-align:center;white-space:nowrap;overflow:hidden;background:var(--cor-rodape);color:var(--cor-rodape-texto);font-family:var(--fonte-letreiro)}
 .rodape span{overflow:hidden;text-overflow:ellipsis}
@@ -553,8 +553,7 @@ export default function Outdoor() {
     window.addEventListener('resize', calcular)
     return () => window.removeEventListener('resize', calcular)
   }, [textoLetreiro, tamLetreiro])
-  const trechoLetreiro = `${textoLetreiro}   •   `
-
+const trechoLetreiro = `${textoLetreiro}   •   `.repeat(10)
   const variaveis = {
     '--cor-topo': cor(cfg.cor_topo_fundo, '#FFC98A'),
     '--cor-topo-texto': cor(cfg.cor_topo_texto, '#0A1E3C'),
@@ -667,8 +666,8 @@ export default function Outdoor() {
           <div className="faixa">
             <div className="faixa-janela">
               <div className="faixa-track">
-                <span>{Array(copias).fill(trechoLetreiro).join('')}</span>
-                <span>{Array(copias).fill(trechoLetreiro).join('')}</span>
+                <span>{trechoLetreiro}</span>
+                <span>{trechoLetreiro}</span>
               </div>
             </div>
           </div>
