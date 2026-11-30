@@ -9,6 +9,13 @@ const css = `
 .btn-diag{display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border:1px dashed #7cc4ff;border-radius:999px;background:transparent;color:#7cc4ff;font:700 13px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 .btn-diag:active{transform:scale(.97)}
 .instalar-sem{display:inline-flex;align-items:center;padding:8px 13px;border:1px dashed #7cc4ff;border-radius:999px;color:#7cc4ff;font:600 12px Inter,system-ui,sans-serif;white-space:nowrap}
+/* Banner da TV: aparece sozinho na parte de baixo da tela quando o navegador
+   sinaliza que dá para instalar — sem precisar de clique antes. */
+.instalar-banner{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:rgba(12,16,26,.94);border:1px solid #2b3039;box-shadow:0 10px 34px rgba(0,0,0,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);max-width:92vw}
+.instalar-banner .txt{flex:1;min-width:0;color:#eef2f8;font:500 13px/1.35 Inter,system-ui,sans-serif;text-align:left}
+.instalar-banner .txt b{display:block;font-size:15px;font-weight:800;margin-bottom:2px}
+.instalar-banner .btn-fechar{flex-shrink:0;width:32px;height:32px;border:0;border-radius:9px;background:transparent;color:#8fa3bf;font:700 15px Inter,sans-serif;cursor:pointer}
+.instalar-banner .btn-fechar:active{transform:scale(.95)}
 .dica-instalar{margin-top:8px;padding:12px 14px;border-radius:12px;background:#1E1E1E;border:1px solid #333;color:#eee;font:500 13px/1.45 Inter,system-ui,sans-serif;max-width:300px}
 .dica-instalar b{display:block;margin-bottom:4px;font-size:14px}
 .dica-instalar ol{margin:0;padding-left:18px}
@@ -83,15 +90,45 @@ export default function InstallButton({ flutuante = false }) {
 
   if (instalado || escondido) return null
 
-  // Na TV (flutuante), some onde não dá para instalar; no painel sempre mostra algo.
-  if (!podeInstalar && flutuante) {
-    if (seguro) return null
+  // Na TV (flutuante): banner na parte de baixo da tela que aparece sozinho, assim que o
+  // navegador sinaliza que dá para instalar (na abertura da página, sem clicar em nada).
+  // No iPhone/iPad o botão abre o passo a passo; onde não dá para instalar, some.
+  if (flutuante) {
+    if (!seguro) {
+      return (
+        <div className="instalar-wrap">
+          <style>{css}</style>
+          <span className="instalar-sem" title="O navegador só oferece instalação em HTTPS (ou localhost)">
+            📱 Para instalar, publique o site em HTTPS
+          </span>
+        </div>
+      )
+    }
+    if (!podeInstalar) return null
     return (
-      <div className="instalar-wrap">
+      <div className="instalar-wrap" onClick={(e) => e.stopPropagation()}>
         <style>{css}</style>
-        <span className="instalar-sem" title="O navegador só oferece instalação em HTTPS (ou localhost)">
-          📱 Para instalar, publique o site em HTTPS
-        </span>
+        <div className="instalar-banner">
+          <span className="txt">
+            <b>📱 Instalar na tela inicial</b>
+            {ios ? 'No iPhone/iPad: compartilhar → "Adicionar à Tela de Início".' : 'Abra sempre em tela cheia, sem barra de endereço, como um aplicativo.'}
+          </span>
+          <button type="button" className="btn-instalar" onClick={() => (ios ? setDica(true) : instalar())}>
+            {ios ? 'Ver passos' : 'Instalar'}
+          </button>
+          <button type="button" className="btn-fechar" title="Fechar" onClick={() => { recusar(); setEscondido(true) }}>✕</button>
+        </div>
+        {ios && dica && (
+          <div className="dica-instalar">
+            <b>Instalar no iPhone / iPad</b>
+            <ol>
+              <li>Toque em <b>Compartilhar</b> (ícone ⬆️ do navegador)</li>
+              <li>Role e toque em <b>Adicionar à Tela de Início</b></li>
+              <li>Toque em <b>Adicionar</b></li>
+            </ol>
+            <button type="button" className="fechar" onClick={() => setDica(false)}>Fechar</button>
+          </div>
+        )}
       </div>
     )
   }
