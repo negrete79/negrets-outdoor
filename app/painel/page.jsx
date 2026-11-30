@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState, useRef, useId, cloneElement, isValidElement } from 'react'
+import { useEffect, useState, useRef, useId, useCallback, cloneElement, isValidElement } from 'react'
 import { supabase } from '../../lib/supabase'
 import PWAMeta from '../../components/PWAMeta'
 import InstallButton from '../../components/InstallButton'
@@ -47,7 +47,6 @@ const thumb = (url) => (ytId(url) ? `https://i.ytimg.com/vi/${ytId(url)}/mqdefau
 const cor = (v, padrao) => (REGEX_HEXA.test(v || '') ? v : padrao)
 const soHex = (v) => cor(v, '#000000').slice(1)
 const numero = (v, padrao) => (v == null || v === '' || !Number.isFinite(Number(v)) ? padrao : Number(v))
-const limita = (v, min, max) => Math.min(max, Math.max(min, v))
 const fonte = (nome, padrao) => `"${(nome || padrao).replace(/["\\]/g, '')}", Impact, sans-serif`
 
 function contraste(a, b) {
@@ -143,11 +142,10 @@ export default function Admin() {
   const mudarCfg = (patch) => { setCfg(c => ({ ...c, ...patch })); setSujo(true) }
   const mudarVideo = (id, patch) => { setVideos(vs => vs.map(x => x.id === id ? { ...x, ...patch } : x)); setSujo(true) }
 
-  // ✅ CORRIGIDO - NÃO MANDA O ID NO UPDATE
+  // ✅ CORRIGIDO - NÃO MANDA O ID
   const salvar = async () => {
     if (!cfg) return
     setSalvando(true); setErro(''); setMsg('')
-    // Tira id e created_at - o banco não deixa atualizar o id
     const { id, created_at, ...dados } = cfg
     const { error } = await supabase.from('config').update(dados).eq('id', 1)
     setSalvando(false)
@@ -156,23 +154,32 @@ export default function Admin() {
     setTimeout(() => setMsg(''), 4000)
   }
 
-  // ✅ CORRIGIDO - SALVAR VÍDEO / SELO SEM MANDAR O ID
+  // ✅ CORRIGIDO - SELO / VÍDEO SEM MANDAR O ID - LISTA SÓ OS CAMPOS PERMITIDOS
   const salvarVideo = async (v) => {
-    const { id, created_at, ...dados } = v
-    const { error } = await supabase.from('videos').update(dados).eq('id', id)
+    const { error } = await supabase.from('videos').update({
+      titulo: v.titulo,
+      video_url: v.video_url,
+      youtube_url: v.youtube_url,
+      youtube_id: v.youtube_id,
+      preco_antigo: v.preco_antigo,
+      preco_novo: v.preco_novo,
+      pagamento: v.pagamento,
+      selo: v.selo,
+      whatsapp: v.whatsapp,
+      ativo: v.ativo,
+      ordem: v.ordem,
+    }).eq('id', v.id)
     if (error) { setErro('Erro ao salvar vídeo: ' + error.message); return }
     setMsg('✅ Vídeo salvo!'); setSujo(false)
     setTimeout(() => setMsg(''), 3000)
   }
 
-  // ✅ CORRIGIDO - PAUSAR MANDA SÓ O CAMPO ATIVO
   const alternarAtivo = async (v) => {
     const { error } = await supabase.from('videos').update({ ativo: !v.ativo }).eq('id', v.id)
     if (error) { setErro(error.message); return }
     setVideos(vs => vs.map(x => x.id === v.id ? { ...x, ativo: !x.ativo } : x))
   }
 
-  // ✅ CORRIGIDO - SUBIR/DESCER MANDA SÓ A ORDEM
   const mover = async (index, dir) => {
     const novo = [...videos]; const j = index + dir
     if (j < 0 || j >= novo.length) return
