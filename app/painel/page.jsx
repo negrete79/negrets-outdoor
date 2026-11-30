@@ -27,6 +27,17 @@ const PALETAS = [
   { nome: 'Cinza & Branco', tag: 'Minimalista', painel: '#22252A', destaque: '#F2F2F2' },
 ]
 
+const MENU_ANCORA = [
+  { id: 'videos', rotulo: '1. Vídeos' },
+  { id: 'barra', rotulo: '2. Barra' },
+  { id: 'letreiro', rotulo: '3. Letreiro' },
+  { id: 'qr', rotulo: '4. QR' },
+  { id: 'rodape', rotulo: '5. Rodapé' },
+  { id: 'redes', rotulo: '6. Redes' },
+  { id: 'paletas', rotulo: '7. Paletas' },
+  { id: 'textos', rotulo: '8. Textos' },
+]
+
 const PADRAO = {
   topo_texto: '', ticker_texto: '', propaganda_titulo: '', propaganda_subtitulo: '',
   whatsapp_loja: '', whatsapp_mensagem: '', instagram_url: '', instagram_nome: '',
@@ -105,7 +116,6 @@ export default function Admin() {
   const [msg, setMsg] = useState('')
   const [erro, setErro] = useState('')
   const [sujo, setSujo] = useState(false)
-  const [menuAberto, setMenuAberto] = useState(false)
   const [preVisualizacaoVertical, setPreVisualizacaoVertical] = useState(false)
   const [paletasSalvas, setPaletasSalvas] = useState([])
   const [ytLink, setYtLink] = useState('')
@@ -141,7 +151,6 @@ export default function Admin() {
 
   const mudarCfg = (patch) => { setCfg(c => ({ ...c, ...patch })); setSujo(true) }
   const mudarVideo = (id, patch) => { setVideos(vs => vs.map(x => x.id === id ? { ...x, ...patch } : x)); setSujo(true) }
-  const fecharMenu = () => setMenuAberto(false)
 
   const salvar = async () => {
     if (!cfg) return
@@ -234,21 +243,19 @@ export default function Admin() {
   const css = `
 @import url('https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Alfa+Slab+One&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800;900&family=Lilita+One&family=Luckiest+Guy&family=Montserrat:wght@700;800;900&family=Poppins:wght@700;800;900&family=Righteous&family=Roboto+Condensed:wght@700&family=Russo+One&family=Titan+One&display=swap');
 :root{--fundo:#0e1014;--card:#181a20;--caixa:#101216;--borda:#272b33;--texto:#f1f3f6;--suave:#9aa2b0;--azul:#7cc4ff;--verde:#25D366;--verm:#ff6b6b;--ambar:#FFC98A;--raio:14px}
-*{box-sizing:border-box} body{margin:0}
-.app{display:flex;min-height:100vh;background:var(--fundo);font-family:Inter,system-ui,sans-serif;color:var(--texto);font-size:14px}
-.side{width:236px;background:#0b0c10;padding:16px 12px;flex-shrink:0;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;border-right:1px solid #1a1d24;overflow-y:auto;z-index:60}
-.logo{font-size:19px;font-weight:900;margin-bottom:18px;padding:6px;display:flex;justify-content:space-between;align-items:center} .logo b{color:var(--azul);font-size:26px}
-.side button,.side a{width:100%;text-align:left;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#b9c0cc;font-size:14px;cursor:pointer;display:block;text-decoration:none;font-family:inherit}
-.side button.ativo{background:var(--azul);color:#000;font-weight:800}
-.side .rotulo{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#5d6675;margin:14px 12px 4px}
-.side a.atalho{padding:7px 12px;font-size:13px}
-.side .fim{margin-top:auto;border-top:1px solid #1a1d24;padding-top:8px}
-.barra-mobile{display:none} .overlay{display:none} .menu-fechar{display:none}
-.main{flex:1;min-width:0;padding:0 18px 96px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
-.topo{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:45;background:var(--fundo);padding:14px 2px;border-bottom:1px solid #1a1d24}
-.topo h1{margin:0;font-size:22px} .topo .user{font-size:14px;color:#c8cfda;display:flex;gap:12px;align-items:center}
+*{box-sizing:border-box} html{scroll-behavior:smooth} body{margin:0}
+.app{min-height:100vh;background:var(--fundo);font-family:Inter,system-ui,sans-serif;color:var(--texto);font-size:14px}
+/* MENU DE ÂNCORA FIXO NO TOPO */
+.topo-fixo{position:sticky;top:0;z-index:50;background:#0b0c10;border-bottom:1px solid #1a1d24}
+.topo{max-width:1400px;margin:0 auto;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.topo h1{margin:0;font-size:20px} .topo .user{font-size:14px;color:#c8cfda;display:flex;gap:12px;align-items:center}
+.menu-ancora{max-width:1400px;margin:0 auto;padding:0 16px 10px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.menu-ancora::-webkit-scrollbar{display:none}
+.menu-ancora a{flex-shrink:0;padding:8px 14px;border-radius:99px;background:#1a1e26;color:#c8cfda;text-decoration:none;font-size:13px;font-weight:700;white-space:nowrap}
+.menu-ancora a:hover,.menu-ancora a:active{background:var(--azul);color:#000}
+.main{max-width:1400px;margin:0 auto;padding:18px 16px 170px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
 .col{background:var(--card);border-radius:var(--raio);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
-.secao{background:var(--caixa);border:1px solid var(--borda);border-radius:var(--raio);padding:16px;scroll-margin-top:80px}
+.secao{background:var(--caixa);border:1px solid var(--borda);border-radius:var(--raio);padding:16px;scroll-margin-top:118px}
 .secao-titulo{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:10px}
 .secao-num{background:var(--azul);color:#000;font-weight:900;font-size:13px;width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
 .secao-desc{margin:0 0 14px;color:var(--suave);font-size:13px}
@@ -272,23 +279,17 @@ input[type=range].slider{width:100%;accent-color:var(--azul)}
 .cor-row{display:flex;gap:10px;align-items:center} .cor-row input[type=color]{width:46px;height:36px;padding:2px;background:#0b0c10;border:1px solid #2b3039;border-radius:8px;cursor:pointer} .cor-row code{font:600 13px monospace;color:#c8cfda}
 .cor-presets{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap} .cor-presets button{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0}
 .paletas{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px} .paleta{cursor:pointer;border:1px solid #2b3039;border-radius:12px;padding:8px;text-align:left;background:#0b0c10;color:#eee;font:inherit;position:relative} .paleta:hover{border-color:var(--azul)} .paleta .faixa{height:44px;border-radius:8px;overflow:hidden;display:flex;margin-bottom:8px} .paleta .faixa i{flex:1} .paleta b{display:block;font-size:12px} .paleta small{display:block;color:var(--suave);font-size:11px} .paleta .apagar{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;cursor:pointer}
-.previa{position:sticky;top:80px;background:var(--card);border-radius:var(--raio);padding:14px} .previa h3{margin:0 0 12px;font-size:14px}
-.barra-fixa{position:fixed;bottom:0;left:236px;right:0;background:#111;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #222;z-index:40}
+.previa{position:sticky;top:118px;background:var(--card);border-radius:var(--raio);padding:14px} .previa h3{margin:0 0 12px;font-size:14px}
+.barra-fixa{position:fixed;bottom:0;left:0;right:0;background:#111;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #222;z-index:40}
 .barra-fixa .botoes{display:flex;gap:8px}
-.msg{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#d4edda;color:#000;padding:10px 16px;border-radius:8px;font-weight:700;z-index:99;max-width:92vw;text-align:center}
+.msg{position:fixed;top:118px;left:50%;transform:translateX(-50%);background:#d4edda;color:#000;padding:10px 16px;border-radius:8px;font-weight:700;z-index:99;max-width:92vw;text-align:center}
 @media (max-width:1000px){
-  .side{position:fixed;left:0;top:0;bottom:0;transform:translateX(-110%);transition:transform .25s ease;box-shadow:20px 0 60px rgba(0,0,0,.6)}
-  .side.aberto{transform:translateX(0)}
-  .overlay{display:block;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50}
-  .menu-fechar{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:0;border-radius:8px;background:#2b3039;color:#fff;cursor:pointer;font-size:16px;flex-shrink:0}
-  .barra-mobile{display:flex}
-  .main{grid-template-columns:1fr;padding:0 12px 170px}
-  .topo{padding:12px 2px}
-  .topo h1{font-size:18px}
+  .main{grid-template-columns:1fr;padding:12px 12px 170px}
+  .topo h1{font-size:17px}
   .previa{position:static}
   .linha,.linha-3{grid-template-columns:1fr}
   .vitem .precos{flex-direction:column}
-  .barra-fixa{left:0;right:0;flex-direction:column;align-items:stretch;padding:10px 12px;gap:8px}
+  .barra-fixa{flex-direction:column;align-items:stretch;padding:10px 12px;gap:8px}
   .barra-fixa .botoes{flex-direction:column;width:100%}
   .barra-fixa .botoes .botao{width:100%;padding:13px}
   .vitem .acoes button{flex:1 1 40%}
@@ -299,25 +300,15 @@ input[type=range].slider{width:100%;accent-color:var(--azul)}
 
   return (<div className="app"><PWAMeta /><style>{css}</style>
     {msg && <div className="msg">{msg}</div>}
-    {menuAberto && <div className="overlay" onClick={fecharMenu} />}
-    <div className={`side${menuAberto ? ' aberto' : ''}`}>
-      <div className="logo"><span><b>C</b> ConnectMedia</span><button type="button" className="menu-fechar" onClick={fecharMenu}>✕</button></div>
-      <button className="ativo" onClick={fecharMenu}>⊞ Visão Geral</button>
-      <div className="rotulo">Atalhos</div>
-      <a className="atalho" href="#videos" onClick={fecharMenu}>1. Vídeos da TV</a>
-      <a className="atalho" href="#barra" onClick={fecharMenu}>2. Barra lateral</a>
-      <a className="atalho" href="#letreiro" onClick={fecharMenu}>3. Letreiro</a>
-      <a className="atalho" href="#qr" onClick={fecharMenu}>4. QR Code</a>
-      <a className="atalho" href="#rodape" onClick={fecharMenu}>5. Rodapé</a>
-      <a className="atalho" href="#redes" onClick={fecharMenu}>6. Redes sociais</a>
-      <a className="atalho" href="#paletas" onClick={fecharMenu}>7. Paletas</a>
-      <a className="atalho" href="#textos" onClick={fecharMenu}>8. Textos</a>
-      <div className="fim"><button>⛑ Suporte</button><button>⚙ Configurações</button><button>← Sair</button></div>
+
+    <div className="topo-fixo">
+      <div className="topo"><h1>Personalização e Conteúdo de Tela</h1><div className="user"><span>👤 Carlos Mendes</span><span>🔔</span></div></div>
+      <nav className="menu-ancora">
+        {MENU_ANCORA.map(m => <a key={m.id} href={`#${m.id}`}>{m.rotulo}</a>)}
+      </nav>
     </div>
 
     <div className="main">
-      <div className="topo"><h1>Personalização e Conteúdo de Tela</h1><div className="user"><span>👤 Carlos Mendes</span><span>🔔</span><button className="botao escuro" onClick={() => setMenuAberto(true)}>☰ Menu</button></div></div>
-
       <div className="col">
         {erro && <div className="aviso erro">{erro} <button onClick={() => setErro('')} style={{ background: 'none', border: 0, color: 'inherit', cursor: 'pointer', float: 'right' }}>✕</button></div>}
         {msg && <div className="aviso ok">{msg}</div>}
