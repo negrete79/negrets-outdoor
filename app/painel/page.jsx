@@ -244,11 +244,11 @@ export default function Admin() {
 .side a.atalho{padding:7px 12px;font-size:13px}
 .side .fim{margin-top:auto;border-top:1px solid #1a1d24;padding-top:8px}
 .barra-mobile{display:none} .overlay{display:none} .menu-fechar{display:none}
-.main{flex:1;min-width:0;padding:18px 18px 96px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
-.topo{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.main{flex:1;min-width:0;padding:0 18px 96px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
+.topo{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:45;background:var(--fundo);padding:14px 2px;border-bottom:1px solid #1a1d24}
 .topo h1{margin:0;font-size:22px} .topo .user{font-size:14px;color:#c8cfda;display:flex;gap:12px;align-items:center}
 .col{background:var(--card);border-radius:var(--raio);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
-.secao{background:var(--caixa);border:1px solid var(--borda);border-radius:var(--raio);padding:16px;scroll-margin-top:16px}
+.secao{background:var(--caixa);border:1px solid var(--borda);border-radius:var(--raio);padding:16px;scroll-margin-top:80px}
 .secao-titulo{margin:0 0 4px;font-size:17px;display:flex;align-items:center;gap:10px}
 .secao-num{background:var(--azul);color:#000;font-weight:900;font-size:13px;width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
 .secao-desc{margin:0 0 14px;color:var(--suave);font-size:13px}
@@ -272,17 +272,18 @@ input[type=range].slider{width:100%;accent-color:var(--azul)}
 .cor-row{display:flex;gap:10px;align-items:center} .cor-row input[type=color]{width:46px;height:36px;padding:2px;background:#0b0c10;border:1px solid #2b3039;border-radius:8px;cursor:pointer} .cor-row code{font:600 13px monospace;color:#c8cfda}
 .cor-presets{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap} .cor-presets button{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0}
 .paletas{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px} .paleta{cursor:pointer;border:1px solid #2b3039;border-radius:12px;padding:8px;text-align:left;background:#0b0c10;color:#eee;font:inherit;position:relative} .paleta:hover{border-color:var(--azul)} .paleta .faixa{height:44px;border-radius:8px;overflow:hidden;display:flex;margin-bottom:8px} .paleta .faixa i{flex:1} .paleta b{display:block;font-size:12px} .paleta small{display:block;color:var(--suave);font-size:11px} .paleta .apagar{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;cursor:pointer}
-.previa{position:sticky;top:18px;background:var(--card);border-radius:var(--raio);padding:14px} .previa h3{margin:0 0 12px;font-size:14px}
+.previa{position:sticky;top:80px;background:var(--card);border-radius:var(--raio);padding:14px} .previa h3{margin:0 0 12px;font-size:14px}
 .barra-fixa{position:fixed;bottom:0;left:236px;right:0;background:#111;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #222;z-index:40}
 .barra-fixa .botoes{display:flex;gap:8px}
-.msg{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#d4edda;color:#000;padding:10px 16px;border-radius:8px;font-weight:700;z-index:99;max-width:92vw;text-align:center}
+.msg{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#d4edda;color:#000;padding:10px 16px;border-radius:8px;font-weight:700;z-index:99;max-width:92vw;text-align:center}
 @media (max-width:1000px){
   .side{position:fixed;left:0;top:0;bottom:0;transform:translateX(-110%);transition:transform .25s ease;box-shadow:20px 0 60px rgba(0,0,0,.6)}
   .side.aberto{transform:translateX(0)}
   .overlay{display:block;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50}
   .menu-fechar{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:0;border-radius:8px;background:#2b3039;color:#fff;cursor:pointer;font-size:16px;flex-shrink:0}
   .barra-mobile{display:flex}
-  .main{grid-template-columns:1fr;padding:12px 12px 170px}
+  .main{grid-template-columns:1fr;padding:0 12px 170px}
+  .topo{padding:12px 2px}
   .topo h1{font-size:18px}
   .previa{position:static}
   .linha,.linha-3{grid-template-columns:1fr}
