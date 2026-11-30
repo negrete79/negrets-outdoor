@@ -269,7 +269,7 @@ html,body{margin:0;background:#000;overflow:hidden;height:100%}
 .faixa-janela{flex:1;min-width:0;overflow:hidden;white-space:nowrap;margin-left:12px}
 @media (orientation: landscape){.faixa-janela{margin-left:var(--faixa-pad)}}
 .faixa-track{display:flex;width:max-content;white-space:nowrap;will-change:transform;animation:var(--anim-letreiro) var(--vel-letreiro) linear infinite}
-.faixa-track span{font-weight:900;white-space:nowrap;padding-right:20px;font-family:var(--fonte-letreiro);font-size:var(--tam-letreiro);color:var(--cor-faixa-texto)}
+.faixa-track span{font-weight:900;white-space:nowrap;padding-right:0px;font-family:var(--fonte-letreiro);font-size:var(--tam-letreiro);color:var(--cor-faixa-texto)}
 .rodape{position:absolute;left:0;right:0;bottom:0;z-index:11;height:var(--rodape-h);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:var(--tam-rodape);padding:0 16px;text-align:center;white-space:nowrap;overflow:hidden;background:var(--cor-rodape);color:var(--cor-rodape-texto);font-family:var(--fonte-letreiro)}
 .rodape span{overflow:hidden;text-overflow:ellipsis}
 .progress{position:absolute;left:0;right:0;bottom:calc(var(--base-b) + var(--faixa-h));z-index:12;height:4px;background:rgba(255,255,255,.25)}
