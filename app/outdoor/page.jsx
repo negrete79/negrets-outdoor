@@ -71,6 +71,14 @@ const PADRAO = {
   letreiro_led_cor_texto: '#FFFFFF',
   letreiro_led_cor_acento: '#2A46FF',
   letreiro_led_tamanho: 90,
+  letreiro_led_layout: 'tela_cheia',
+  letreiro_led_orientacao: 'auto',
+  letreiro_led_fonte: 'Anton',
+  letreiro_led_gradiente: false,
+  letreiro_led_cor_fundo2: '#0B1034',
+  letreiro_led_imagens: [],
+  letreiro_led_imagem_intervalo: 6,
+  letreiro_led_imagem_ajuste: 'cobrir',
 }
 
 const REGEX_YT = /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
@@ -199,7 +207,7 @@ function IconeDoQR(tipo) {
 // Todas as medidas e cores entram como variáveis CSS no elemento de fora (.raiz).
 // Assim o bloco "@media (orientation: portrait)" pode trocar só o que precisa na vertical.
 const css = `
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Archivo:wght@700;800;900&family=Alfa+Slab+One&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Fredoka:wght@600;700&family=Inter:wght@400;500;700;800;900&family=Lilita+One&family=Luckiest+Guy&family=Montserrat:wght@700;800;900&family=Poppins:wght@700;800;900&family=Righteous&family=Roboto+Condensed:wght@700&family=Russo+One&family=Titan+One&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Archivo:wght@700;800;900&family=Alfa+Slab+One&family=Bangers&family=Barlow+Condensed:wght@700;800&family=Bebas+Neue&family=Fredoka:wght@600;700&family=Inter:wght@400;500;700;800;900&family=Lilita+One&family=Luckiest+Guy&family=Montserrat:wght@700;800;900&family=Oswald:wght@600;700&family=Poppins:wght@700;800;900&family=Righteous&family=Roboto+Condensed:wght@700&family=Russo+One&family=Titan+One&display=swap');
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:#000;overflow:hidden;height:100%}
 @keyframes marq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
@@ -256,28 +264,35 @@ html,body{margin:0;background:#000;overflow:hidden;height:100%}
 .play-btn b{font-size:3vw;background:#FFC98A;color:#000;padding:1vw 2vw;border-radius:999px;font-family:var(--fonte-titulo)}
 .instalar-wrap{position:absolute;right:14px;bottom:calc(var(--base-b) + var(--faixa-h) + 10px);z-index:70}
 
-/* TELAS EM PÉ (celular, totem vertical): tudo em coluna, vídeo em 16:9 no topo */
-@media (orientation: portrait){
-  .tv{display:flex;flex-direction:column;--tam-topo:clamp(16px,4.6vw,34px);--tam-titulo:clamp(24px,8.6vw,64px);--tam-preco:clamp(28px,10vw,76px);--tam-letreiro:17px;--tam-rodape:13px}
-  .topo{position:relative;order:0;padding:12px 10px;flex-shrink:0}
-  .video-bg{position:relative;inset:auto;order:1;width:100%;aspect-ratio:16/9;flex-shrink:0}
-  .video-bg iframe{top:0;left:0;transform:none;width:100%;height:100%;min-width:0;min-height:0}
-  .progress{position:relative;order:2;bottom:auto;flex-shrink:0}
-  .painel{position:relative;inset:auto;order:3;width:100%;flex:1;min-height:0;padding:14px 16px var(--pad-b-ret);justify-content:center;box-shadow:none}
-  .painel.gradiente,.painel.vidro{background:var(--cor-painel);backdrop-filter:none;-webkit-backdrop-filter:none}
-  /* Sem a barra lateral, o vídeo ocupa o espaço inteiro até o letreiro */
-  .raiz.sem-painel .video-bg{flex:1;aspect-ratio:auto}
-  .subtitulo{font-size:clamp(13px,3.6vw,20px);margin-top:6px}
-  .preco-row{gap:14px;margin-top:8px}
-  .antigo{font-size:clamp(13px,3.6vw,22px)}
-  .pagamento{font-size:clamp(12px,3.2vw,18px);padding:4px 10px;margin-top:8px}
-  .qr-box{left:auto;right:12px;bottom:calc(var(--base-b) + var(--faixa-h) + 12px)}
-  .selos{top:calc(var(--tam-topo) + 56.25vw - 12px);right:12px;max-width:70%}
-  .faixa{position:relative;order:4;bottom:auto;flex-shrink:0}
-  .rodape{position:relative;order:5;flex-shrink:0}
-  .play-btn b{font-size:20px;padding:12px 24px}
-  .instalar-wrap{right:12px;left:auto;bottom:auto;top:calc(var(--tam-topo) + 24px + 10px)}
-}
+/* MODO VERTICAL (em pé): a classe .vert na .raiz é colocada sozinha quando a TV está
+   em pé, ou de propósito quando "vertical" é escolhido na seção 4 do painel.
+   Tudo em coluna, vídeo em 16:9 no topo. */
+.vert .tv{--tv-w:100vw;display:flex;flex-direction:column;--tam-topo:clamp(16px,4.6vw,34px);--tam-titulo:clamp(24px,8.6vw,64px);--tam-preco:clamp(28px,10vw,76px);--tam-letreiro:17px;--tam-rodape:13px}
+/* ROTAÇÃO: classe .girar na .raiz. A caixa da TV é girada em 90° para usar uma tela
+   deitada como totem em pé (ou o contrário). Dentro dela, "vh" passa a ser a largura da caixa. */
+.girar .tv{position:absolute;top:50%;left:50%;width:100vh;height:100vw;transform:translate(-50%,-50%) rotate(90deg);--tv-w:100vh}
+.girar.vert .tv{--tam-topo:clamp(16px,4.6vh,34px);--tam-titulo:clamp(24px,8.6vh,64px);--tam-preco:clamp(28px,10vh,76px)}
+.vert .topo{position:relative;order:0;padding:12px 10px;flex-shrink:0}
+.vert .video-bg{position:relative;inset:auto;order:1;width:100%;aspect-ratio:16/9;flex-shrink:0}
+.vert .video-bg iframe{top:0;left:0;transform:none;width:100%;height:100%;min-width:0;min-height:0}
+.vert .progress{position:relative;order:2;bottom:auto;flex-shrink:0}
+.vert .painel{position:relative;inset:auto;order:3;width:100%;flex:1;min-height:0;padding:14px 16px var(--pad-b-ret);justify-content:center;box-shadow:none}
+.vert .painel.gradiente,.vert .painel.vidro{background:var(--cor-painel);backdrop-filter:none;-webkit-backdrop-filter:none}
+/* Sem a barra lateral, o vídeo ocupa o espaço inteiro até o letreiro */
+.raiz.sem-painel.vert .video-bg{flex:1;aspect-ratio:auto}
+.vert .subtitulo{font-size:clamp(13px,3.6vw,20px);margin-top:6px}
+.girar .subtitulo{font-size:clamp(13px,3.6vh,20px)}
+.vert .preco-row{gap:14px;margin-top:8px}
+.vert .antigo{font-size:clamp(13px,3.6vw,22px)}
+.girar .antigo{font-size:clamp(13px,3.6vh,22px)}
+.vert .pagamento{font-size:clamp(12px,3.2vw,18px);padding:4px 10px;margin-top:8px}
+.girar .pagamento{font-size:clamp(12px,3.2vh,18px)}
+.vert .qr-box{left:auto;right:12px;bottom:calc(var(--base-b) + var(--faixa-h) + 12px)}
+.vert .selos{top:calc(var(--tam-topo) + var(--tv-w) * .5625 - 12px);right:12px;max-width:70%}
+.vert .faixa{position:relative;order:4;bottom:auto;flex-shrink:0}
+.vert .rodape{position:relative;order:5;flex-shrink:0}
+.vert .play-btn b{font-size:20px;padding:12px 24px}
+.vert .instalar-wrap{right:12px;left:auto;bottom:auto;top:calc(var(--tam-topo, 34px) + 34px)}
 
 /* CELULAR DEITADO (altura baixa): tudo menor para caber */
 @media (max-height: 520px) and (orientation: landscape){
@@ -305,8 +320,21 @@ export default function Outdoor() {
   const [mostraPlay, setMostraPlay] = useState(false)
   const [progresso, setProgresso] = useState(0)
   const [copias, setCopias] = useState(4) // quantas vezes o texto do letreiro se repete para não dar "salto"
+  const [paisagem, setPaisagem] = useState(true)
   const videoRef = useRef(null)
   const ytPlayerRef = useRef(null)
+
+  // A rotação precisa saber se a tela física está deitada ou em pé
+  useEffect(() => {
+    const atualizar = () => setPaisagem(window.innerWidth >= window.innerHeight)
+    atualizar()
+    window.addEventListener('resize', atualizar)
+    window.addEventListener('orientationchange', atualizar)
+    return () => {
+      window.removeEventListener('resize', atualizar)
+      window.removeEventListener('orientationchange', atualizar)
+    }
+  }, [])
 
   const carregar = useCallback(async () => {
     try {
@@ -466,6 +494,13 @@ export default function Outdoor() {
   const mostrarRodape = cfg.mostrar_rodape !== false
   const painelEstilo = ['solido', 'gradiente', 'vidro'].includes(cfg.painel_estilo) ? cfg.painel_estilo : 'gradiente'
 
+  // Rotação do outdoor (seção 4 do painel): "auto" segue a TV; "horizontal" e "vertical"
+  // forçam o formato, girando a imagem em 90° quando a tela física está no outro sentido
+  // (é assim que uma TV deitada vira um totem em pé, estilo ponto de ônibus).
+  const orientacao = ['auto', 'horizontal', 'vertical'].includes(cfg.letreiro_led_orientacao) ? cfg.letreiro_led_orientacao : 'auto'
+  const modoVert = orientacao === 'vertical' ? true : orientacao === 'horizontal' ? false : !paisagem
+  const girar = orientacao === 'vertical' ? paisagem : orientacao === 'horizontal' ? !paisagem : false
+
   const tamTopo = numero(cfg.tamanho_topo, 28) * 1.35
   const tamTitulo = numero(cfg.tamanho_titulo, 68)
   const tamLetreiro = numero(cfg.tamanho_letreiro, 20) * 1.35
@@ -535,7 +570,7 @@ export default function Outdoor() {
     <>
       <PWAMeta />
       <style>{css}</style>
-      <div className={`raiz${mostrarQR ? '' : ' sem-qr'}${mostrarPainel ? '' : ' sem-painel'}`} style={variaveis}>
+      <div className={`raiz${mostrarQR ? '' : ' sem-qr'}${mostrarPainel ? '' : ' sem-painel'}${modoVert ? ' vert' : ''}${girar ? ' girar' : ''}`} style={variaveis}>
         <div className="tv" onClick={destravar}>
           <div className="video-bg">
             {videoAtual && !falhou && vInfo.tipo === 'youtube' && (
