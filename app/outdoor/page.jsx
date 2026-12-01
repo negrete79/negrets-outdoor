@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase'
 import PWAMeta from '../../components/PWAMeta'
 import InstallButton from '../../components/InstallButton'
 import PainelLED, { CSS_LED } from '../../components/PainelLED'
+import TelaCamadas from '../../components/TelaCamadas'
 
 // Tudo o que a TV mostra vem da tabela "config" (id = 1). Estes valores só são usados
 // enquanto o banco não responde, ou para campos que ainda não existem lá.
@@ -80,6 +81,8 @@ const PADRAO = {
   letreiro_led_imagens: [],
   letreiro_led_imagem_intervalo: 6,
   letreiro_led_imagem_ajuste: 'cobrir',
+  modo_camadas: false,
+  modo_camadas_fundo: '#000000',
 }
 
 const REGEX_YT = /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/
@@ -337,6 +340,7 @@ export default function Outdoor() {
   const [progresso, setProgresso] = useState(0)
   const [copias, setCopias] = useState(4) // quantas vezes o texto do letreiro se repete para não dar "salto"
   const [paisagem, setPaisagem] = useState(true)
+  const [camadas, setCamadas] = useState([])
   const videoRef = useRef(null)
   const ytPlayerRef = useRef(null)
 
@@ -354,12 +358,15 @@ export default function Outdoor() {
 
   const carregar = useCallback(async () => {
     try {
-      const [{ data: v }, { data: c }] = await Promise.all([
+      const [{ data: v }, { data: c }, { data: k, error: ek }] = await Promise.all([
         supabase.from('videos').select('*').order('ordem', { ascending: true }),
         supabase.from('config').select('*').eq('id', 1).single(),
+        supabase.from('camadas').select('*').order('ordem', { ascending: true }),
       ])
       if (v) setVideos(v)
       if (c) setCfg((prev) => ({ ...prev, ...c }))
+      // Se a tabela "camadas" ainda não existir (SQL não rodou), a TV segue no layout clássico
+      if (!ek && k) setCamadas(k)
     } catch (err) {
       /* sem conexao: continua mostrando o que já estava na tela */
     }
@@ -373,6 +380,9 @@ export default function Outdoor() {
   }, [carregar])
 
   const videosAtivos = useMemo(() => videos.filter((v) => v.ativo), [videos])
+  // Modo camadas: quando ligado no painel (seção 10) e existir pelo menos uma
+  // camada ativa, a TV inteira passa a mostrar o layout livre em vez do clássico.
+  const usarCamadas = cfg.modo_camadas === true && camadas.some((c) => c && c.ativo !== false)
   // "Desativar o vídeo": com videos_ativo falso a TV não toca nenhum vídeo,
   // e mostra o painel de LED (se ligado) ou a propaganda.
   const passarVideos = cfg.videos_ativo !== false
@@ -592,6 +602,10 @@ export default function Outdoor() {
       <style>{css}</style>
       <div className={`raiz${mostrarQR ? '' : ' sem-qr'}${mostrarPainel ? '' : ' sem-painel'}${modoVert ? ' vert' : ''}${girar ? ' girar' : ''}${classeQR}`} style={variaveis}>
         <div className="tv" onClick={destravar}>
+          {usarCamadas ? (
+            <TelaCamadas camadas={camadas} videos={videosAtivos} cfg={cfg} />
+          ) : (
+          <>
           <div className="video-bg">
             {videoAtual && !falhou && vInfo.tipo === 'youtube' && (
               <iframe id="yt-player" key={`${videoAtual.id}-${indice}`} src={vInfo.embed} allow="autoplay; encrypted-media" title="video" />
@@ -687,6 +701,8 @@ export default function Outdoor() {
 
           {/* Letreiro de LED em tela cheia: aparece quando não há vídeo para passar */}
           {painelLEDAtivo && <PainelLED cfg={cfg} />}
+          </>
+          )}
         </div>
 
         <InstallButton flutuante />
