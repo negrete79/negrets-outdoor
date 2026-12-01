@@ -148,6 +148,62 @@ const CONTEUDO_PADRAO_CAMADA = {
   site: { url: '' },
 }
 
+// Emoji de cada tipo, usado nos blocos do quadro e nas fichas
+const EMOJI_TIPO = { anuncios: '📺', video: '🎬', imagem: '🖼️', texto: '📝', letreiro: '💡', clima: '⛅', relogio: '⏰', qr: '🔳', site: '🌐' }
+
+// Modelos prontos: um toque monta a tela inteira (depois dá para arrastar tudo).
+// geo = [x, y, largura, altura] em % da tela; cada camada entra com ordem 10, 20, 30…
+const MODELOS_CAMADA = [
+  {
+    id: 'classico', icone: '📺', nome: 'Anúncios + Letreiro',
+    descricao: 'Os anúncios da seção 1 em cima e uma faixa de ofertas rolando embaixo — o clássico.',
+    camadas: [
+      { nome: 'Anúncios', tipo: 'anuncios', geo: [0, 0, 100, 78], conteudo: { duracao: 20, mostrar_info: true, mostrar_titulo: true, tamanho_titulo: 34, tamanho_preco: 34, fonte: 'Anton' } },
+      { nome: 'Letreiro', tipo: 'letreiro', geo: [0, 78, 100, 22], fundo: '#0A1E3C', conteudo: { texto: 'SUAS OFERTAS AQUI', cor: '#FFC98A', fundo: '#0A1E3C', tamanho: 32, fonte: 'Inter', velocidade: 18, direcao: 'esquerda' } },
+    ],
+  },
+  {
+    id: 'vitrine', icone: '🌤️', nome: 'Anúncios + Clima + Relógio',
+    descricao: 'Anúncios em cima; embaixo, o clima da sua cidade do lado do relógio.',
+    camadas: [
+      { nome: 'Anúncios', tipo: 'anuncios', geo: [0, 0, 100, 76], conteudo: { duracao: 20, mostrar_info: true, mostrar_titulo: true, tamanho_titulo: 34, tamanho_preco: 34, fonte: 'Anton' } },
+      { nome: 'Clima', tipo: 'clima', geo: [0, 76, 68, 24], fundo: '#0A1E3C', conteudo: { cidade: 'Belo Horizonte', lat: '-19.9167', lon: '-43.9345', dias: 5, cor: '#FFFFFF', tamanho: 24, fonte: 'Inter', mostrar_sensacao: true, mostrar_cidade: true } },
+      { nome: 'Relógio', tipo: 'relogio', geo: [68, 76, 32, 24], conteudo: { formato24: true, mostrar_data: true, cor: '#FFFFFF', tamanho: 38, fonte: 'Inter', alinhamento: 'centro' } },
+    ],
+  },
+  {
+    id: 'video_letreiro', icone: '🎬', nome: 'Vídeo em tela cheia + Letreiro',
+    descricao: 'Um vídeo só ocupando a TV inteira e a faixa de texto embaixo.',
+    camadas: [
+      { nome: 'Vídeo', tipo: 'video', geo: [0, 0, 100, 80], conteudo: { video_url: '' } },
+      { nome: 'Letreiro', tipo: 'letreiro', geo: [0, 80, 100, 20], fundo: '#0A1E3C', conteudo: { texto: 'SUAS OFERTAS AQUI', cor: '#FFC98A', fundo: '#0A1E3C', tamanho: 30, fonte: 'Inter', velocidade: 18, direcao: 'esquerda' } },
+    ],
+  },
+  {
+    id: 'ponto_onibus', icone: '🚌', nome: 'Imagens + Letreiro (ponto de ônibus)',
+    descricao: 'Imagens passando em cima e um letreiro grosso na faixa de baixo, estilo painel de parada.',
+    camadas: [
+      { nome: 'Imagens', tipo: 'imagem', geo: [0, 0, 100, 75], conteudo: { imagens: [], ajuste: 'cobrir', intervalo: 6 } },
+      { nome: 'Letreiro', tipo: 'letreiro', geo: [0, 75, 100, 25], fundo: '#04071C', conteudo: { texto: 'AUMENTE SUAS VENDAS', cor: '#FFFFFF', fundo: '#04071C', tamanho: 40, fonte: 'Anton', velocidade: 12, direcao: 'esquerda' } },
+    ],
+  },
+  {
+    id: 'completo', icone: '🏬', nome: 'Completo: Anúncios + Clima + Relógio + QR',
+    descricao: 'Tela dividida: anúncios em cima e, embaixo, clima, relógio e QR Code do WhatsApp.',
+    camadas: [
+      { nome: 'Anúncios', tipo: 'anuncios', geo: [0, 0, 100, 74], conteudo: { duracao: 20, mostrar_info: true, mostrar_titulo: true, tamanho_titulo: 34, tamanho_preco: 34, fonte: 'Anton' } },
+      { nome: 'Clima', tipo: 'clima', geo: [0, 74, 56, 26], fundo: '#0A1E3C', conteudo: { cidade: 'Belo Horizonte', lat: '-19.9167', lon: '-43.9345', dias: 5, cor: '#FFFFFF', tamanho: 22, fonte: 'Inter', mostrar_sensacao: true, mostrar_cidade: true } },
+      { nome: 'Relógio', tipo: 'relogio', geo: [56, 74, 26, 26], conteudo: { formato24: true, mostrar_data: true, cor: '#FFFFFF', tamanho: 34, fonte: 'Inter', alinhamento: 'centro' } },
+      { nome: 'QR Code', tipo: 'qr', geo: [82, 74, 18, 26], fundo: '#FFFFFF', conteudo: { tipo: 'whatsapp', whatsapp: '', mensagem: 'Olá! Vim pela TV', instagram: '', link: '', label: '', cor: '#0A1E3C', fundo_qr: '#FFFFFF', cor_label: '#0A1E3C', tamanho_label: 14, fonte: 'Inter' } },
+    ],
+  },
+  {
+    id: 'livre', icone: '⬜', nome: 'Tela livre (começa vazia)',
+    descricao: 'Apaga tudo e começa do zero: adicione camada por camada e arraste para onde quiser.',
+    camadas: [],
+  },
+]
+
 // Atalhos rápidos de cidades; para outras, a seção 10 busca pelo nome no Open-Meteo.
 const CIDADES_RAPIDAS = [
   { name: 'São Paulo', admin1: 'São Paulo', country_code: 'BR', latitude: -23.5505, longitude: -46.6333 },
@@ -602,33 +658,76 @@ ${CSS_LED}
 .cm-lista{display:flex;flex-direction:column;gap:8px}
 .cm-item{display:flex;align-items:center;gap:10px;background:#0b0c10;border:1px solid #2b3039;border-radius:12px;padding:10px 12px}
 .cm-item.oculto{opacity:.45}
+.cm-item.sel{border-color:#FFC98A}
 .cm-item b{font-size:14px}
 .cm-item small{display:block;color:var(--suave);font-size:11px;margin-top:2px}
+.cm-item-corpo{display:flex;align-items:center;gap:10px;flex:1;min-width:0;flex-wrap:wrap;background:none;border:0;padding:0;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.cm-item-txt{flex:1;min-width:130px}
 .cm-badge{font:700 10px/1 Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;background:#1d2230;color:#9ec6ff;border-radius:999px;padding:4px 9px;white-space:nowrap}
 .cm-coords{color:var(--suave);font-size:11px;margin-left:auto;text-align:right;line-height:1.35;white-space:nowrap}
 .cm-acoes{display:flex;gap:4px}
-.cm-acoes button{width:30px;height:30px;border:1px solid #2b3039;border-radius:8px;background:#141821;color:#fff;font-size:13px;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+.cm-acoes button{width:34px;height:34px;border:1px solid #2b3039;border-radius:8px;background:#141821;color:#fff;font-size:13px;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
 .cm-acoes button:hover{border-color:var(--azul)}
 .cm-acoes button.perigo:hover{background:#B3001B;border-color:#B3001B}
 .cm-tipos{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
 .cm-tipos button{border:1px solid #2b3039;border-radius:12px;background:#141821;color:#fff;padding:12px 10px;text-align:left;cursor:pointer;font:700 13px Inter,sans-serif}
 .cm-tipos button small{display:block;margin-top:4px;font-weight:500;font-size:11px;color:var(--suave);line-height:1.35}
 .cm-tipos button:hover{border-color:var(--azul)}
+/* modelos prontos da seção 10 */
+.cm-modelos{background:#0b0c10;border:1px solid #2b3039;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.cm-modelos>b{font-size:14px}
+.cm-modelos>small{color:var(--suave);font-size:12px;line-height:1.45}
+.cm-modelos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.cm-modelos-grid button{border:1px solid #2b3039;border-radius:12px;background:#141821;color:#fff;padding:12px 10px;text-align:left;cursor:pointer;font:700 13px Inter,sans-serif}
+.cm-modelos-grid button .ico{font-size:20px;line-height:1;display:block;margin-bottom:4px}
+.cm-modelos-grid button small{display:block;margin-top:4px;font-weight:500;font-size:11px;color:var(--suave);line-height:1.35}
+.cm-modelos-grid button:hover{border-color:var(--azul)}
+.cm-modelos-grid button:disabled{opacity:.55;cursor:wait}
+/* quadro de montagem: apertar e segurar para arrastar; alça laranja para o tamanho */
+.cm-editor{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.cm-editor-topo{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.cm-editor-topo .cm-coords{margin-left:auto}
+.cm-grade{display:flex;align-items:center;gap:6px;font:600 12px Inter,sans-serif;color:#cfd6e2;cursor:pointer}
+.cm-canvas{position:relative;aspect-ratio:16/9;background:#000;border:1px solid #2b3039;border-radius:12px;overflow:hidden;touch-action:pan-y}
+.cm-canvas.vert{aspect-ratio:9/16;width:100%;max-width:calc(min(60vh,520px) * 9 / 16);margin:0 auto}
+.cm-bloco{position:absolute;border:1.5px dashed rgba(255,255,255,.45);background:rgba(90,130,255,.16);color:#cfe0ff;font:700 11px Inter,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4px;overflow:hidden;border-radius:6px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;box-sizing:border-box}
+.cm-bloco-nome{pointer-events:none;font-size:12px;font-weight:800;line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-bloco-geo{pointer-events:none;font-size:9px;opacity:.85;margin-top:2px;white-space:nowrap;display:none}
+.cm-bloco.sel{border-style:solid;border-color:#FFC98A;background:rgba(255,201,138,.2);color:#FFC98A;box-shadow:0 0 0 2px rgba(255,201,138,.4);overflow:visible}
+.cm-bloco.sel .cm-bloco-geo{display:block}
+.cm-bloco.off{opacity:.4}
+.cm-bloco.rascunho{border-color:#FFC98A;background:rgba(255,201,138,.14);color:#FFC98A;cursor:default;pointer-events:none}
+.cm-alca{position:absolute;right:-8px;bottom:-8px;width:36px;height:36px;min-width:36px;min-height:36px;display:flex;align-items:center;justify-content:center;background:#FFC98A;color:#0A1E3C;border-radius:12px;font-size:17px;font-weight:900;cursor:nwse-resize;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.cm-canvas-vazio{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#6b7687;font:600 13px Inter,sans-serif;text-align:center;padding:16px;line-height:1.5}
+.cm-selecao{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#0b0c10;border:1px solid #2b3039;border-radius:12px;padding:8px 10px}
+.cm-selecao>b{font-size:13px;margin-right:4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-selecao button{min-height:36px;border:1px solid #2b3039;border-radius:9px;background:#141821;color:#fff;font-size:13px;cursor:pointer;padding:6px 10px}
+.cm-selecao button:hover{border-color:var(--azul)}
+.cm-selecao button.perigo:hover{background:#B3001B;border-color:#B3001B}
+.cm-dica{font-size:12px;color:var(--suave);line-height:1.5;margin:0}
 .cm-form{background:#0b0c10;border:1px solid #2b3039;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .cm-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .cm-grid label{font:600 11px Inter,sans-serif;color:var(--suave);display:flex;flex-direction:column;gap:4px}
 .cm-grid input{width:100%}
+.cm-fina{border:1px solid #2b3039;border-radius:10px;background:#10131a;padding:8px 12px}
+.cm-fina summary{cursor:pointer;font:700 12px Inter,sans-serif;color:#9ec6ff}
+.cm-fina[open]{padding-bottom:12px}
+.cm-fina .campo-dica{margin-top:6px}
 .cm-linha2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .cm-ops{display:flex;gap:6px;flex-wrap:wrap}
 .cm-ops button{border:1px solid #2b3039;border-radius:999px;background:#141821;color:#cfd6e2;font:600 12px Inter,sans-serif;padding:5px 12px;cursor:pointer}
 .cm-ops button.ativo{border-color:var(--azul);color:#9ec6ff}
-.cm-preview{position:relative;aspect-ratio:16/9;background:#000;border:1px solid #2b3039;border-radius:12px;overflow:hidden;margin-top:6px}
-.cm-prev-item{position:absolute;border:1px dashed rgba(255,255,255,.4);background:rgba(90,130,255,.14);color:#cfe0ff;font:700 10px Inter,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px;overflow:hidden;border-radius:4px}
-.cm-prev-item.editando{background:rgba(255,201,138,.22);border-color:#FFC98A;color:#FFC98A}
 .cm-busca-res{display:flex;flex-direction:column;gap:4px}
 .cm-busca-res button{text-align:left;border:1px solid #2b3039;border-radius:8px;background:#141821;color:#fff;padding:6px 10px;cursor:pointer;font:600 12px Inter,sans-serif}
 .cm-busca-res button:hover{border-color:var(--azul)}
 .cm-aviso-tabela{background:#2a0a12;border:1px solid #B3001B;color:#ffc9d1;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.45}
+@media (max-width: 700px){
+  .cm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cm-item{flex-wrap:wrap}
+  .cm-item .cm-coords{display:none}
+  .cm-modelos-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cm-bloco-nome{font-size:11px}
+}
 `
 
 export default function Admin() {
@@ -657,6 +756,12 @@ export default function Admin() {
   const [buscaCidadeRes, setBuscaCidadeRes] = useState([])
   const [buscandoCidade, setBuscandoCidade] = useState(false)
   const [camadasOk, setCamadasOk] = useState(true) // false quando a tabela ainda não existe no banco
+  const [camadaSel, setCamadaSel] = useState(null) // id da camada selecionada no quadro
+  const [grade, setGrade] = useState(true) // encaixar na grade de 1% enquanto arrasta
+  const [editorVert, setEditorVert] = useState(false) // quadro de montagem em 9:16
+  const [aplicandoModelo, setAplicandoModelo] = useState('') // id do modelo sendo montado
+  const arrasto = useRef(null) // estado do arrasto atual (apertar e segurar)
+  const refEditor = useRef(null) // quadro de montagem, para medir o tamanho
   const colunasBanco = useRef(new Set())
   const colunasVideos = useRef(new Set())
   const timerMsg = useRef(null)
@@ -962,6 +1067,94 @@ export default function Admin() {
     const { error } = await supabase.from('camadas').update({ ordem: nova }).eq('id', c.id)
     if (error) return avisa('Erro: ' + error.message, 'erro', 9000)
     await carregarCamadas()
+  }
+
+  const camadaSelObj = camadas.find((x) => x.id === camadaSel) || null
+
+  // Tocar numa camada (no quadro ou na ficha) seleciona e abre o editor dela
+  const selecionarCamada = (c) => {
+    setCamadaSel(c.id)
+    setCamadaEdit({ ...c, conteudo: { ...(CONTEUDO_PADRAO_CAMADA[c.tipo] || {}), ...(c.conteudo || {}) } })
+    setEscolhendoTipo(false)
+  }
+
+  // ---------- quadro de montagem: apertar e segurar para arrastar ----------
+  // Arredonda conforme a grade: ligada, encaixa em 1% da tela; desligada, em 0,1%.
+  const arredGeo = (v) => (grade ? Math.round(v) : Math.round(v * 10) / 10)
+
+  const inicioArrasto = (e, c, modo) => {
+    if (e.button !== undefined && e.button !== 0) return
+    const quadro = refEditor.current
+    if (!quadro) return
+    e.preventDefault()
+    e.stopPropagation()
+    const r = quadro.getBoundingClientRect()
+    arrasto.current = {
+      id: c.id, modo,
+      x0: e.clientX, y0: e.clientY,
+      larguraPx: r.width || 1, alturaPx: r.height || 1,
+      geo0: { x: Number(c.x) || 0, y: Number(c.y) || 0, largura: Number(c.largura) || 100, altura: Number(c.altura) || 100 },
+      geo: null, moveu: false,
+    }
+    selecionarCamada(c)
+    try { e.currentTarget.setPointerCapture(e.pointerId) } catch (err) { /* sem captura: o arrasto segue do mesmo jeito */ }
+  }
+
+  const duranteArrasto = (e) => {
+    const a = arrasto.current
+    if (!a) return
+    const dx = ((e.clientX - a.x0) / a.larguraPx) * 100
+    const dy = ((e.clientY - a.y0) / a.alturaPx) * 100
+    if (!a.moveu && Math.abs(e.clientX - a.x0) + Math.abs(e.clientY - a.y0) > 5) a.moveu = true
+    if (!a.moveu) return
+    const geo = a.modo === 'redim'
+      ? { x: a.geo0.x, y: a.geo0.y, largura: limita(arredGeo(a.geo0.largura + dx), 2, 160), altura: limita(arredGeo(a.geo0.altura + dy), 2, 160) }
+      : { x: limita(arredGeo(a.geo0.x + dx), -30, 99), y: limita(arredGeo(a.geo0.y + dy), -30, 99), largura: a.geo0.largura, altura: a.geo0.altura }
+    a.geo = geo
+    setCamadas((lista) => lista.map((c) => (c.id === a.id ? { ...c, ...geo } : c)))
+    setCamadaEdit((ce) => (ce && ce.id === a.id ? { ...ce, ...geo } : ce))
+  }
+
+  // Ao soltar o dedo/mouse, a posição nova já vai para o banco e a TV atualiza
+  const fimArrasto = async () => {
+    const a = arrasto.current
+    arrasto.current = null
+    if (!a || !a.moveu || !a.geo) return
+    const { error } = await supabase.from('camadas').update(a.geo).eq('id', a.id)
+    if (error) {
+      avisa('Erro ao salvar a posição: ' + error.message, 'erro', 6000)
+      await carregarCamadas()
+    } else {
+      avisa('📍 Posição salva — a TV atualiza em até 7 segundos.', 'ok', 2200)
+    }
+  }
+
+  // Monta um modelo pronto: apaga as camadas de agora e insere as do modelo
+  const aplicarModelo = async (m) => {
+    const n = camadas.length
+    if (n > 0 && !confirm(`O modelo "${m.nome}" monta a tela inteira: as ${n} camada(s) de agora serão apagadas e substituídas. Continuar?`)) return
+    setAplicandoModelo(m.id)
+    let erro = null
+    if (n > 0) {
+      const rDel = await supabase.from('camadas').delete().gt('id', 0)
+      if (rDel.error) erro = rDel.error
+    }
+    const defs = (m.camadas || []).map((d, i) => ({
+      nome: d.nome, tipo: d.tipo, ativo: true, ordem: (i + 1) * 10,
+      x: d.geo[0], y: d.geo[1], largura: d.geo[2], altura: d.geo[3],
+      fundo: d.fundo || 'transparente', opacidade: 100, raio: 0, espacamento: 0,
+      conteudo: { ...(d.conteudo || {}) },
+    }))
+    if (!erro && defs.length > 0) {
+      const rIns = await supabase.from('camadas').insert(defs)
+      if (rIns.error) erro = rIns.error
+    }
+    setAplicandoModelo('')
+    setCamadaEdit(null)
+    setCamadaSel(null)
+    if (erro) return avisa('Erro ao montar o modelo: ' + erro.message + '. Se a tabela não existir, rode o sql/supabase_completo.sql.', 'erro', 9000)
+    await carregarCamadas()
+    avisa(`✅ Modelo "${m.nome}" montado! Toque numa camada para ajustar os detalhes (texto, clima, links…).`, 'ok', 6000)
   }
 
   // Upload de imagens direto para a camada (bucket "imagens")
@@ -1694,7 +1887,7 @@ export default function Admin() {
             </div>
           </Secao>
 
-          <Secao id="camadas" numero="10" titulo="Camadas da tela (mídia indoor)" descricao="Monte a TV como um painel livre: cada camada é um bloco — anúncios, vídeo, imagens, texto, letreiro, clima, relógio, QR Code ou site — posicionado onde você quiser (posição e tamanho em % da tela) e empilhado sobre os outros, sem limite de quantidade. Ligue o modo camadas para a TV mostrar este layout em vez do clássico das seções 2 a 9.">
+          <Secao id="camadas" numero="10" titulo="Camadas da tela (mídia indoor)" descricao="Monte a TV como um painel livre: escolha um modelo pronto com um toque e depois arraste cada bloco com o dedo — aperte e segure a camada no quadro e leve para onde quiser; pela alça laranja da quina você aumenta ou diminui. Cada camada é um bloco (anúncios, vídeo, imagens, texto, letreiro, clima, relógio, QR Code ou site) e a ordem define quem fica na frente. Ligue o modo camadas para a TV mostrar este layout em vez do clássico das seções 2 a 9.">
             {!camadasOk && (
               <div className="cm-aviso-tabela">
                 A tabela <b>camadas</b> ainda não existe no Supabase. Rode o arquivo <b>sql/supabase_completo.sql</b> (ou <b>sql/migracao_camadas.sql</b>) no SQL Editor e recarregue esta página.
@@ -1717,6 +1910,20 @@ export default function Admin() {
               </div>
             )}
 
+            <div className="cm-modelos">
+              <b>🧩 Modelos prontos — um toque monta a tela</b>
+              <small>Comece por um modelo e depois arraste as camadas do jeito que quiser. Se já existirem camadas, o modelo substitui tudo (com confirmação).</small>
+              <div className="cm-modelos-grid">
+                {MODELOS_CAMADA.map((m) => (
+                  <button key={m.id} type="button" disabled={aplicandoModelo === m.id} onClick={() => aplicarModelo(m)}>
+                    <span className="ico">{m.icone}</span>
+                    {m.nome}
+                    <small>{aplicandoModelo === m.id ? 'Montando…' : m.descricao}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="cm-linha2">
               <button type="button" className="botao" onClick={() => { setEscolhendoTipo((v) => !v); setCamadaEdit(null) }}>＋ Nova camada</button>
               {camadas.length > 0 && <span className="cm-coords">{camadas.length} camada(s) · a lista de cima fica na frente</span>}
@@ -1733,54 +1940,110 @@ export default function Admin() {
               </div>
             )}
 
+            <div className="cm-editor">
+              <div className="cm-editor-topo">
+                <span className="seg" role="group" aria-label="Formato do quadro de montagem">
+                  <button type="button" className={!editorVert ? 'ativo' : ''} onClick={() => setEditorVert(false)}>TV deitada 16:9</button>
+                  <button type="button" className={editorVert ? 'ativo' : ''} onClick={() => setEditorVert(true)}>TV em pé 9:16</button>
+                </span>
+                <label className="cm-grade">
+                  <input type="checkbox" checked={grade} onChange={(e) => setGrade(e.target.checked)} />
+                  Encaixar na grade
+                </label>
+                {camadaSelObj && (
+                  <span className="cm-coords">
+                    x {Math.round(Number(camadaSelObj.x) || 0)}% · y {Math.round(Number(camadaSelObj.y) || 0)}% · {Math.round(Number(camadaSelObj.largura) || 0)}% × {Math.round(Number(camadaSelObj.altura) || 0)}%
+                  </span>
+                )}
+              </div>
+              <div
+                ref={refEditor}
+                className={`cm-canvas${editorVert ? ' vert' : ''}`}
+                style={{ background: cor(cfg.modo_camadas_fundo, '#000000') }}
+                onPointerDown={(e) => { if (e.target === e.currentTarget) setCamadaSel(null) }}
+              >
+                {camadas.map((c) => {
+                  const sel = camadaSel === c.id
+                  return (
+                    <div
+                      key={c.id}
+                      className={`cm-bloco${sel ? ' sel' : ''}${c.ativo === false ? ' off' : ''}`}
+                      style={{
+                        left: `${Number(c.x) || 0}%`, top: `${Number(c.y) || 0}%`,
+                        width: `${Number(c.largura) || 100}%`, height: `${Number(c.altura) || 100}%`,
+                        zIndex: sel ? 9000 : (Number(c.ordem) || 0),
+                      }}
+                      onPointerDown={(e) => inicioArrasto(e, c, 'mover')}
+                      onPointerMove={duranteArrasto}
+                      onPointerUp={fimArrasto}
+                      onPointerCancel={fimArrasto}
+                    >
+                      <span className="cm-bloco-nome">{EMOJI_TIPO[c.tipo] || '▪'} {c.nome}</span>
+                      <span className="cm-bloco-geo">x {Math.round(Number(c.x) || 0)}% · y {Math.round(Number(c.y) || 0)}% · {Math.round(Number(c.largura) || 0)}% × {Math.round(Number(c.altura) || 0)}%</span>
+                      {sel && (
+                        <span
+                          className="cm-alca"
+                          title="Puxe pela quina para mudar o tamanho"
+                          onPointerDown={(e) => inicioArrasto(e, c, 'redim')}
+                          onPointerMove={duranteArrasto}
+                          onPointerUp={fimArrasto}
+                          onPointerCancel={fimArrasto}
+                        >⤢</span>
+                      )}
+                    </div>
+                  )
+                })}
+                {camadaEdit && !camadaEdit.id && (
+                  <div
+                    className="cm-bloco rascunho"
+                    style={{
+                      left: `${Number(camadaEdit.x) || 0}%`, top: `${Number(camadaEdit.y) || 0}%`,
+                      width: `${Number(camadaEdit.largura) || 100}%`, height: `${Number(camadaEdit.altura) || 100}%`,
+                      zIndex: 9000,
+                    }}
+                  >
+                    <span className="cm-bloco-nome">✚ {camadaEdit.nome || 'Nova camada'}</span>
+                    <span className="cm-bloco-geo">salve lá embaixo para fixar na TV</span>
+                  </div>
+                )}
+                {camadas.length === 0 && !camadaEdit && (
+                  <div className="cm-canvas-vazio">Nenhuma camada ainda.<br />Monte um modelo acima ou toque em ＋ Nova camada.</div>
+                )}
+              </div>
+              {camadaSelObj && (
+                <div className="cm-selecao">
+                  <b>{EMOJI_TIPO[camadaSelObj.tipo] || '▪'} {camadaSelObj.nome}</b>
+                  <button type="button" title="Trazer para frente" onClick={() => moverCamada(camadaSelObj, 1)}>⬆ Frente</button>
+                  <button type="button" title="Enviar para trás" onClick={() => moverCamada(camadaSelObj, -1)}>⬇ Trás</button>
+                  <button type="button" title={camadaSelObj.ativo === false ? 'Ligar na TV' : 'Desligar na TV'} onClick={() => alternarCamada(camadaSelObj)}>{camadaSelObj.ativo === false ? '🙈' : '👁️'}</button>
+                  <button type="button" title="Editar o conteúdo desta camada" onClick={() => selecionarCamada(camadaSelObj)}>✏️ Editar</button>
+                  <button type="button" className="perigo" title="Apagar" onClick={async () => { await apagarCamada(camadaSelObj.id); setCamadaSel(null) }}>🗑️ Apagar</button>
+                </div>
+              )}
+              <p className="cm-dica">👉 <b>Aperte e segure</b> a camada e arraste para o lugar que quiser. Para mudar o tamanho, puxe a <b>alça laranja ⤢</b> da quina. Solte e salva sozinho — a TV atualiza em até 7 segundos. Toque numa camada para editar o conteúdo dela aqui embaixo.</p>
+            </div>
+
             <div className="cm-lista">
               {camadas.map((c, i) => (
-                <div key={c.id} className={`cm-item${c.ativo === false ? ' oculto' : ''}`}>
-                  <span className="cm-badge">{(TIPOS_CAMADA.find((t) => t.tipo === c.tipo) || {}).nome || c.tipo}</span>
-                  <div>
-                    <b>{c.nome}</b>
-                    <small>{c.ativo === false ? 'desligada — não aparece na TV' : `camada ${i + 1} de ${camadas.length} (de trás para frente)`}</small>
-                  </div>
-                  <span className="cm-coords">x {Math.round(Number(c.x) || 0)}% · y {Math.round(Number(c.y) || 0)}%<br />{Math.round(Number(c.largura) || 0)}% × {Math.round(Number(c.altura) || 0)}%</span>
+                <div key={c.id} className={`cm-item${c.ativo === false ? ' oculto' : ''}${camadaSel === c.id ? ' sel' : ''}`}>
+                  <button type="button" className="cm-item-corpo" onClick={() => selecionarCamada(c)}>
+                    <span className="cm-badge">{EMOJI_TIPO[c.tipo] || '▪'} {(TIPOS_CAMADA.find((t) => t.tipo === c.tipo) || {}).nome || c.tipo}</span>
+                    <div className="cm-item-txt">
+                      <b>{c.nome}</b>
+                      <small>{c.ativo === false ? 'desligada — não aparece na TV' : `${i + 1} de ${camadas.length} · de trás p/ frente`}</small>
+                    </div>
+                    <span className="cm-coords">x {Math.round(Number(c.x) || 0)}% · y {Math.round(Number(c.y) || 0)}%<br />{Math.round(Number(c.largura) || 0)}% × {Math.round(Number(c.altura) || 0)}%</span>
+                  </button>
                   <div className="cm-acoes">
                     <button type="button" title="Subir — fica na frente" onClick={() => moverCamada(c, 1)}>▲</button>
                     <button type="button" title="Descer — fica atrás" onClick={() => moverCamada(c, -1)}>▼</button>
                     <button type="button" title={c.ativo === false ? 'Ligar na TV' : 'Desligar na TV'} onClick={() => alternarCamada(c)}>{c.ativo === false ? '🙈' : '👁️'}</button>
-                    <button type="button" title="Editar" onClick={() => { setCamadaEdit({ ...c, conteudo: { ...(CONTEUDO_PADRAO_CAMADA[c.tipo] || {}), ...(c.conteudo || {}) } }); setEscolhendoTipo(false) }}>✏️</button>
+                    <button type="button" title="Editar" onClick={() => selecionarCamada(c)}>✏️</button>
                     <button type="button" className="perigo" title="Apagar" onClick={() => apagarCamada(c.id)}>🗑️</button>
                   </div>
                 </div>
               ))}
             </div>
-
-            <div className="cm-preview">
-              {camadas.map((c) => (
-                <div
-                  key={c.id}
-                  className={`cm-prev-item${camadaEdit && camadaEdit.id === c.id ? ' editando' : ''}`}
-                  style={{
-                    left: `${Number(c.x) || 0}%`, top: `${Number(c.y) || 0}%`,
-                    width: `${Number(c.largura) || 100}%`, height: `${Number(c.altura) || 100}%`,
-                    zIndex: Number(c.ordem) || 0,
-                  }}
-                >
-                  {c.nome}
-                </div>
-              ))}
-              {camadaEdit && !camadaEdit.id && (
-                <div
-                  className="cm-prev-item editando"
-                  style={{
-                    left: `${Number(camadaEdit.x) || 0}%`, top: `${Number(camadaEdit.y) || 0}%`,
-                    width: `${Number(camadaEdit.largura) || 100}%`, height: `${Number(camadaEdit.altura) || 100}%`,
-                    zIndex: Number(camadaEdit.ordem) || 0,
-                  }}
-                >
-                  {camadaEdit.nome || 'Nova camada'}
-                </div>
-              )}
-            </div>
-            <p>Prévia das posições: cada retângulo é uma camada; o destacado é a que você está editando. X e Y são o canto esquerdo/topo do bloco.</p>
 
             {camadaEdit && (
               <div className="cm-form">
@@ -1793,12 +2056,16 @@ export default function Admin() {
                   </Campo>
                 </div>
 
-                <div className="cm-grid">
-                  <label>Posição X (%)<input type="number" value={camadaEdit.x ?? 0} onChange={(e) => definirCamada('x', e.target.value)} /></label>
-                  <label>Posição Y (%)<input type="number" value={camadaEdit.y ?? 0} onChange={(e) => definirCamada('y', e.target.value)} /></label>
-                  <label>Largura (%)<input type="number" value={camadaEdit.largura ?? 100} onChange={(e) => definirCamada('largura', e.target.value)} /></label>
-                  <label>Altura (%)<input type="number" value={camadaEdit.altura ?? 100} onChange={(e) => definirCamada('altura', e.target.value)} /></label>
-                </div>
+                <details className="cm-fina">
+                  <summary>📐 Ajuste fino de posição e tamanho (ou arraste no quadro)</summary>
+                  <div className="cm-grid">
+                    <label>Posição X (%)<input type="number" value={camadaEdit.x ?? 0} onChange={(e) => definirCamada('x', e.target.value)} /></label>
+                    <label>Posição Y (%)<input type="number" value={camadaEdit.y ?? 0} onChange={(e) => definirCamada('y', e.target.value)} /></label>
+                    <label>Largura (%)<input type="number" value={camadaEdit.largura ?? 100} onChange={(e) => definirCamada('largura', e.target.value)} /></label>
+                    <label>Altura (%)<input type="number" value={camadaEdit.altura ?? 100} onChange={(e) => definirCamada('altura', e.target.value)} /></label>
+                  </div>
+                  <small className="campo-dica">X e Y são a quina de cima à esquerda do bloco, em % da tela. Em camada nova, a posição só fixa depois de tocar em "Salvar camada".</small>
+                </details>
 
                 <div className="linha">
                   <Campo label="Fundo da camada">
