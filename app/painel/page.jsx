@@ -23,6 +23,7 @@ const COLUNAS_NOVAS = [
   'letreiro_led_cor_fundo', 'letreiro_led_cor_texto', 'letreiro_led_cor_acento', 'letreiro_led_tamanho',
   'letreiro_led_layout', 'letreiro_led_orientacao', 'letreiro_led_fonte', 'letreiro_led_gradiente',
   'letreiro_led_cor_fundo2', 'letreiro_led_imagens', 'letreiro_led_imagem_intervalo', 'letreiro_led_imagem_ajuste',
+  'modo_camadas', 'modo_camadas_fundo',
 ]
 
 // Bucket onde as imagens do painel de LED ficam guardadas (criado pelo sql/storage_bucket.sql)
@@ -52,6 +53,7 @@ const SECOES = [
   { id: 'redes', numero: '7', rotulo: 'WhatsApp e Instagram' },
   { id: 'cores', numero: '8', rotulo: 'Paletas' },
   { id: 'textos', numero: '9', rotulo: 'Textos' },
+  { id: 'camadas', numero: '10', rotulo: 'Camadas' },
 ]
 
 // Paletas profissionais: cada uma define a cor do painel (escura) e o destaque (claro).
@@ -110,6 +112,50 @@ const ORIENTACOES_LED = [
 const AJUSTES_IMG_LED = [
   { id: 'cobrir', rotulo: 'Preencher (corta)' },
   { id: 'conter', rotulo: 'Mostrar inteira (barras)' },
+]
+
+// ---------- modo camadas (seção 10: mídia indoor com tela livre) ----------
+// Cada camada é um bloco posicionado na tela (x, y, largura, altura em % da tela)
+// que pode ser empilhado sobre os outros. A ordem define quem fica na frente.
+const TIPOS_CAMADA = [
+  { tipo: 'anuncios', rotulo: '📺 Anúncios', nome: 'Anúncios', dica: 'Passa os vídeos da seção 1 com título e preços por cima.' },
+  { tipo: 'video', rotulo: '🎬 Vídeo único', nome: 'Vídeo', dica: 'Um vídeo sozinho repetindo: MP4, Drive ou YouTube.' },
+  { tipo: 'imagem', rotulo: '🖼️ Imagens', nome: 'Imagens', dica: 'Uma imagem ou várias passando como slides.' },
+  { tipo: 'texto', rotulo: '📝 Texto', nome: 'Texto', dica: 'Aviso, mensagem, horário de funcionamento.' },
+  { tipo: 'letreiro', rotulo: '💡 Letreiro', nome: 'Letreiro', dica: 'Faixa com texto rolando de um lado para o outro.' },
+  { tipo: 'clima', rotulo: '⛅ Clima', nome: 'Clima', dica: 'Temperatura agora, sensação e previsão dos próximos dias.' },
+  { tipo: 'relogio', rotulo: '⏰ Relógio', nome: 'Relógio', dica: 'Hora e data por extenso, sempre em ponto.' },
+  { tipo: 'qr', rotulo: '🔳 QR Code', nome: 'QR Code', dica: 'Código para o cliente escanear (WhatsApp, Instagram ou link).' },
+  { tipo: 'site', rotulo: '🌐 Site', nome: 'Site', dica: 'Abre um site dentro da camada (alguns sites não deixam).' },
+]
+
+// Valores que uma camada nova começa, por tipo
+const GEO_CAMADA = {
+  anuncios: [0, 0, 100, 100], video: [0, 0, 100, 100], imagem: [0, 0, 100, 100],
+  texto: [4, 4, 40, 22], letreiro: [0, 88, 100, 12], clima: [2, 80, 46, 18],
+  relogio: [78, 2, 20, 12], qr: [3, 82, 15, 15], site: [0, 0, 100, 100],
+}
+
+const CONTEUDO_PADRAO_CAMADA = {
+  anuncios: { duracao: 20, mostrar_info: true, mostrar_titulo: true, tamanho_titulo: 34, tamanho_preco: 34, fonte: 'Anton' },
+  video: { video_url: '' },
+  imagem: { imagens: [], ajuste: 'cobrir', intervalo: 6 },
+  texto: { texto: '', cor: '#FFFFFF', tamanho: 28, fonte: 'Inter', alinhamento: 'esquerda', negrito: true },
+  letreiro: { texto: '', cor: '#FFFFFF', fundo: 'transparente', tamanho: 26, fonte: 'Inter', velocidade: 18, direcao: 'esquerda' },
+  clima: { cidade: '', lat: '', lon: '', dias: 5, mostrar_sensacao: true, mostrar_cidade: true, cor: '#FFFFFF', tamanho: 30, fonte: 'Inter' },
+  relogio: { formato24: true, mostrar_data: true, cor: '#FFFFFF', tamanho: 44, fonte: 'Inter', alinhamento: 'centro' },
+  qr: { tipo: 'whatsapp', whatsapp: '', mensagem: '', instagram: '', link: '', label: '', cor: '#0A1E3C', fundo_qr: '#FFFFFF', cor_label: '#FFFFFF', tamanho_label: 16, fonte: 'Inter' },
+  site: { url: '' },
+}
+
+// Atalhos rápidos de cidades; para outras, a seção 10 busca pelo nome no Open-Meteo.
+const CIDADES_RAPIDAS = [
+  { name: 'São Paulo', admin1: 'São Paulo', country_code: 'BR', latitude: -23.5505, longitude: -46.6333 },
+  { name: 'Rio de Janeiro', admin1: 'Rio de Janeiro', country_code: 'BR', latitude: -22.9068, longitude: -43.1729 },
+  { name: 'Belo Horizonte', admin1: 'Minas Gerais', country_code: 'BR', latitude: -19.9167, longitude: -43.9345 },
+  { name: 'Curitiba', admin1: 'Paraná', country_code: 'BR', latitude: -25.4284, longitude: -49.2733 },
+  { name: 'Porto Alegre', admin1: 'Rio Grande do Sul', country_code: 'BR', latitude: -30.0328, longitude: -51.2306 },
+  { name: 'Goiânia', admin1: 'Goiás', country_code: 'BR', latitude: -16.6869, longitude: -49.2648 },
 ]
 
 // Quinas da tela onde o QR Code pode ficar (seção 5)
@@ -173,6 +219,8 @@ const PADRAO = {
   letreiro_led_imagens: [],
   letreiro_led_imagem_intervalo: 6,
   letreiro_led_imagem_ajuste: 'cobrir',
+  modo_camadas: false,
+  modo_camadas_fundo: '#000000',
 }
 
 const ytId = (url) => ((url || '').match(REGEX_YT) || [])[1] || ''
@@ -550,6 +598,37 @@ ${CSS_LED}
 .led-img-acoes button{width:26px;height:26px;border:0;border-radius:7px;background:rgba(0,0,0,.72);color:#fff;font:700 13px/1 Inter,sans-serif;cursor:pointer;padding:0}
 .led-img-acoes button:disabled{opacity:.35;cursor:default}
 .led-img-acoes button.perigo:hover{background:#B3001B}
+/* ---------- modo camadas (seção 10) ---------- */
+.cm-lista{display:flex;flex-direction:column;gap:8px}
+.cm-item{display:flex;align-items:center;gap:10px;background:#0b0c10;border:1px solid #2b3039;border-radius:12px;padding:10px 12px}
+.cm-item.oculto{opacity:.45}
+.cm-item b{font-size:14px}
+.cm-item small{display:block;color:var(--suave);font-size:11px;margin-top:2px}
+.cm-badge{font:700 10px/1 Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;background:#1d2230;color:#9ec6ff;border-radius:999px;padding:4px 9px;white-space:nowrap}
+.cm-coords{color:var(--suave);font-size:11px;margin-left:auto;text-align:right;line-height:1.35;white-space:nowrap}
+.cm-acoes{display:flex;gap:4px}
+.cm-acoes button{width:30px;height:30px;border:1px solid #2b3039;border-radius:8px;background:#141821;color:#fff;font-size:13px;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+.cm-acoes button:hover{border-color:var(--azul)}
+.cm-acoes button.perigo:hover{background:#B3001B;border-color:#B3001B}
+.cm-tipos{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.cm-tipos button{border:1px solid #2b3039;border-radius:12px;background:#141821;color:#fff;padding:12px 10px;text-align:left;cursor:pointer;font:700 13px Inter,sans-serif}
+.cm-tipos button small{display:block;margin-top:4px;font-weight:500;font-size:11px;color:var(--suave);line-height:1.35}
+.cm-tipos button:hover{border-color:var(--azul)}
+.cm-form{background:#0b0c10;border:1px solid #2b3039;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.cm-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cm-grid label{font:600 11px Inter,sans-serif;color:var(--suave);display:flex;flex-direction:column;gap:4px}
+.cm-grid input{width:100%}
+.cm-linha2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cm-ops{display:flex;gap:6px;flex-wrap:wrap}
+.cm-ops button{border:1px solid #2b3039;border-radius:999px;background:#141821;color:#cfd6e2;font:600 12px Inter,sans-serif;padding:5px 12px;cursor:pointer}
+.cm-ops button.ativo{border-color:var(--azul);color:#9ec6ff}
+.cm-preview{position:relative;aspect-ratio:16/9;background:#000;border:1px solid #2b3039;border-radius:12px;overflow:hidden;margin-top:6px}
+.cm-prev-item{position:absolute;border:1px dashed rgba(255,255,255,.4);background:rgba(90,130,255,.14);color:#cfe0ff;font:700 10px Inter,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px;overflow:hidden;border-radius:4px}
+.cm-prev-item.editando{background:rgba(255,201,138,.22);border-color:#FFC98A;color:#FFC98A}
+.cm-busca-res{display:flex;flex-direction:column;gap:4px}
+.cm-busca-res button{text-align:left;border:1px solid #2b3039;border-radius:8px;background:#141821;color:#fff;padding:6px 10px;cursor:pointer;font:600 12px Inter,sans-serif}
+.cm-busca-res button:hover{border-color:var(--azul)}
+.cm-aviso-tabela{background:#2a0a12;border:1px solid #B3001B;color:#ffc9d1;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.45}
 `
 
 export default function Admin() {
@@ -570,6 +649,14 @@ export default function Admin() {
   const [ytTitulo, setYtTitulo] = useState('')
   const [ytPrecoNovo, setYtPrecoNovo] = useState('')
   const [ytPrecoAntigo, setYtPrecoAntigo] = useState('')
+  // ---------- modo camadas (seção 10) ----------
+  const [camadas, setCamadas] = useState([])
+  const [camadaEdit, setCamadaEdit] = useState(null) // camada sendo criada ou editada
+  const [escolhendoTipo, setEscolhendoTipo] = useState(false)
+  const [buscaCidadeTxt, setBuscaCidadeTxt] = useState('')
+  const [buscaCidadeRes, setBuscaCidadeRes] = useState([])
+  const [buscandoCidade, setBuscandoCidade] = useState(false)
+  const [camadasOk, setCamadasOk] = useState(true) // false quando a tabela ainda não existe no banco
   const colunasBanco = useRef(new Set())
   const colunasVideos = useRef(new Set())
   const timerMsg = useRef(null)
@@ -797,6 +884,145 @@ export default function Admin() {
     const url = prompt('Cole o link da imagem (JPG, PNG ou WebP)')
     if (!url || !url.trim()) return
     definir('letreiro_led_imagens', [...(cfg.letreiro_led_imagens || []), url.trim()])
+  }
+
+  // ---------- camadas (seção 10): CRUD direto na tabela "camadas" ----------
+  const carregarCamadas = useCallback(async () => {
+    const { data, error } = await supabase.from('camadas').select('*').order('ordem', { ascending: true })
+    if (!error && data) setCamadas(data)
+    setCamadasOk(!error)
+    return !error
+  }, [])
+
+  useEffect(() => { carregarCamadas() }, [carregarCamadas])
+
+  const novaCamada = (tipo) => {
+    const geo = GEO_CAMADA[tipo] || [0, 0, 100, 100]
+    const maiorOrdem = camadas.length ? Math.max(...camadas.map((c) => Number(c.ordem) || 0)) : 0
+    setCamadaEdit({
+      id: null, tipo,
+      nome: (TIPOS_CAMADA.find((t) => t.tipo === tipo) || {}).nome || 'Camada',
+      ativo: true, ordem: maiorOrdem + 10,
+      x: geo[0], y: geo[1], largura: geo[2], altura: geo[3],
+      fundo: 'transparente', opacidade: 100, raio: 0, espacamento: 0,
+      conteudo: { ...(CONTEUDO_PADRAO_CAMADA[tipo] || {}) },
+    })
+    setEscolhendoTipo(false)
+  }
+
+  const definirCamada = (chave, valor) => setCamadaEdit((c) => ({ ...c, [chave]: valor }))
+  const definirConteudo = (chave, valor) => setCamadaEdit((c) => ({ ...c, conteudo: { ...(c.conteudo || {}), [chave]: valor } }))
+
+  const salvarCamada = async () => {
+    if (!camadaEdit) return
+    const dados = {
+      nome: (camadaEdit.nome || 'Camada').trim() || 'Camada',
+      tipo: camadaEdit.tipo,
+      ativo: camadaEdit.ativo !== false,
+      ordem: Math.round(Number(camadaEdit.ordem) || 0),
+      x: Number(camadaEdit.x) || 0, y: Number(camadaEdit.y) || 0,
+      largura: Number(camadaEdit.largura) || 100, altura: Number(camadaEdit.altura) || 100,
+      fundo: camadaEdit.fundo || 'transparente',
+      opacidade: Math.round(Number(camadaEdit.opacidade ?? 100)),
+      raio: Math.round(Number(camadaEdit.raio) || 0),
+      espacamento: Math.round(Number(camadaEdit.espacamento) || 0),
+      conteudo: camadaEdit.conteudo || {},
+    }
+    const { error } = camadaEdit.id
+      ? await supabase.from('camadas').update(dados).eq('id', camadaEdit.id)
+      : await supabase.from('camadas').insert([dados])
+    if (error) return avisa('Erro ao salvar a camada: ' + error.message + '. Se a tabela não existir, rode o sql/supabase_completo.sql.', 'erro', 9000)
+    setCamadaEdit(null)
+    await carregarCamadas()
+    avisa('✅ Camada salva! A TV atualiza em até 7 segundos.')
+  }
+
+  const apagarCamada = async (id) => {
+    if (!confirm('Apagar esta camada da tela?')) return
+    const { error } = await supabase.from('camadas').delete().eq('id', id)
+    if (error) return avisa('Erro ao apagar: ' + error.message, 'erro', 9000)
+    await carregarCamadas()
+    avisa('Camada apagada.')
+  }
+
+  const alternarCamada = async (c) => {
+    const { error } = await supabase.from('camadas').update({ ativo: c.ativo === false }).eq('id', c.id)
+    if (error) return avisa('Erro: ' + error.message, 'erro', 9000)
+    await carregarCamadas()
+  }
+
+  // Sobe/desce na ordem de sobreposição (a "ordem" funciona como z-index na TV)
+  const moverCamada = async (c, dir) => {
+    const idx = camadas.findIndex((x) => x.id === c.id)
+    const viz = camadas[idx + dir]
+    if (!viz) return
+    const a = Math.round(Number(c.ordem) || 0)
+    const b = Math.round(Number(viz.ordem) || 0)
+    const nova = dir > 0 ? (b <= a ? b + 1 : b) : (b >= a ? b - 1 : b)
+    const { error } = await supabase.from('camadas').update({ ordem: nova }).eq('id', c.id)
+    if (error) return avisa('Erro: ' + error.message, 'erro', 9000)
+    await carregarCamadas()
+  }
+
+  // Upload de imagens direto para a camada (bucket "imagens")
+  const enviarImagemCamada = async (files) => {
+    const lista = Array.from(files || []).filter((f) => /^image\//.test(f.type))
+    if (!lista.length) return avisa('Selecione arquivos de imagem (JPG, PNG, WebP ou GIF).', 'erro')
+    setEnviandoImg(true)
+    const urls = [...((camadaEdit?.conteudo?.imagens) || [])]
+    for (const arquivo of lista) {
+      const nome = `cam-${Date.now()}-${arquivo.name.replace(/[^\w.-]+/g, '_')}`
+      const { error } = await supabase.storage.from(BUCKET_IMAGENS).upload(nome, arquivo, { cacheControl: '3600', upsert: false })
+      if (error) {
+        setEnviandoImg(false)
+        return avisa(`Erro no upload: ${error.message}. Se for "Bucket not found", rode o sql/supabase_completo.sql no Supabase.`, 'erro', 9000)
+      }
+      urls.push(supabase.storage.from(BUCKET_IMAGENS).getPublicUrl(nome).data.publicUrl)
+    }
+    setEnviandoImg(false)
+    definirConteudo('imagens', urls)
+    avisa('✅ Imagem enviada! Clique em Salvar camada.')
+  }
+
+  // Upload de vídeo direto para a camada (bucket "videos")
+  const enviarVideoCamada = async (file) => {
+    if (!file) return
+    if (!/\.(mp4|webm|mov|ogv)$/i.test(file.name)) return avisa('Só arquivos de vídeo (MP4, WebM, MOV, OGV).', 'erro')
+    setEnviando(true)
+    const nome = `cam-${Date.now()}-${file.name.replace(/[^\w.-]+/g, '_')}`
+    const { error } = await supabase.storage.from(BUCKET).upload(nome, file, { cacheControl: '3600', upsert: false })
+    if (error) {
+      setEnviando(false)
+      return avisa(`Erro no upload: ${error.message}. Se for "Bucket not found", rode o sql/supabase_completo.sql no Supabase.`, 'erro', 9000)
+    }
+    const { data } = supabase.storage.from(BUCKET).getPublicUrl(nome)
+    setEnviando(false)
+    definirConteudo('video_url', data.publicUrl)
+    avisa('✅ Vídeo enviado! Clique em Salvar camada.')
+  }
+
+  // Busca de cidade para a camada de clima (serviço aberto do Open-Meteo, sem chave)
+  const buscarCidades = async () => {
+    const q = buscaCidadeTxt.trim()
+    if (!q) return
+    setBuscandoCidade(true)
+    setBuscaCidadeRes([])
+    try {
+      const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=pt&format=json`)
+      const j = await r.json()
+      setBuscaCidadeRes(Array.isArray(j.results) ? j.results : [])
+    } catch (e) {
+      avisa('Não foi possível buscar a cidade agora (sem internet?). Tente de novo ou digite a latitude/longitude à mão.', 'erro', 8000)
+    }
+    setBuscandoCidade(false)
+  }
+
+  const escolherCidade = (cid) => {
+    definirConteudo('cidade', `${cid.name}${cid.admin1 ? ', ' + cid.admin1 : ''}`)
+    definirConteudo('lat', String(cid.latitude))
+    definirConteudo('lon', String(cid.longitude))
+    setBuscaCidadeRes([])
+    setBuscaCidadeTxt('')
   }
 
   const moverImagemLed = (i, delta) => {
@@ -1466,6 +1692,402 @@ export default function Admin() {
                 <input value={cfg.propaganda_subtitulo || ''} onChange={(e) => definir('propaganda_subtitulo', e.target.value)} placeholder="Só hoje na loja" />
               </Campo>
             </div>
+          </Secao>
+
+          <Secao id="camadas" numero="10" titulo="Camadas da tela (mídia indoor)" descricao="Monte a TV como um painel livre: cada camada é um bloco — anúncios, vídeo, imagens, texto, letreiro, clima, relógio, QR Code ou site — posicionado onde você quiser (posição e tamanho em % da tela) e empilhado sobre os outros, sem limite de quantidade. Ligue o modo camadas para a TV mostrar este layout em vez do clássico das seções 2 a 9.">
+            {!camadasOk && (
+              <div className="cm-aviso-tabela">
+                A tabela <b>camadas</b> ainda não existe no Supabase. Rode o arquivo <b>sql/supabase_completo.sql</b> (ou <b>sql/migracao_camadas.sql</b>) no SQL Editor e recarregue esta página.
+              </div>
+            )}
+            <Alternar
+              ativo={cfg.modo_camadas === true}
+              aoMudar={(v) => definir('modo_camadas', v)}
+              titulo="Usar modo camadas na TV"
+              descricao="A TV passa a mostrar as camadas daqui em vez do layout clássico (vídeo + barra lateral + letreiro). Desligue para voltar ao clássico — as camadas continuam salvas, nada é apagado."
+            />
+            {cfg.modo_camadas === true && (
+              <div className="linha">
+                <Campo label="Fundo da tela (atrás de todas as camadas)">
+                  <div className="cm-linha2">
+                    <input type="color" value={cor(cfg.modo_camadas_fundo, '#000000')} onChange={(e) => definir('modo_camadas_fundo', e.target.value)} />
+                    <span className="cm-coords">{cfg.modo_camadas_fundo || '#000000'}</span>
+                  </div>
+                </Campo>
+              </div>
+            )}
+
+            <div className="cm-linha2">
+              <button type="button" className="botao" onClick={() => { setEscolhendoTipo((v) => !v); setCamadaEdit(null) }}>＋ Nova camada</button>
+              {camadas.length > 0 && <span className="cm-coords">{camadas.length} camada(s) · a lista de cima fica na frente</span>}
+            </div>
+
+            {escolhendoTipo && (
+              <div className="cm-tipos">
+                {TIPOS_CAMADA.map((t) => (
+                  <button key={t.tipo} type="button" onClick={() => novaCamada(t.tipo)}>
+                    {t.rotulo}
+                    <small>{t.dica}</small>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="cm-lista">
+              {camadas.map((c, i) => (
+                <div key={c.id} className={`cm-item${c.ativo === false ? ' oculto' : ''}`}>
+                  <span className="cm-badge">{(TIPOS_CAMADA.find((t) => t.tipo === c.tipo) || {}).nome || c.tipo}</span>
+                  <div>
+                    <b>{c.nome}</b>
+                    <small>{c.ativo === false ? 'desligada — não aparece na TV' : `camada ${i + 1} de ${camadas.length} (de trás para frente)`}</small>
+                  </div>
+                  <span className="cm-coords">x {Math.round(Number(c.x) || 0)}% · y {Math.round(Number(c.y) || 0)}%<br />{Math.round(Number(c.largura) || 0)}% × {Math.round(Number(c.altura) || 0)}%</span>
+                  <div className="cm-acoes">
+                    <button type="button" title="Subir — fica na frente" onClick={() => moverCamada(c, 1)}>▲</button>
+                    <button type="button" title="Descer — fica atrás" onClick={() => moverCamada(c, -1)}>▼</button>
+                    <button type="button" title={c.ativo === false ? 'Ligar na TV' : 'Desligar na TV'} onClick={() => alternarCamada(c)}>{c.ativo === false ? '🙈' : '👁️'}</button>
+                    <button type="button" title="Editar" onClick={() => { setCamadaEdit({ ...c, conteudo: { ...(CONTEUDO_PADRAO_CAMADA[c.tipo] || {}), ...(c.conteudo || {}) } }); setEscolhendoTipo(false) }}>✏️</button>
+                    <button type="button" className="perigo" title="Apagar" onClick={() => apagarCamada(c.id)}>🗑️</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="cm-preview">
+              {camadas.map((c) => (
+                <div
+                  key={c.id}
+                  className={`cm-prev-item${camadaEdit && camadaEdit.id === c.id ? ' editando' : ''}`}
+                  style={{
+                    left: `${Number(c.x) || 0}%`, top: `${Number(c.y) || 0}%`,
+                    width: `${Number(c.largura) || 100}%`, height: `${Number(c.altura) || 100}%`,
+                    zIndex: Number(c.ordem) || 0,
+                  }}
+                >
+                  {c.nome}
+                </div>
+              ))}
+              {camadaEdit && !camadaEdit.id && (
+                <div
+                  className="cm-prev-item editando"
+                  style={{
+                    left: `${Number(camadaEdit.x) || 0}%`, top: `${Number(camadaEdit.y) || 0}%`,
+                    width: `${Number(camadaEdit.largura) || 100}%`, height: `${Number(camadaEdit.altura) || 100}%`,
+                    zIndex: Number(camadaEdit.ordem) || 0,
+                  }}
+                >
+                  {camadaEdit.nome || 'Nova camada'}
+                </div>
+              )}
+            </div>
+            <p>Prévia das posições: cada retângulo é uma camada; o destacado é a que você está editando. X e Y são o canto esquerdo/topo do bloco.</p>
+
+            {camadaEdit && (
+              <div className="cm-form">
+                <div className="linha">
+                  <Campo label="Nome da camada (só para você se guiar)">
+                    <input value={camadaEdit.nome || ''} onChange={(e) => definirCamada('nome', e.target.value)} />
+                  </Campo>
+                  <Campo label="Tipo">
+                    <input value={(TIPOS_CAMADA.find((t) => t.tipo === camadaEdit.tipo) || {}).rotulo || camadaEdit.tipo} disabled />
+                  </Campo>
+                </div>
+
+                <div className="cm-grid">
+                  <label>Posição X (%)<input type="number" value={camadaEdit.x ?? 0} onChange={(e) => definirCamada('x', e.target.value)} /></label>
+                  <label>Posição Y (%)<input type="number" value={camadaEdit.y ?? 0} onChange={(e) => definirCamada('y', e.target.value)} /></label>
+                  <label>Largura (%)<input type="number" value={camadaEdit.largura ?? 100} onChange={(e) => definirCamada('largura', e.target.value)} /></label>
+                  <label>Altura (%)<input type="number" value={camadaEdit.altura ?? 100} onChange={(e) => definirCamada('altura', e.target.value)} /></label>
+                </div>
+
+                <div className="linha">
+                  <Campo label="Fundo da camada">
+                    <div className="cm-linha2">
+                      <input type="color" value={camadaEdit.fundo && camadaEdit.fundo !== 'transparente' ? camadaEdit.fundo : '#000000'} onChange={(e) => definirCamada('fundo', e.target.value)} />
+                      <button type="button" className="botao escuro" onClick={() => definirCamada('fundo', 'transparente')}>Transparente</button>
+                    </div>
+                  </Campo>
+                  <Faixa label="Opacidade" min={0} max={100} valor={camadaEdit.opacidade} padrao={100} aoMudar={(v) => definirCamada('opacidade', v)} sufixo=" %" />
+                </div>
+                <div className="linha">
+                  <Faixa label="Bordas arredondadas" min={0} max={60} valor={camadaEdit.raio} padrao={0} aoMudar={(v) => definirCamada('raio', v)} sufixo=" px" />
+                  <Faixa label="Espaçamento interno" min={0} max={80} valor={camadaEdit.espacamento} padrao={0} aoMudar={(v) => definirCamada('espacamento', v)} sufixo=" px" />
+                </div>
+
+                {/* ---------- campos de cada tipo ---------- */}
+                {camadaEdit.tipo === 'anuncios' && (
+                  <>
+                    <div className="linha">
+                      <Faixa label="Segundos por anúncio" min={5} max={120} valor={camadaEdit.conteudo.duracao} padrao={20} aoMudar={(v) => definirConteudo('duracao', v)} sufixo=" s" />
+                      <Campo label="Fonte do título e do preço">
+                        <select value={camadaEdit.conteudo.fonte || 'Anton'} onChange={(e) => definirConteudo('fonte', e.target.value)}>
+                          {FONTES.map((f) => <option key={f} value={f}>{f}</option>)}
+                        </select>
+                      </Campo>
+                    </div>
+                    <div className="linha">
+                      <Faixa label="Tamanho do título" min={14} max={90} valor={camadaEdit.conteudo.tamanho_titulo} padrao={34} aoMudar={(v) => definirConteudo('tamanho_titulo', v)} sufixo=" px" />
+                      <Faixa label="Tamanho do preço" min={14} max={110} valor={camadaEdit.conteudo.tamanho_preco} padrao={34} aoMudar={(v) => definirConteudo('tamanho_preco', v)} sufixo=" px" />
+                    </div>
+                    <Alternar ativo={camadaEdit.conteudo.mostrar_info !== false} aoMudar={(v) => definirConteudo('mostrar_info', v)} titulo="Mostrar título, preços e pagamento" descricao="Esconde a tarja de baixo para deixar só o vídeo." />
+                    <Alternar ativo={camadaEdit.conteudo.mostrar_titulo !== false} aoMudar={(v) => definirConteudo('mostrar_titulo', v)} titulo="Mostrar o título" descricao="Com a tarja ligada, esconde só a primeira linha." />
+                  </>
+                )}
+
+                {camadaEdit.tipo === 'video' && (
+                  <>
+                    <Campo label="Link do vídeo (YouTube, Google Drive ou MP4)">
+                      <input value={camadaEdit.conteudo.video_url || ''} onChange={(e) => definirConteudo('video_url', e.target.value)} placeholder="https://…" />
+                    </Campo>
+                    <div className="cm-linha2">
+                      <label className="botao escuro" style={{ cursor: 'pointer' }}>
+                        {enviando ? 'Enviando…' : '⬆️ Enviar arquivo MP4'}
+                        <input type="file" accept="video/*" hidden onChange={(e) => { enviarVideoCamada(e.target.files?.[0]); e.target.value = '' }} />
+                      </label>
+                      <small className="cm-coords">O arquivo vai para o bucket "videos" do Supabase</small>
+                    </div>
+                  </>
+                )}
+
+                {camadaEdit.tipo === 'imagem' && (
+                  <>
+                    <div className="cm-linha2">
+                      <label className="botao escuro" style={{ cursor: 'pointer' }}>
+                        {enviandoImg ? 'Enviando…' : '⬆️ Enviar imagens'}
+                        <input type="file" accept="image/*" multiple hidden onChange={(e) => { enviarImagemCamada(e.target.files); e.target.value = '' }} />
+                      </label>
+                      <button type="button" className="botao escuro" onClick={() => { const u = prompt('Cole o link da imagem'); if (u && u.trim()) definirConteudo('imagens', [...(camadaEdit.conteudo.imagens || []), u.trim()]) }}>＋ Por link</button>
+                      <small className="cm-coords">Com mais de uma imagem, viram slides</small>
+                    </div>
+                    <div className="led-imagens-grid">
+                      {(camadaEdit.conteudo.imagens || []).map((u, i) => (
+                        <div key={i} className="led-img-item">
+                          <img src={u} alt="" />
+                          <div className="led-img-acoes">
+                            <button type="button" title="Remover" onClick={() => definirConteudo('imagens', camadaEdit.conteudo.imagens.filter((_, j) => j !== i))}>✕</button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="linha">
+                      <Campo label="Como a imagem preenche a camada">
+                        <select value={camadaEdit.conteudo.ajuste || 'cobrir'} onChange={(e) => definirConteudo('ajuste', e.target.value)}>
+                          <option value="cobrir">Preencher (corta as sobras)</option>
+                          <option value="conter">Mostrar inteira (barras)</option>
+                        </select>
+                      </Campo>
+                      <Faixa label="Segundos por imagem" min={2} max={60} valor={camadaEdit.conteudo.intervalo} padrao={6} aoMudar={(v) => definirConteudo('intervalo', v)} sufixo=" s" />
+                    </div>
+                  </>
+                )}
+
+                {camadaEdit.tipo === 'texto' && (
+                  <>
+                    <Campo label="Texto (aceita várias linhas)">
+                      <textarea rows={4} value={camadaEdit.conteudo.texto || ''} onChange={(e) => definirConteudo('texto', e.target.value)} placeholder="AVISO: hoje fecha às 18h" />
+                    </Campo>
+                    <div className="linha">
+                      <Campo label="Cor do texto">
+                        <input type="color" value={cor(camadaEdit.conteudo.cor, '#FFFFFF')} onChange={(e) => definirConteudo('cor', e.target.value)} />
+                      </Campo>
+                      <Campo label="Fonte">
+                        <select value={camadaEdit.conteudo.fonte || 'Inter'} onChange={(e) => definirConteudo('fonte', e.target.value)}>
+                          {FONTES.map((f) => <option key={f} value={f}>{f}</option>)}
+                        </select>
+                      </Campo>
+                      <Faixa label="Tamanho" min={10} max={200} valor={camadaEdit.conteudo.tamanho} padrao={28} aoMudar={(v) => definirConteudo('tamanho', v)} sufixo=" px" />
+                    </div>
+                    <div className="cm-linha2">
+                      <span className="cm-ops">
+                        {['esquerda', 'centro', 'direita'].map((a) => (
+                          <button key={a} type="button" className={(camadaEdit.conteudo.alinhamento || 'esquerda') === a ? 'ativo' : ''} onClick={() => definirConteudo('alinhamento', a)}>{a}</button>
+                        ))}
+                      </span>
+                      <span className="cm-ops">
+                        <button type="button" className={camadaEdit.conteudo.negrito !== false ? 'ativo' : ''} onClick={() => definirConteudo('negrito', camadaEdit.conteudo.negrito === false)}>Negrito</button>
+                      </span>
+                    </div>
+                  </>
+                )}
+
+                {camadaEdit.tipo === 'letreiro' && (
+                  <>
+                    <Campo label="Texto que vai rolar">
+                      <input value={camadaEdit.conteudo.texto || ''} onChange={(e) => definirConteudo('texto', e.target.value)} placeholder="OFERTAS DO DIA • LEVE 3 PAGUE 2" />
+                    </Campo>
+                    <div className="linha">
+                      <Campo label="Cor do texto">
+                        <input type="color" value={cor(camadaEdit.conteudo.cor, '#FFFFFF')} onChange={(e) => definirConteudo('cor', e.target.value)} />
+                      </Campo>
+                      <Campo label="Fundo da faixa">
+                        <div className="cm-linha2">
+                          <input type="color" value={camadaEdit.conteudo.fundo && camadaEdit.conteudo.fundo !== 'transparente' ? camadaEdit.conteudo.fundo : '#0A1E3C'} onChange={(e) => definirConteudo('fundo', e.target.value)} />
+                          <button type="button" className="botao escuro" onClick={() => definirConteudo('fundo', 'transparente')}>Sem fundo</button>
+                        </div>
+                      </Campo>
+                      <Campo label="Fonte">
+                        <select value={camadaEdit.conteudo.fonte || 'Inter'} onChange={(e) => definirConteudo('fonte', e.target.value)}>
+                          {FONTES.map((f) => <option key={f} value={f}>{f}</option>)}
+                        </select>
+                      </Campo>
+                    </div>
+                    <div className="linha">
+                      <Faixa label="Tamanho da letra" min={10} max={120} valor={camadaEdit.conteudo.tamanho} padrao={26} aoMudar={(v) => definirConteudo('tamanho', v)} sufixo=" px" />
+                      <Faixa label="Velocidade" min={5} max={60} valor={camadaEdit.conteudo.velocidade} padrao={18} aoMudar={(v) => definirConteudo('velocidade', v)} sufixo=" s para atravessar" />
+                      <Campo label="Direção">
+                        <select value={camadaEdit.conteudo.direcao || 'esquerda'} onChange={(e) => definirConteudo('direcao', e.target.value)}>
+                          <option value="esquerda">Para a esquerda</option>
+                          <option value="direita">Para a direita</option>
+                        </select>
+                      </Campo>
+                    </div>
+                  </>
+                )}
+
+                {camadaEdit.tipo === 'clima' && (
+                  <>
+                    <div className="linha">
+                      <Campo label="Buscar cidade">
+                        <div className="cm-linha2">
+                          <input value={buscaCidadeTxt} onChange={(e) => setBuscaCidadeTxt(e.target.value)} placeholder="Digite o nome da cidade" onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); buscarCidades() } }} />
+                          <button type="button" className="botao escuro" onClick={buscarCidades}>{buscandoCidade ? 'Buscando…' : '🔍 Buscar'}</button>
+                        </div>
+                      </Campo>
+                    </div>
+                    <div className="cm-linha2">
+                      {CIDADES_RAPIDAS.map((cid) => (
+                        <button key={cid.name} type="button" className="botao escuro" onClick={() => escolherCidade(cid)}>{cid.name}</button>
+                      ))}
+                    </div>
+                    {buscaCidadeRes.length > 0 && (
+                      <div className="cm-busca-res">
+                        {buscaCidadeRes.map((cid, i) => (
+                          <button key={i} type="button" onClick={() => escolherCidade(cid)}>
+                            {cid.name}{cid.admin1 ? `, ${cid.admin1}` : ''} — {cid.country_code} ({cid.latitude.toFixed(2)}, {cid.longitude.toFixed(2)})
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <div className="linha">
+                      <Campo label="Cidade (aparece na tela)">
+                        <input value={camadaEdit.conteudo.cidade || ''} onChange={(e) => definirConteudo('cidade', e.target.value)} />
+                      </Campo>
+                      <Campo label="Latitude">
+                        <input value={camadaEdit.conteudo.lat || ''} onChange={(e) => definirConteudo('lat', e.target.value)} placeholder="-23.55" />
+                      </Campo>
+                      <Campo label="Longitude">
+                        <input value={camadaEdit.conteudo.lon || ''} onChange={(e) => definirConteudo('lon', e.target.value)} placeholder="-46.63" />
+                      </Campo>
+                    </div>
+                    <div className="linha">
+                      <Faixa label="Dias de previsão" min={1} max={7} valor={camadaEdit.conteudo.dias} padrao={5} aoMudar={(v) => definirConteudo('dias', v)} sufixo=" dias (1 = só agora)" />
+                      <Campo label="Cor do texto">
+                        <input type="color" value={cor(camadaEdit.conteudo.cor, '#FFFFFF')} onChange={(e) => definirConteudo('cor', e.target.value)} />
+                      </Campo>
+                      <Campo label="Fonte">
+                        <select value={camadaEdit.conteudo.fonte || 'Inter'} onChange={(e) => definirConteudo('fonte', e.target.value)}>
+                          {FONTES.map((f) => <option key={f} value={f}>{f}</option>)}
+                        </select>
+                      </Campo>
+                      <Faixa label="Tamanho base" min={16} max={110} valor={camadaEdit.conteudo.tamanho} padrao={30} aoMudar={(v) => definirConteudo('tamanho', v)} sufixo=" px" />
+                    </div>
+                    <Alternar ativo={camadaEdit.conteudo.mostrar_sensacao !== false} aoMudar={(v) => definirConteudo('mostrar_sensacao', v)} titulo="Mostrar a sensação térmica" descricao="Aparece embaixo da temperatura (Sensação 27°)." />
+                    <Alternar ativo={camadaEdit.conteudo.mostrar_cidade !== false} aoMudar={(v) => definirConteudo('mostrar_cidade', v)} titulo="Mostrar o nome da cidade" />
+                  </>
+                )}
+
+                {camadaEdit.tipo === 'relogio' && (
+                  <>
+                    <div className="linha">
+                      <Campo label="Cor">
+                        <input type="color" value={cor(camadaEdit.conteudo.cor, '#FFFFFF')} onChange={(e) => definirConteudo('cor', e.target.value)} />
+                      </Campo>
+                      <Campo label="Fonte">
+                        <select value={camadaEdit.conteudo.fonte || 'Inter'} onChange={(e) => definirConteudo('fonte', e.target.value)}>
+                          {FONTES.map((f) => <option key={f} value={f}>{f}</option>)}
+                        </select>
+                      </Campo>
+                      <Faixa label="Tamanho da hora" min={16} max={220} valor={camadaEdit.conteudo.tamanho} padrao={44} aoMudar={(v) => definirConteudo('tamanho', v)} sufixo=" px" />
+                      <Campo label="Alinhamento">
+                        <select value={camadaEdit.conteudo.alinhamento || 'centro'} onChange={(e) => definirConteudo('alinhamento', e.target.value)}>
+                          <option value="esquerda">Esquerda</option>
+                          <option value="centro">Centro</option>
+                          <option value="direita">Direita</option>
+                        </select>
+                      </Campo>
+                    </div>
+                    <Alternar ativo={camadaEdit.conteudo.formato24 !== false} aoMudar={(v) => definirConteudo('formato24', v)} titulo="Formato 24 horas" descricao="Desligue para mostrar de manhã/tarde (12 h)." />
+                    <Alternar ativo={camadaEdit.conteudo.mostrar_data !== false} aoMudar={(v) => definirConteudo('mostrar_data', v)} titulo="Mostrar a data por extenso" />
+                  </>
+                )}
+
+                {camadaEdit.tipo === 'qr' && (
+                  <>
+                    <div className="linha">
+                      <Campo label="Para onde o código aponta">
+                        <select value={camadaEdit.conteudo.tipo || 'whatsapp'} onChange={(e) => definirConteudo('tipo', e.target.value)}>
+                          <option value="whatsapp">WhatsApp</option>
+                          <option value="instagram">Instagram</option>
+                          <option value="link">Outro link</option>
+                        </select>
+                      </Campo>
+                      {camadaEdit.conteudo.tipo === 'whatsapp' && (
+                        <>
+                          <Campo label="Número do WhatsApp">
+                            <input value={camadaEdit.conteudo.whatsapp || ''} onChange={(e) => definirConteudo('whatsapp', e.target.value)} placeholder="31 98251-7147" />
+                          </Campo>
+                          <Campo label="Mensagem pronta">
+                            <input value={camadaEdit.conteudo.mensagem || ''} onChange={(e) => definirConteudo('mensagem', e.target.value)} placeholder="Olá! Vim pela TV" />
+                          </Campo>
+                        </>
+                      )}
+                      {camadaEdit.conteudo.tipo === 'instagram' && (
+                        <Campo label="Endereço do Instagram">
+                          <input value={camadaEdit.conteudo.instagram || ''} onChange={(e) => definirConteudo('instagram', e.target.value)} placeholder="https://instagram.com/…" />
+                        </Campo>
+                      )}
+                      {camadaEdit.conteudo.tipo === 'link' && (
+                        <Campo label="Endereço do link">
+                          <input value={camadaEdit.conteudo.link || ''} onChange={(e) => definirConteudo('link', e.target.value)} placeholder="https://…" />
+                        </Campo>
+                      )}
+                    </div>
+                    <div className="linha">
+                      <Campo label="Legenda embaixo do código">
+                        <input value={camadaEdit.conteudo.label || ''} onChange={(e) => definirConteudo('label', e.target.value)} placeholder="Escaneie e fale com a gente" />
+                      </Campo>
+                      <Campo label="Cor do código">
+                        <input type="color" value={cor(camadaEdit.conteudo.cor, '#0A1E3C')} onChange={(e) => definirConteudo('cor', e.target.value)} />
+                      </Campo>
+                      <Campo label="Fundo do código">
+                        <input type="color" value={cor(camadaEdit.conteudo.fundo_qr, '#FFFFFF')} onChange={(e) => definirConteudo('fundo_qr', e.target.value)} />
+                      </Campo>
+                    </div>
+                    <div className="linha">
+                      <Faixa label="Tamanho da legenda" min={10} max={60} valor={camadaEdit.conteudo.tamanho_label} padrao={16} aoMudar={(v) => definirConteudo('tamanho_label', v)} sufixo=" px" />
+                      <Campo label="Cor da legenda">
+                        <input type="color" value={cor(camadaEdit.conteudo.cor_label, '#FFFFFF')} onChange={(e) => definirConteudo('cor_label', e.target.value)} />
+                      </Campo>
+                    </div>
+                  </>
+                )}
+
+                {camadaEdit.tipo === 'site' && (
+                  <>
+                    <Campo label="Endereço do site">
+                      <input value={camadaEdit.conteudo.url || ''} onChange={(e) => definirConteudo('url', e.target.value)} placeholder="https://…" />
+                    </Campo>
+                    <p>Alguns sites (Google, YouTube, bancos) não deixam ser abertos dentro de outra página — teste sempre. Funciona bem com painéis e dashboards próprios.</p>
+                  </>
+                )}
+
+                <div className="cm-linha2">
+                  <button type="button" className="botao" onClick={salvarCamada}>💾 Salvar camada</button>
+                  <button type="button" className="botao escuro" onClick={() => setCamadaEdit(null)}>Cancelar</button>
+                  {camadaEdit.id && <button type="button" className="botao escuro" onClick={() => apagarCamada(camadaEdit.id)}>🗑️ Apagar camada</button>}
+                </div>
+              </div>
+            )}
           </Secao>
         </div>
 
